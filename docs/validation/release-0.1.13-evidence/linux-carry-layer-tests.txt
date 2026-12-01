@@ -1,0 +1,281 @@
+# Linux patch layer 0.1.13 (run 46709595617): each target rebuilds the carries (now 19, with gui-layout-sanity-checks-linux and its test) against its 0.1.13 toolchain (the v0.1.12 toolchain, byte-identical; runs 46708217599..46708279125), builds and verifies the layer (no libGL in NEEDED), then runs the carried patches' tests on Xvfb: stock, stock + layer, and stock + layer with libGL removed.
+
+## linux-amd64-clang
+stock toolchain gnustep-toolchain-linux-amd64-clang-0.1.13.tar.gz sha256 4eb59c4d73e46b4034cbe25d948b990bda1b0795eafd232db8febf18522512e4
+layer /out/gnustep-carry-linux-amd64-clang-0.1.13.zip sha256 d1345dab2c4449acb3cf4b6d36ead9901c9eb8c3195452b372ad6cdc81697691: 4 files, 19 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+borderlessalpha (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+gdriverterm (stock): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (stock): exit 0, passed 2, failed 3, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+shadowdrawing (stock): exit 0, passed 0, failed 2, skipped sets 0, other 0
+shadowmargin (stock): exit 0, passed 7, failed 16, skipped sets 0, other 0
+windowterm (stock): exit 0, passed 3, failed 1, skipped sets 0, other 0
+windowtype (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+borderlessalpha (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+gdriverterm (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+shadowdrawing (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+shadowmargin (layer): exit 0, passed 23, failed 0, skipped sets 0, other 0
+windowterm (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+windowtype (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+borderlessalpha (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+gdriverterm (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+motifhints (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowdrawing (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowmargin (nogl): exit 0, passed 23, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowterm (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowtype (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-arm64-clang
+stock toolchain gnustep-toolchain-linux-arm64-clang-0.1.13.tar.gz sha256 8f4b588f1e9c09183b22daf39fd26b85bc29e743b724b0172142f07d238c8b64
+layer /out/gnustep-carry-linux-arm64-clang-0.1.13.zip sha256 8f2671e676f03f795d42c7a85b3082777a3ed57898882bc45be51522ecc1f62f: 4 files, 19 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+borderlessalpha (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+gdriverterm (stock): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (stock): exit 0, passed 2, failed 3, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+shadowdrawing (stock): exit 0, passed 0, failed 2, skipped sets 0, other 0
+shadowmargin (stock): exit 0, passed 7, failed 16, skipped sets 0, other 0
+windowterm (stock): exit 0, passed 3, failed 1, skipped sets 0, other 0
+windowtype (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+borderlessalpha (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+gdriverterm (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+shadowdrawing (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+shadowmargin (layer): exit 0, passed 23, failed 0, skipped sets 0, other 0
+windowterm (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+windowtype (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+borderlessalpha (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+gdriverterm (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+motifhints (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowdrawing (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowmargin (nogl): exit 0, passed 23, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowterm (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowtype (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2404-amd64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2404-amd64-clang-0.1.13.tar.gz sha256 c84d6927526201382dadb6f4a036d99367e2d3e22088cb4743fcaada7877669f
+layer /out/gnustep-carry-linux-ubuntu2404-amd64-clang-0.1.13.zip sha256 fafce48b2320d001a8fc7e32682b701f9b4f6d284e42b1d251092c39b0482a59: 4 files, 19 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+borderlessalpha (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+gdriverterm (stock): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (stock): exit 0, passed 2, failed 3, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+shadowdrawing (stock): exit 0, passed 0, failed 2, skipped sets 0, other 0
+shadowmargin (stock): exit 0, passed 7, failed 16, skipped sets 0, other 0
+windowterm (stock): exit 0, passed 3, failed 1, skipped sets 0, other 0
+windowtype (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+borderlessalpha (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+gdriverterm (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+shadowdrawing (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+shadowmargin (layer): exit 0, passed 23, failed 0, skipped sets 0, other 0
+windowterm (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+windowtype (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+borderlessalpha (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+gdriverterm (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+motifhints (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowdrawing (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowmargin (nogl): exit 0, passed 23, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowterm (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowtype (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2404-arm64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2404-arm64-clang-0.1.13.tar.gz sha256 c0cd450496eb69283b0415988c4fde8d0a9630589c680cf25e3cc709f02effa4
+layer /out/gnustep-carry-linux-ubuntu2404-arm64-clang-0.1.13.zip sha256 9419cf4c8ecd4e8df7ab0dd0d696a692941797225def3fe18faf21f59134ba52: 4 files, 19 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+borderlessalpha (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+gdriverterm (stock): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (stock): exit 0, passed 2, failed 3, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+shadowdrawing (stock): exit 0, passed 0, failed 2, skipped sets 0, other 0
+shadowmargin (stock): exit 0, passed 7, failed 16, skipped sets 0, other 0
+windowterm (stock): exit 0, passed 3, failed 1, skipped sets 0, other 0
+windowtype (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+borderlessalpha (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+gdriverterm (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+shadowdrawing (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+shadowmargin (layer): exit 0, passed 23, failed 0, skipped sets 0, other 0
+windowterm (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+windowtype (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+borderlessalpha (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+gdriverterm (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+motifhints (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowdrawing (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowmargin (nogl): exit 0, passed 23, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowterm (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowtype (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2604-amd64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2604-amd64-clang-0.1.13.tar.gz sha256 aa068c88876bd7cff9d67a997932d4dd199666e2d15849ad9863943a167c7844
+layer /out/gnustep-carry-linux-ubuntu2604-amd64-clang-0.1.13.zip sha256 e66670fff3e4cbf71fda3880a7810b063ac7afef1c2a37b71172946c00016e82: 4 files, 19 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+borderlessalpha (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+gdriverterm (stock): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (stock): exit 0, passed 2, failed 3, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+shadowdrawing (stock): exit 0, passed 0, failed 2, skipped sets 0, other 0
+shadowmargin (stock): exit 0, passed 7, failed 16, skipped sets 0, other 0
+windowterm (stock): exit 0, passed 3, failed 1, skipped sets 0, other 0
+windowtype (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+borderlessalpha (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+gdriverterm (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+motifhints (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+shadowdrawing (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+shadowmargin (layer): exit 0, passed 23, failed 0, skipped sets 0, other 0
+windowterm (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+windowtype (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+borderlessalpha (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+gdriverterm (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+motifhints (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowdrawing (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+shadowmargin (nogl): exit 0, passed 23, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowterm (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+windowtype (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0

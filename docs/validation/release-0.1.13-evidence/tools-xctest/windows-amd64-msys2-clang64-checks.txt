@@ -1,0 +1,19 @@
+GNUSTEP_MAKEFILES=/clang64/share/GNUstep/Makefiles
+include present: include $(GNUSTEP_MAKEFILES)/../../../../packages/org.gnustep.tools-xctest/share/gnustep-make/Auxiliary/xctest.make
+make-check exit 0
+2026-12-01 19:30:49.094 xctest[7960:8896] XCTest:   SampleTests: 2 tests PASSED
+2026-12-01 19:30:49.094 xctest[7960:8896] XCTest: 1 tests PASSED
+make-check-explicit exit 0
+2026-12-01 19:30:51.439 xctest[5248:7872] XCTest:   SampleTests: 2 tests PASSED
+2026-12-01 19:30:51.439 xctest[5248:7872] XCTest: 1 tests PASSED
+make-check-failing exit 2
+2026-12-01 19:30:54.048 xctest[9560:1804] XCTest:     testDeliberateFailure...
+2026-12-01 19:30:54.048 xctest[9560:1804] XCTest:     testDeliberateFailure FAILED
+2026-12-01 19:30:54.048 xctest[9560:1804] XCTest:   SampleTests: 1/3 tests FAILED
+2026-12-01 19:30:54.048 xctest[9560:1804] XCTest:   SampleTests.testDeliberateFailure: SampleTests.m:23: ((1 + 1) equal to (3)) failed: ("2") is not equal to ("3")
+shared-library exit 0
+xctest-bundle exit 0
+xctest-bundle-run exit 0
+2026-12-01 19:30:55.361 xctest[3440:9164] XCTest:   SampleTests: 2 tests PASSED
+2026-12-01 19:30:55.361 xctest[3440:9164] XCTest: 1 tests PASSED
+checks done
