@@ -1,0 +1,293 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <34109234+danjboyd@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 14:36:12 -0600
+Subject: [PATCH] NSCell: cache the paragraph styles used for typing attributes
+
+-_nonAutoreleasedTypingAttributes builds a new NSMutableParagraphStyle
+(a mutable copy of the default style with the cell's line break mode,
+writing direction and alignment) every time it is called, and
+-cellSize, -attributedStringValue, drawing and the title size methods
+call it for every measurement.  The method already carried a TODO for
+this: "There are only a few possible paragraph styles for cells. Cache
+them and reuse them for the whole app lifetime."
+
+This does what the TODO says.  There are 6 line break modes, 3 writing
+directions and 5 alignments, so a 90-entry table holds one immutable
+NSParagraphStyle per combination, created on first use and shared by
+all cells.  A combination outside those ranges (a subclass returning
+its own value) still gets a newly built style, as before.  The slot is
+filled with a compare-and-swap, so two threads asking for the same
+combination at once keep a single style and the loser releases its
+own.  The dictionary itself is still built per call, so the font and
+colour keep coming from the cell.
+
+On the reproducer from the issue (an NSTextFieldCell, 20000 calls,
+libs-back cairo under Xvfb, Linux x86_64), -cellSize went from 4.45,
+4.27 and 4.24 us per call to 2.63, 2.95 and 3.05 us per call over
+three runs, and from one NSMutableParagraphStyle allocation per call
+to none.
+
+Testing:
+Tests/gui/NSCell/typingAttributes.m (9 checks) checks that the
+paragraph style in -attributedStringValue carries the cell's
+alignment, line break mode (all six) and writing direction; that
+changing one cell's alignment changes its own style and leaves another
+cell's alone (the shared styles are never modified); that the font
+still comes from the cell; that an alignment outside the cached range
+(a subclass override) still reaches the style; and that once a
+combination has been seen, 200 calls to -cellSize allocate no
+NSMutableParagraphStyle (GSDebugAllocationTotal).  Comparing the styles
+returned by -attributedStringValue can't show the caching, because
+attributed strings already merge equal attributes, hence the
+allocation count.  Without this change 8 checks pass and 1 fails (the
+allocation check); with it all 9 pass.  The NSCell test directory: 150
+passed and 1 failed without, 151 passed with.
+
+The whole Tests/gui suite: on 0f05c42f4 4956 passed, 1 failed (the new
+check), 5 skipped sets, 1 dashed hope; with this change 4957 passed,
+5 skipped sets, the same dashed hope (NSView/frameBounds.m:312).
+
+Not covered by the test: concurrent first use.  A separate stress
+program (16 threads released together by a barrier, each asking for
+all 90 combinations in a different order) ran 2000 times with no
+failure and no crash, and every combination ended with one shared
+style; an instrumented build showed 10 to 90 lost races per run, so the
+compare-and-swap path runs.
+
+AI assistance: this change, its test and this description were
+written with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/NSCell.m                     |  64 +++++++++++--
+ Tests/gui/NSCell/typingAttributes.m | 134 ++++++++++++++++++++++++++++
+ 2 files changed, 191 insertions(+), 7 deletions(-)
+ create mode 100644 Tests/gui/NSCell/typingAttributes.m
+
+diff --git a/Source/NSCell.m b/Source/NSCell.m
+index ede3e2da9..28502cc28 100644
+--- a/Source/NSCell.m
++++ b/Source/NSCell.m
+@@ -2936,6 +2936,60 @@ static NSColor *dtxtCol;
+     return txtCol;
+ }
+ 
++/* There are only a few possible paragraph styles for cells: one per
++   combination of line break mode, writing direction and alignment.  They
++   are created on first use, kept for the lifetime of the app and shared
++   by all cells.  They are immutable, so sharing them is safe. */
++#define CELL_LINE_BREAK_MODES 6
++#define CELL_WRITING_DIRECTIONS 3
++#define CELL_ALIGNMENTS 5
++static NSParagraphStyle *cellParagraphStyles[CELL_LINE_BREAK_MODES]
++  [CELL_WRITING_DIRECTIONS][CELL_ALIGNMENTS];
++
++static NSParagraphStyle *
++cellParagraphStyle(NSLineBreakMode lineBreakMode,
++  NSWritingDirection direction, NSTextAlignment alignment)
++{
++  NSMutableParagraphStyle *mutableStyle;
++  NSParagraphStyle *style;
++  NSParagraphStyle **slot = NULL;
++
++  if (lineBreakMode < CELL_LINE_BREAK_MODES
++    && direction >= 0 && direction < CELL_WRITING_DIRECTIONS
++    && alignment >= 0 && alignment < CELL_ALIGNMENTS)
++    {
++      slot = &cellParagraphStyles[lineBreakMode][direction][alignment];
++      style = *slot;
++      if (style != nil)
++        {
++          return RETAIN(style);
++        }
++    }
++
++  mutableStyle = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
++  [mutableStyle setLineBreakMode: lineBreakMode];
++  [mutableStyle setBaseWritingDirection: direction];
++  [mutableStyle setAlignment: alignment];
++  style = [mutableStyle copy];
++  RELEASE(mutableStyle);
++
++  if (slot != NULL)
++    {
++      /* Another thread may have filled the slot meanwhile; keep the
++         style that got there first. */
++      if (__sync_bool_compare_and_swap(slot, nil, style))
++        {
++          RETAIN(style);
++        }
++      else
++        {
++          RELEASE(style);
++          style = RETAIN(*slot);
++        }
++    }
++  return style;
++}
++
+ /* This method is an exception and returns a non-autoreleased
+    dictionary, so that calling methods can deallocate it immediately
+    using release.  Otherwise if many cells are drawn/their size
+@@ -2945,15 +2999,11 @@ static NSColor *dtxtCol;
+ {
+   NSDictionary *attr;
+   NSColor *color;
+-  NSMutableParagraphStyle *paragraphStyle;
++  NSParagraphStyle *paragraphStyle;
+ 
+   color = [self textColor];
+-  /* Note: There are only a few possible paragraph styles for cells.
+-     TODO: Cache them and reuse them for the whole app lifetime. */
+-  paragraphStyle = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
+-  [paragraphStyle setLineBreakMode: [self lineBreakMode]];
+-  [paragraphStyle setBaseWritingDirection: [self baseWritingDirection]];
+-  [paragraphStyle setAlignment: [self alignment]];
++  paragraphStyle = cellParagraphStyle([self lineBreakMode],
++    [self baseWritingDirection], [self alignment]);
+ 
+   attr = [[NSDictionary alloc] initWithObjectsAndKeys:
+                                _font, NSFontAttributeName,
+diff --git a/Tests/gui/NSCell/typingAttributes.m b/Tests/gui/NSCell/typingAttributes.m
+new file mode 100644
+index 000000000..689b5c762
+--- /dev/null
++++ b/Tests/gui/NSCell/typingAttributes.m
+@@ -0,0 +1,134 @@
++#include "Testing.h"
++
++#include <Foundation/NSAutoreleasePool.h>
++#include <Foundation/NSDebug.h>
++#include <Foundation/NSDictionary.h>
++
++#include <AppKit/NSApplication.h>
++#include <AppKit/NSAttributedString.h>
++#include <AppKit/NSFont.h>
++#include <AppKit/NSParagraphStyle.h>
++#include <AppKit/NSTextFieldCell.h>
++
++/* A cell whose alignment is outside the range NSCell stores itself, as a
++   subclass may return. */
++@interface OddAlignmentCell : NSTextFieldCell
++@end
++@implementation OddAlignmentCell
++- (NSTextAlignment) alignment
++{
++  return 7;
++}
++@end
++
++static NSParagraphStyle *
++styleOf(NSCell *cell)
++{
++  NSAttributedString *s = [cell attributedStringValue];
++
++  return [s attribute: NSParagraphStyleAttributeName
++              atIndex: 0
++       effectiveRange: NULL];
++}
++
++int main()
++{
++  NSAutoreleasePool *arp = [NSAutoreleasePool new];
++  NSTextFieldCell *a;
++  NSTextFieldCell *b;
++  NSCell *odd;
++  NSParagraphStyle *pa;
++  NSParagraphStyle *pb;
++  NSUInteger mode;
++  BOOL allMatch;
++  int i;
++  int before;
++  int after;
++
++  START_SET("NSCell typing attributes")
++
++  NS_DURING
++  {
++    [NSApplication sharedApplication];
++  }
++  NS_HANDLER
++  {
++    if ([[localException name] isEqualToString: NSInternalInconsistencyException])
++      SKIP("It looks like GNUstep backend is not yet installed")
++  }
++  NS_ENDHANDLER
++
++  a = AUTORELEASE([[NSTextFieldCell alloc] initTextCell: @"GNUstep"]);
++  b = AUTORELEASE([[NSTextFieldCell alloc] initTextCell: @"Another"]);
++
++  [a setAlignment: NSRightTextAlignment];
++  [a setLineBreakMode: NSLineBreakByTruncatingTail];
++  [a setBaseWritingDirection: NSWritingDirectionRightToLeft];
++  pa = styleOf(a);
++  PASS(pa != nil, "attributedStringValue has a paragraph style");
++  PASS([pa alignment] == NSRightTextAlignment
++    && [pa lineBreakMode] == NSLineBreakByTruncatingTail
++    && [pa baseWritingDirection] == NSWritingDirectionRightToLeft,
++    "the paragraph style has the cell's alignment, line break mode and"
++    " writing direction");
++
++  allMatch = YES;
++  for (mode = NSLineBreakByWordWrapping;
++       mode <= NSLineBreakByTruncatingMiddle; mode++)
++    {
++      [b setLineBreakMode: mode];
++      if ([styleOf(b) lineBreakMode] != mode)
++        allMatch = NO;
++    }
++  PASS(allMatch, "every line break mode reaches the paragraph style");
++
++  [b setAlignment: NSRightTextAlignment];
++  [b setLineBreakMode: NSLineBreakByTruncatingTail];
++  [b setBaseWritingDirection: NSWritingDirectionRightToLeft];
++  pb = styleOf(b);
++  PASS([pa isEqual: pb], "cells with the same settings get equal paragraph styles");
++
++  /* Measuring a cell must not build a new paragraph style every time
++     (attributed strings merge equal attributes, so comparing the styles
++     they return can't show this; count the allocations instead). */
++  [a cellSize];
++  [b cellSize];
++  GSDebugAllocationActive(YES);
++  before = GSDebugAllocationTotal([NSMutableParagraphStyle class]);
++  for (i = 0; i < 100; i++)
++    {
++      NSAutoreleasePool *p = [NSAutoreleasePool new];
++
++      [a cellSize];
++      [b cellSize];
++      [p release];
++    }
++  after = GSDebugAllocationTotal([NSMutableParagraphStyle class]);
++  GSDebugAllocationActive(NO);
++  PASS(after == before,
++    "-cellSize allocates no paragraph style once the settings were seen");
++
++  [b setAlignment: NSCenterTextAlignment];
++  PASS([styleOf(b) alignment] == NSCenterTextAlignment,
++    "changing a cell's alignment changes its paragraph style");
++  PASS([styleOf(a) alignment] == NSRightTextAlignment && [pa alignment]
++    == NSRightTextAlignment,
++    "and leaves another cell's paragraph style alone");
++
++  [b setFont: [NSFont boldSystemFontOfSize: 0]];
++  PASS([[[b attributedStringValue] attribute: NSFontAttributeName
++                                     atIndex: 0
++                              effectiveRange: NULL]
++         isEqual: [NSFont boldSystemFontOfSize: 0]],
++    "the font still comes from the cell");
++
++  odd = AUTORELEASE([[OddAlignmentCell alloc] initTextCell: @"Odd"]);
++  PASS([styleOf(odd) alignment] == 7,
++    "an alignment outside the cached range still reaches the paragraph"
++    " style");
++
++  END_SET("NSCell typing attributes")
++
++  [arp release];
++  return 0;
++}
+-- 
+2.47.3
+
