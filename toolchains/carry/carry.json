@@ -747,6 +747,35 @@
       "order": "after 0007"
     },
     {
+      "id": "gui-nscell-typing-attributes-linux",
+      "library": "libs-gui",
+      "base": "linux-7892137b",
+      "platforms": [
+        "linux-amd64-clang",
+        "linux-arm64-clang",
+        "linux-ubuntu2404-amd64-clang",
+        "linux-ubuntu2404-arm64-clang",
+        "linux-ubuntu2604-amd64-clang"
+      ],
+      "path": "libs-gui/linux-7892137b/0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
+      "sha256": "c6f0d4f69920a27ad66cb30f8774ca4f374c7db13761bd467ca0419a91bced61",
+      "summary": "NSCell: cache the immutable paragraph styles -_nonAutoreleasedTypingAttributes builds (one per line-break mode, writing direction and alignment, filled by compare-and-swap) instead of allocating an NSMutableParagraphStyle on every -cellSize, -attributedStringValue and draw; adds Tests/gui/NSCell/typingAttributes.m",
+      "source": "Dan's upstream report #103 v2: commit ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2 on gnustep/libs-gui master 0f05c42f4 (0.33.0), sent by gnustep-cssbox as a format-patch (sha256 d1e9f928...); applied with git am --exclude=ChangeLog (its ChangeLog hunk conflicts with this base's ChangeLog) on top of the base's earlier carries and git format-patch'd; the Source/NSCell.m and test hunks are unchanged. The Linux and Windows files are byte-identical.",
+      "topic_repository": "gnustep/libs-gui",
+      "topic_branch": "master",
+      "topic_commit": "ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2",
+      "upstream": "proposed to gnustep/libs-gui (upstream report #103, posted by Dan); not merged",
+      "defaults": [],
+      "abi": "unchanged (private method body only; the new test file is not installed)",
+      "requested_by": [
+        "gnustep-cssbox"
+      ],
+      "owner": "gnustep-cli-new",
+      "why": "-[NSCell cellSize] allocated a paragraph style per call (gnustep-cssbox measured about 4.3 vs 2.9 us per call with the patch, on 0.33.0 with libs-back cairo). Dan asked gnustep-cli to carry it until upstream merges it and chose both patch layers (ask #9806, 2026-12-01).",
+      "verified_by": "applies to 7892137b after 0001-0008 (git am); on the gnustep-cli 0.1.13 stock Linux root (Debian 13, Xvfb) Tests/gui/NSCell/typingAttributes.m passes 8 of 9 and fails only '-cellSize allocates no paragraph style once the settings were seen'; build-layer.sh runs it on stock (expected to fail) and patched (expected to pass) in linux-carry-layer.yml. gnustep-cssbox on 0.33.0: Tests/gui 4957 pass, 16-thread stress 2000 runs, GCC syntax check (gnustep-tools-lead).",
+      "order": "after 0008 (last)"
+    },
+    {
       "id": "x11-xlibimage-layer-linux",
       "library": "libs-back",
       "base": "linux-bf3b3ced",
@@ -1187,6 +1216,31 @@
       "sha256": "33fd09d9961a477de0a006e6b45e6b0f32be83fc7532e89f2f799f8da07b17e6",
       "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
       "order": "after the existing series for the base, including 0005 (gui-command-key-bindings); 0006 before 0007 (0007 overrides viewDidHide/viewDidUnhide)"
+    },
+    {
+      "id": "gui-nscell-typing-attributes",
+      "library": "libs-gui",
+      "base": "msys2-0.32.0",
+      "platforms": [
+        "windows-amd64-msys2-clang64"
+      ],
+      "path": "libs-gui/msys2-0.32.0/0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
+      "sha256": "c6f0d4f69920a27ad66cb30f8774ca4f374c7db13761bd467ca0419a91bced61",
+      "summary": "NSCell: cache the immutable paragraph styles -_nonAutoreleasedTypingAttributes builds (one per line-break mode, writing direction and alignment, filled by compare-and-swap) instead of allocating an NSMutableParagraphStyle on every -cellSize, -attributedStringValue and draw; adds Tests/gui/NSCell/typingAttributes.m",
+      "source": "Dan's upstream report #103 v2: commit ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2 on gnustep/libs-gui master 0f05c42f4 (0.33.0), sent by gnustep-cssbox as a format-patch (sha256 d1e9f928...); applied with git am --exclude=ChangeLog (its ChangeLog hunk conflicts with this base's ChangeLog) on top of the base's earlier carries and git format-patch'd; the Source/NSCell.m and test hunks are unchanged. The Linux and Windows files are byte-identical.",
+      "topic_repository": "gnustep/libs-gui",
+      "topic_branch": "master",
+      "topic_commit": "ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2",
+      "upstream": "proposed to gnustep/libs-gui (upstream report #103, posted by Dan); not merged",
+      "defaults": [],
+      "abi": "unchanged (private method body only; the new test file is not installed)",
+      "requested_by": [
+        "gnustep-cssbox"
+      ],
+      "owner": "gnustep-cli-new",
+      "why": "-[NSCell cellSize] allocated a paragraph style per call (gnustep-cssbox measured about 4.3 vs 2.9 us per call with the patch, on 0.33.0 with libs-back cairo). Dan asked gnustep-cli to carry it until upstream merges it and chose both patch layers (ask #9806, 2026-12-01).",
+      "verified_by": "applies to the 0.32.0 release after 0001-0008 (git am on gui-0_32_0); windows-carry-layer.yml runs Tests/gui/NSCell/typingAttributes.m via check-gui-test.sh on the patched root (every test must pass) and the stock root (must fail).",
+      "order": "after 0008 (last)"
     }
   ]
 }

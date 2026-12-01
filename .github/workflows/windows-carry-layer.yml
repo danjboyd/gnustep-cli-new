@@ -172,13 +172,28 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
-          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-theme-live-switch.sh"
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          $test = '0004-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
           "== patched root: every test must pass"
-          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
           if ($LASTEXITCODE -ne 0) { throw 'the live-switch test failed on the patched root' }
           "== stock root: the test must detect the loop"
-          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail"
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the live-switch test did not detect the bug on the stock root' }
+
+      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0009)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          $test = '0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
+          "== patched root: every test must pass"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test failed on the patched root' }
+          "== stock root: the test must detect the per-call allocation"
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test did not detect the bug on the stock root' }
 
       - name: Upload the layer
         if: always()

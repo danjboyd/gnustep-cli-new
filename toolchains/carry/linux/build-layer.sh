@@ -154,7 +154,8 @@ if [ -d "$work/src/libs-gui" ]; then
   tests+=("libs-gui/Tests/gui/NSView/hiddenNotifications.m|fail"
     "libs-gui/Tests/gui/NSView/invalidateCoordinatesOverride.m|fail"
     "libs-gui/Tests/gui/NSOpenGLView/visibility.m|full"
-    "libs-gui/Tests/gui/TextSystem/sanityChecksOff.m|fail")
+    "libs-gui/Tests/gui/TextSystem/sanityChecksOff.m|fail"
+    "libs-gui/Tests/gui/NSCell/typingAttributes.m|fail")
 fi
 if [ -d "$work/src/libs-back" ]; then
   for t in "$work"/src/libs-back/Tests/x11/*.m; do
