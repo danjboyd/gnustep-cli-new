@@ -693,6 +693,60 @@
       "order": "after 0002 (gui-command-key-bindings-linux); 0003 before 0004 (0004 overrides viewDidHide/viewDidUnhide), 0005 after 0004, 0006 (tests) last"
     },
     {
+      "id": "gui-layout-sanity-checks-linux",
+      "library": "libs-gui",
+      "base": "linux-7892137b",
+      "platforms": [
+        "linux-amd64-clang",
+        "linux-arm64-clang",
+        "linux-ubuntu2404-amd64-clang",
+        "linux-ubuntu2404-arm64-clang",
+        "linux-ubuntu2604-amd64-clang"
+      ],
+      "path": "libs-gui/linux-7892137b/0007-Source-GSLayoutManager.m-Only-execute-_sanityChecks-.patch",
+      "sha256": "fe863cf9713dbaccea33f0746394ab73c68ef62d4b7e8e91136193c8f5272a44",
+      "summary": "GSLayoutManager: run the glyph-run sanity checks (-_sanityChecks, quadratic in the text) only when GSLAYOUTMANAGER_SANITY_CHECKS is defined (backport of upstream 1b4e125, newer than the pin); the Linux counterpart of Windows carry gui-layout-sanity-checks",
+      "source": "gnustep/libs-gui 1b4e125c (Fred Kiefer, 2026-11-15), cherry-picked onto 7892137b + 0001-0006 and git format-patch'd; its ChangeLog hunk is dropped (it conflicts with the pin's ChangeLog), the Source/GSLayoutManager.m hunks are unchanged",
+      "topic_repository": "gnustep/libs-gui",
+      "topic_branch": "master",
+      "topic_commit": "1b4e125c322cf8b96a2107dba665dd12cdf74a21",
+      "upstream": "merged 1b4e125 (newer than the pin)",
+      "defaults": [],
+      "abi": "unchanged (the method stays; only its calls are compiled out)",
+      "requested_by": [
+        "AIManager"
+      ],
+      "owner": "gnustep-cli-new",
+      "why": "AIManager's gstrace profile shows -_sanityChecks taking 45-90 ms per chat redraw; it runs after every run generation and glyph invalidation in every app with a text view. Dan chose to carry the upstream fix in the Linux patch layer (ask #9707, 2026-12-01).",
+      "verified_by": "applies to 7892137b after 0001-0006 (git am); its test 0008 (Tests/gui/TextSystem/sanityChecksOff.m) fails on the gnustep-cli 0.1.12 stock Linux root (called 6 times) and runs on stock and patched in linux-carry-layer.yml",
+      "order": "after 0006; 0008 (its test) last"
+    },
+    {
+      "id": "gui-layout-sanity-checks-tests-linux",
+      "library": "libs-gui",
+      "base": "linux-7892137b",
+      "platforms": [
+        "linux-amd64-clang",
+        "linux-arm64-clang",
+        "linux-ubuntu2404-amd64-clang",
+        "linux-ubuntu2404-arm64-clang",
+        "linux-ubuntu2604-amd64-clang"
+      ],
+      "path": "libs-gui/linux-7892137b/0008-Tests-GSLayoutManager-sanity-checks-stay-out-of-norm.patch",
+      "sha256": "52f4ecc9902c762622ff449b9032a343934fb6f8871414f9af65e2c1581a2d3e",
+      "summary": "Tests only: TextSystem/sanityChecksOff.m counts -[GSLayoutManager _sanityChecks] calls during layout and edits and expects none, so build-layer.sh shows 0007 works",
+      "source": "written for this carry (gnustep-cli-new), git format-patch; adds one test file, no library change",
+      "upstream": "not_sent (1b4e125 has no test)",
+      "defaults": [],
+      "abi": "unchanged (tests only)",
+      "requested_by": [
+        "AIManager"
+      ],
+      "owner": "gnustep-cli-new",
+      "verified_by": "on the gnustep-cli 0.1.12 stock Linux root (Debian 13, Xvfb): 2 passed, 1 failed (-_sanityChecks called 6 times); runs on stock (expected to fail) and patched (expected to pass) in linux-carry-layer.yml",
+      "order": "after 0007"
+    },
+    {
       "id": "x11-xlibimage-layer-linux",
       "library": "libs-back",
       "base": "linux-bf3b3ced",

@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Tue, 1 Dec 2026 11:19:54 -0600
+Subject: [PATCH 8/8] Tests: GSLayoutManager sanity checks stay out of normal
+ builds
+
+TextSystem/sanityChecksOff.m counts calls to -[GSLayoutManager
+_sanityChecks] (by replacing its implementation) while a 200-line text
+is laid out, edited and laid out again, and expects none: since
+1b4e125 the checks run only when GSLAYOUTMANAGER_SANITY_CHECKS is
+defined.  Skips without a backend.
+
+On the gnustep-cli 0.1.12 Linux root (libs-gui 7892137b): the method is
+called 6 times, the test fails.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Tests/gui/TextSystem/sanityChecksOff.m | 102 +++++++++++++++++++++++++
+ 1 file changed, 102 insertions(+)
+ create mode 100644 Tests/gui/TextSystem/sanityChecksOff.m
+
+diff --git a/Tests/gui/TextSystem/sanityChecksOff.m b/Tests/gui/TextSystem/sanityChecksOff.m
+new file mode 100644
+index 00000000..faa69929
+--- /dev/null
++++ b/Tests/gui/TextSystem/sanityChecksOff.m
+@@ -0,0 +1,102 @@
++/* GSLayoutManager's glyph-run sanity checks must not run in a normal build.
++ *
++ * -[GSLayoutManager _sanityChecks] walks every glyph run; it used to run
++ * after each run generation and each glyph or layout invalidation, which
++ * makes typing into a long text quadratic (45-90 ms per redraw in a chat
++ * view).  Since gnustep/libs-gui 1b4e125 it runs only when the library is
++ * built with GSLAYOUTMANAGER_SANITY_CHECKS defined.
++ *
++ * This counts calls to the method (by replacing its implementation) while a
++ * text is laid out, edited and laid out again.  The method stays in the
++ * library, so the test also runs against a build from before the change,
++ * where it fails.
++ */
++#import "Testing.h"
++#import <Foundation/NSAutoreleasePool.h>
++#import <Foundation/NSException.h>
++#import <Foundation/NSString.h>
++#import <AppKit/NSApplication.h>
++#import <AppKit/NSLayoutManager.h>
++#import <AppKit/NSTextContainer.h>
++#import <AppKit/NSTextStorage.h>
++#include <objc/runtime.h>
++
++static int sanityChecks = 0;
++
++static void
++countSanityChecks(id self, SEL _cmd)
++{
++  sanityChecks++;
++}
++
++int
++main(int argc, char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++  NSLayoutManager *lm;
++  NSTextStorage *ts;
++  NSTextContainer *tc;
++  NSMutableString *text;
++  Class gslm;
++  Method m;
++  int i;
++
++  START_SET("GSLayoutManager sanity checks are compiled out")
++
++  NS_DURING
++    {
++      [NSApplication sharedApplication];
++    }
++  NS_HANDLER
++    {
++      if ([[localException name]
++	isEqualToString: NSInternalInconsistencyException])
++	SKIP("It looks like GNUstep backend is not yet installed")
++    }
++  NS_ENDHANDLER
++
++  gslm = objc_getClass("GSLayoutManager");
++  m = class_getInstanceMethod(gslm, @selector(_sanityChecks));
++  PASS(gslm != Nil && m != NULL, "GSLayoutManager has -_sanityChecks")
++  if (m != NULL)
++    {
++      method_setImplementation(m, (IMP)countSanityChecks);
++    }
++
++  text = [NSMutableString string];
++  for (i = 0; i < 200; i++)
++    {
++      [text appendFormat: @"Line %d of a text long enough to wrap in a"
++	@" narrow container, so that layout makes several runs.\n", i];
++    }
++  ts = [[NSTextStorage alloc] initWithString: text];
++  lm = [NSLayoutManager new];
++  [ts addLayoutManager: lm];
++  tc = [[NSTextContainer alloc] initWithContainerSize: NSMakeSize(200, 1e7)];
++  [lm addTextContainer: tc];
++
++  /* Generate glyphs and lay out everything.  */
++  [lm glyphRangeForTextContainer: tc];
++  PASS([lm numberOfGlyphs] > 0, "the text was laid out")
++
++  /* Edit (glyph invalidation), then lay out again.  */
++  [ts replaceCharactersInRange: NSMakeRange(10, 4) withString: @"edited"];
++  [ts appendAttributedString:
++    AUTORELEASE([[NSAttributedString alloc] initWithString: @"more\n"])];
++  [lm glyphRangeForTextContainer: tc];
++  [lm invalidateLayoutForCharacterRange: NSMakeRange(0, [ts length])
++				  isSoft: NO
++		    actualCharacterRange: NULL];
++  [lm glyphRangeForTextContainer: tc];
++
++  PASS(sanityChecks == 0,
++       "-_sanityChecks is not called during layout and edits (called %d times)",
++       sanityChecks)
++
++  RELEASE(tc);
++  RELEASE(lm);
++  RELEASE(ts);
++  END_SET("GSLayoutManager sanity checks are compiled out")
++  DESTROY(arp);
++  return 0;
++}
+-- 
+2.47.3
+
