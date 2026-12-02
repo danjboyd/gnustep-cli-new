@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "command": "windows-current-source-marker",
+  "ok": true,
+  "status": "ok",
+  "summary": "Windows CLI artifact was built from the current workflow source revision.",
+  "artifact_id": "cli-windows-amd64-msys2-clang64",
+  "source_revision": "ba18e051a12c605d2dc0419001acb6106a01ae26",
+  "builder_identity": "github-actions/windows-latest/46756502838",
+  "generated_at": "2026-12-01T22:14:08Z",
+  "cli_artifact": {
+    "sha256": "00c21376f6b1370a09dcde2a871500fc028a6453a195c4684dfe34fe6d76608d",
+    "filename": "gnustep-cli-windows-amd64-msys2-clang64-0.1.14.zip"
+  },
+  "toolchain_artifact": {
+    "sha256": "017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a",
+    "filename": "gnustep-toolchain-windows-amd64-msys2-clang64-0.1.14.zip"
+  }
+}
