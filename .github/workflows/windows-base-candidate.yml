@@ -1,0 +1,139 @@
+name: Windows gnustep-base Candidate
+
+# Issue #87 step 2, qualification only: build the gnustep-base package from the Linux pin
+# (d898f703) in the locked MSYS2 root, put it into the published Windows toolchain in
+# place of the 1.31.1 package, keep that toolchain's prebuilt gnustep-gui and gnustep-back,
+# and check the result. Nothing is published: the package and the results are this run's
+# artifacts. A release would still need its own inputs, lock, gates and approval.
+
+on:
+  workflow_dispatch:
+  # Runs from the branch that carries the candidate recipe (dispatch needs the file on master).
+  push:
+    branches: [windows-base-d898f703]
+    paths:
+      - .github/workflows/windows-base-candidate.yml
+      - toolchains/windows-amd64-msys2-clang64/gnustep-base-package/**
+      - toolchains/windows-amd64-msys2-clang64/check-base-api.sh
+      - toolchains/patches/libs-base/**
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # The published v0.1.14 Windows toolchain (same bytes since v0.1.11).
+  STOCK_URL: https://github.com/danjboyd/gnustep-cli-new/releases/download/v0.1.14/gnustep-toolchain-windows-amd64-msys2-clang64-0.1.14.zip
+  STOCK_SHA256: 017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: The stock toolchain (published v0.1.14)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "$env:RUNNER_TEMP\stock.zip"
+          Invoke-WebRequest -UseBasicParsing -Uri $env:STOCK_URL -OutFile $zip
+          $sha = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          if ($sha -ne $env:STOCK_SHA256) { throw "stock toolchain checksum mismatch: $sha" }
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\stock" -Force
+          if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0.dll")) { throw 'no clang64\bin\gnustep-gui-0.dll in the stock zip' }
+          "STOCK_ROOT=$env:RUNNER_TEMP\stock" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Assemble the locked MSYS2 build root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & powershell -NoProfile -ExecutionPolicy Bypass -File toolchains\windows-amd64-msys2-clang64\assemble-toolchain.ps1 -Prefix "$env:RUNNER_TEMP\toolchain" -CacheDir "$env:RUNNER_TEMP\cache" -MsysRoot "$env:RUNNER_TEMP\msys-root"
+          if ($LASTEXITCODE -ne 0) { throw "assemble failed: $LASTEXITCODE" }
+
+      - name: Build the candidate package (as windows-gnustep-base-package.yml)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $package = "$env:GITHUB_WORKSPACE\toolchains\windows-amd64-msys2-clang64\gnustep-base-package"
+          Copy-Item "$env:GITHUB_WORKSPACE\toolchains\patches\libs-base\000[1-6]*.patch", "$env:GITHUB_WORKSPACE\toolchains\patches\libs-base\0008*.patch" $package
+          $bash = "$env:RUNNER_TEMP\msys-root\usr\bin\bash.exe"
+          $env:MSYSTEM = 'CLANG64'
+          $env:CHERE_INVOKING = '1'
+          $unix = (& $bash -lc "cygpath -u '$package'").Trim()
+          & $bash -lc "pacman -Sy --noconfirm && pacman -S --noconfirm --needed base-devel git patchutils rsync mingw-w64-clang-x86_64-autotools"
+          if ($LASTEXITCODE -ne 0) { throw "tools failed: $LASTEXITCODE" }
+          & $bash -lc "sed -i -e 's|^typedef int mode_t;|/* mode_t is provided by MinGW sys/types.h in this managed toolchain. */|' -e 's|^typedef void pthread_attr_t;|#if !defined(__MINGW32__) /* winpthreads defines pthread_attr_t */\ntypedef void pthread_attr_t;\n#endif|' /clang64/include/os/generic_win_base.h"
+          & $bash -lc "cd '$unix' && MINGW_ARCH=clang64 makepkg-mingw --noconfirm --skippgpcheck --nodeps -f"
+          if ($LASTEXITCODE -ne 0) { throw "makepkg failed: $LASTEXITCODE" }
+          $pkg = Get-ChildItem $package -Filter 'mingw-w64-clang-x86_64-gnustep-base-*.pkg.tar.zst' | Select-Object -First 1
+          if (-not $pkg) { throw 'no package produced' }
+          Get-FileHash -Algorithm SHA256 $pkg.FullName | Format-List
+          "CANDIDATE_PKG=$($pkg.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          exit 0
+
+      - name: The candidate root (stock toolchain, candidate gnustep-base, stock gui/back)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidate = "$env:RUNNER_TEMP\candidate"
+          Copy-Item -Recurse $env:STOCK_ROOT $candidate
+          $bash = "$env:RUNNER_TEMP\msys-root\usr\bin\bash.exe"
+          $pkgUnix = (& $bash -lc "cygpath -u '$env:CANDIDATE_PKG'").Trim()
+          $rootUnix = (& $bash -lc "cygpath -u '$candidate'").Trim()
+          & $bash -lc "mkdir -p /tmp/cand && tar -xf '$pkgUnix' -C /tmp/cand && rm -f /tmp/cand/.PKGINFO /tmp/cand/.BUILDINFO /tmp/cand/.MTREE && cp -a /tmp/cand/clang64/. '$rootUnix/clang64/'"
+          if ($LASTEXITCODE -ne 0) { throw 'overlay failed' }
+          $report = "$env:RUNNER_TEMP\results"
+          New-Item -ItemType Directory -Force $report | Out-Null
+          $lines = foreach ($f in 'clang64\bin\gnustep-base-1_31.dll', 'clang64\bin\gnustep-gui-0.dll', 'clang64\lib\GNUstep\Bundles\libgnustep-back-032.bundle\libgnustep-back-032.dll') {
+            $s = if (Test-Path "$env:STOCK_ROOT\$f") { (Get-FileHash "$env:STOCK_ROOT\$f").Hash.Substring(0,16) } else { 'missing' }
+            $c = if (Test-Path "$candidate\$f") { (Get-FileHash "$candidate\$f").Hash.Substring(0,16) } else { 'missing' }
+            "$f stock $s candidate $c"
+          }
+          $lines | Tee-Object "$report\dlls.txt"
+          if ($lines[0] -match 'stock (\w+) candidate \1$') { throw 'gnustep-base DLL unchanged: the overlay did not take' }
+          if ($lines[1] -notmatch 'stock (\w+) candidate \1$') { throw 'gnustep-gui DLL changed: it must stay the prebuilt one' }
+          "CANDIDATE_ROOT=$candidate" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "RESULTS=$report" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Toolchain smoke on the candidate root (NSLog, strict TLS, bundled authorities)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bash = Join-Path $env:CANDIDATE_ROOT 'usr\bin\bash.exe'
+          $env:CHERE_INVOKING = '1'
+          $env:GNUSTEP_SMOKE_TLS_EXE = (Join-Path $env:RUNNER_TEMP 'tls.exe')
+          & $bash -lc "bash `"`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/windows-amd64-msys2-clang64/smoke-toolchain.sh`" `"`$(cygpath -u '$env:CANDIDATE_ROOT')`"" 2>&1 | Tee-Object "$env:RESULTS\smoke-toolchain.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'toolchain smoke failed on the candidate root' }
+
+      - name: AppKit with the prebuilt gnustep-gui and gnustep-back on the candidate base
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bash = Join-Path $env:CANDIDATE_ROOT 'usr\bin\bash.exe'
+          $env:CHERE_INVOKING = '1'
+          & $bash -lc "bash `"`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/smoke-layer.sh`" `"`$(cygpath -u '$env:CANDIDATE_ROOT')`"" 2>&1 | Tee-Object "$env:RESULTS\smoke-appkit.txt"
+          if ($LASTEXITCODE -ne 0) { throw 'AppKit smoke failed on the candidate root' }
+
+      - name: Added and removed API (headers and run time), candidate vs stock
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/windows-amd64-msys2-clang64/check-base-api.sh"
+          $out = "`$(cygpath -u '$env:RESULTS')"
+          $env:CHERE_INVOKING = '1'
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" stock `"$out`""
+          & (Join-Path $env:CANDIDATE_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:CANDIDATE_ROOT')`" candidate `"$out`""
+          if ($LASTEXITCODE -ne 0) { throw 'API check failed on the candidate root' }
+
+      - name: Upload the candidate package and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-gnustep-base-candidate
+          path: |
+            toolchains/windows-amd64-msys2-clang64/gnustep-base-package/*.pkg.tar.zst
+            toolchains/windows-amd64-msys2-clang64/gnustep-base-package/*.log
+            ${{ runner.temp }}/results/
