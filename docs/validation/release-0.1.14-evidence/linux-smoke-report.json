@@ -1,0 +1,90 @@
+{
+ "schema_version": 1,
+ "suite_id": "tier1-core",
+ "target_id": "linux-amd64-clang",
+ "runner_id": "github-actions-linux-container-qualification",
+ "release_under_test": {
+  "source": "stage-release run 46765229276 (v0.1.14, pre-publication)"
+ },
+ "overall_ok": true,
+ "summary": "Linux 0.1.14 container qualification passed on linux-amd64-clang, linux-arm64-clang, linux-ubuntu2404-amd64-clang, linux-ubuntu2404-arm64-clang, linux-ubuntu2604-amd64-clang: bootstrap setup, version/help, doctor, new/build/run, TLS host verification, single blocks runtime.",
+ "scenario_reports": [
+  {
+   "scenario_id": "bootstrap-install-usable-cli",
+   "ok": true,
+   "status": "passed",
+   "summary": "bootstrap setup, --version, --help and doctor passed on all five Linux targets."
+  },
+  {
+   "scenario_id": "new-cli-project-build-run",
+   "ok": true,
+   "status": "passed",
+   "summary": "new/build/run passed on all five Linux targets."
+  },
+  {
+   "scenario_id": "single-blocks-runtime",
+   "ok": true,
+   "status": "passed",
+   "summary": "one blocks runtime: plain and libdispatch blocks, and block-backed methods via imp_implementationWithBlock, on all five Linux targets."
+  }
+ ],
+ "evidence": {
+  "derived_from": [
+   {
+    "path": "linux-amd64-clang-container-qualification.json",
+    "sha256": "5e7a2a64b3e119c411de29cf66d976cc1448b7897ac533b9ff826c89585c1d64",
+    "target_id": "linux-amd64-clang",
+    "os_version": "debian-13",
+    "artifacts": {
+     "gnustep-toolchain-linux-amd64-clang-0.1.14.tar.gz": "4eb59c4d73e46b4034cbe25d948b990bda1b0795eafd232db8febf18522512e4",
+     "gnustep-cli-linux-amd64-clang-0.1.14.tar.gz": "af10da06bd623cc0406841a603d3b926bb2f958a45faf62a844f163c4db973d6"
+    },
+    "single_blocks_runtime": "passed"
+   },
+   {
+    "path": "linux-arm64-clang-container-qualification.json",
+    "sha256": "307d7e15719fa7ad08f43712dbc5dbcd8ccde0fe7a7030ebeca492cb3282402f",
+    "target_id": "linux-arm64-clang",
+    "os_version": "debian-13",
+    "artifacts": {
+     "gnustep-toolchain-linux-arm64-clang-0.1.14.tar.gz": "8f4b588f1e9c09183b22daf39fd26b85bc29e743b724b0172142f07d238c8b64",
+     "gnustep-cli-linux-arm64-clang-0.1.14.tar.gz": "fd165c9a4e3539e096253039fec37819626ad1b1954c58faf84840d89629edde"
+    },
+    "single_blocks_runtime": "passed"
+   },
+   {
+    "path": "linux-ubuntu2404-amd64-clang-container-qualification.json",
+    "sha256": "2c0b289e387dc933761c75443056cfd487ba69729231549333f89eadd5045810",
+    "target_id": "linux-ubuntu2404-amd64-clang",
+    "os_version": "ubuntu-24.04",
+    "artifacts": {
+     "gnustep-toolchain-linux-ubuntu2404-amd64-clang-0.1.14.tar.gz": "c84d6927526201382dadb6f4a036d99367e2d3e22088cb4743fcaada7877669f",
+     "gnustep-cli-linux-ubuntu2404-amd64-clang-0.1.14.tar.gz": "df4b257452d89be997802bb9b9ac504a184590c2e648546c20dc4f5a5b932d78"
+    },
+    "single_blocks_runtime": "passed"
+   },
+   {
+    "path": "linux-ubuntu2404-arm64-clang-container-qualification.json",
+    "sha256": "72f6334a17615b5eda69216679481aad5d5cf2bd1792f11d4ff0d7bc640117a7",
+    "target_id": "linux-ubuntu2404-arm64-clang",
+    "os_version": "ubuntu-24.04",
+    "artifacts": {
+     "gnustep-toolchain-linux-ubuntu2404-arm64-clang-0.1.14.tar.gz": "c0cd450496eb69283b0415988c4fde8d0a9630589c680cf25e3cc709f02effa4",
+     "gnustep-cli-linux-ubuntu2404-arm64-clang-0.1.14.tar.gz": "e324f262ad984924050217f4d4c5682672ebfd70054fbd57840b549ddcde1f4a"
+    },
+    "single_blocks_runtime": "passed"
+   },
+   {
+    "path": "linux-ubuntu2604-amd64-clang-container-qualification.json",
+    "sha256": "8b57b476072106d09271b97649a0cd9c642c94e69b528fcb681c07c8c0ebad81",
+    "target_id": "linux-ubuntu2604-amd64-clang",
+    "os_version": "ubuntu-26.04",
+    "artifacts": {
+     "gnustep-toolchain-linux-ubuntu2604-amd64-clang-0.1.14.tar.gz": "aa068c88876bd7cff9d67a997932d4dd199666e2d15849ad9863943a167c7844",
+     "gnustep-cli-linux-ubuntu2604-amd64-clang-0.1.14.tar.gz": "6d53344eac5390ce32b6d1fd47efd9146e46690aaa8d895914c88c8cfaec186b"
+    },
+    "single_blocks_runtime": "passed"
+   }
+  ]
+ }
+}
