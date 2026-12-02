@@ -34,7 +34,11 @@ summary="$out/summary.txt"
 : > "$summary"
 log() { echo "$*" | tee -a "$summary"; }
 
-log "root: $root ($expect expected)"
+# ${root%/} turns "/" (the MSYS2 root bash runs from) into "", which still resolves
+# (/clang64 is that root) but made the log name no root. Name it explicitly.
+root_label=${root:-/}
+if command -v cygpath >/dev/null 2>&1; then root_label="$root_label ($(cygpath -w "${root:-/}"))"; fi
+log "root: $root_label ($expect expected)"
 for f in clang64/bin/gnustep-gui-0.dll clang64/bin/gnustep-base-1_31.dll; do
   log "  $f sha256 $(sha256sum "$root/$f" | cut -c1-16)"
 done
