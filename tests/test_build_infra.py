@@ -482,6 +482,7 @@ class BuildInfraTests(unittest.TestCase):
             self.assertNotIn("-DEMBEDDED_BLOCKS_RUNTIME=ON", script, target)
 
     LIBOBJC2_PATCH = "toolchains/patches/libobjc2/0001-Build-block-trampolines-with-an-external-blocks-runtime.patch"
+    LIBOBJC2_EXIT_ORDER_PATCH = "toolchains/patches/libobjc2/0002-Build-the-weak-reference-table-in-init_arc.patch"
     LINUX_TARGETS = ("linux-amd64-clang", "linux-arm64-clang", "linux-ubuntu2404-amd64-clang",
                      "linux-ubuntu2404-arm64-clang", "linux-ubuntu2604-amd64-clang")
 
@@ -493,9 +494,11 @@ class BuildInfraTests(unittest.TestCase):
         for target in self.LINUX_TARGETS:
             lock = json.loads((repo / "toolchains" / target / "source-lock.json").read_text())
             objc = next(c for c in lock["components"] if c["name"] == "libobjc2")
-            self.assertEqual([p["path"] for p in objc["patches"]], [self.LIBOBJC2_PATCH], target)
+            self.assertEqual([p["path"] for p in objc["patches"]],
+                             [self.LIBOBJC2_PATCH, self.LIBOBJC2_EXIT_ORDER_PATCH], target)
             self.assertEqual(objc["patches"][0]["sha256"], digest, target)
-            self.assertEqual(objc["patches"][0]["applies_to_revision"], objc["revision"], target)
+            for patch in objc["patches"]:
+                self.assertEqual(patch["applies_to_revision"], objc["revision"], target)
             script = (repo / "toolchains" / target / "build-toolchain.sh").read_text()
             checkout = script.index(f'git -C "$SOURCES_DIR/libobjc2" checkout --detach "{objc["revision"]}"')
             self.assertLess(script.index('git -C "$SOURCES_DIR/libobjc2" reset -q --hard'), checkout, target)
@@ -503,6 +506,29 @@ class BuildInfraTests(unittest.TestCase):
             apply = script.index('git -C "$SOURCES_DIR/libobjc2" apply -p1 "$libobjc2_patch_file"')
             self.assertLess(checkout, apply, target)
             self.assertLess(apply, script.index('cd "$SOURCES_DIR/libobjc2"'), target)
+
+    def test_linux_locks_carry_the_libobjc2_exit_order_patch(self):
+        # libobjc2 before 7745c51 creates the weak-reference table lazily, so its destructor
+        # runs before libgnustep-base's exit cleanup, which then touches the freed table.
+        # Every Linux lock carries the fix after the trampoline patch, and each build
+        # script checks its digest and applies it after the trampoline patch.
+        repo = Path(__file__).resolve().parents[1]
+        patch_path = repo / self.LIBOBJC2_EXIT_ORDER_PATCH
+        digest = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+        self.assertIn("+\tweakRefs();\n \tINIT_LOCK(weakRefLock);", patch_path.read_text())
+        name = patch_path.name
+        for target in self.LINUX_TARGETS:
+            lock = json.loads((repo / "toolchains" / target / "source-lock.json").read_text())
+            objc = next(c for c in lock["components"] if c["name"] == "libobjc2")
+            self.assertEqual(objc["patches"][1]["sha256"], digest, target)
+            self.assertEqual(objc["patches"][1]["strip"], 1, target)
+            script = (repo / "toolchains" / target / "build-toolchain.sh").read_text()
+            self.assertIn(digest, script, target)
+            first_apply = script.index('git -C "$SOURCES_DIR/libobjc2" apply -p1 "$libobjc2_patch_file"')
+            second_file = script.index(f'libobjc2_patch_file="$RECIPE_DIR/../patches/libobjc2/{name}"')
+            second_apply = script.index('git -C "$SOURCES_DIR/libobjc2" apply -p1 "$libobjc2_patch_file"', second_file)
+            self.assertLess(first_apply, second_file, target)
+            self.assertLess(second_apply, script.index('cd "$SOURCES_DIR/libobjc2"'), target)
 
     def test_generated_linux_build_script_inlines_lock_patches(self):
         repo = Path(__file__).resolve().parents[1]
@@ -512,7 +538,10 @@ class BuildInfraTests(unittest.TestCase):
         self.assertLess(script.index('git -C "$SOURCES_DIR/libobjc2" reset -q --hard'), checkout)
         apply = script.index("git -C \"$SOURCES_DIR/libobjc2\" apply -p1 <<'GNUSTEP_CLI_PATCH_EOF'\n" + patch_text + "\nGNUSTEP_CLI_PATCH_EOF\n")
         self.assertLess(checkout, apply)
-        self.assertLess(apply, script.index('cd "$SOURCES_DIR/libobjc2"'))
+        exit_order_text = (repo / self.LIBOBJC2_EXIT_ORDER_PATCH).read_text().rstrip("\n")
+        exit_order_apply = script.index("git -C \"$SOURCES_DIR/libobjc2\" apply -p1 <<'GNUSTEP_CLI_PATCH_EOF'\n" + exit_order_text + "\nGNUSTEP_CLI_PATCH_EOF\n")
+        self.assertLess(apply, exit_order_apply)
+        self.assertLess(exit_order_apply, script.index('cd "$SOURCES_DIR/libobjc2"'))
         # The libs-base TLS series is inlined too, in lock order.
         self.assertEqual(script.count('git -C "$SOURCES_DIR/libs-base" apply -p1 <<'), 8)
 

@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Thu, 3 Dec 2026 14:47:27 -0600
+Subject: [PATCH] Build the weak-reference table in init_arc, so it outlives
+ exit cleanup
+
+weakRefs() keeps the weak-reference table in a function-local static, so
+its destructor is registered with __cxa_atexit the first time the table
+is used: after libgnustep-base has registered its own exit cleanup. Exit
+handlers run in reverse order, so the table is freed first, and base's
+cleanup then deallocates objects whose objc_delete_weak_refs walks freed
+memory. glibc occasionally aborts at quit ("malloc(): largebin double
+linked list corrupted").
+
+Calling weakRefs() at the start of init_arc() registers the destructor
+before any library's cleanup, so it runs after them. Upstream master
+builds the table in init_arc() since 7745c51 ("ARC: shard the
+weak-reference table"); drop this patch once the pin is past it.
+---
+ arc.mm | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arc.mm b/arc.mm
+index 502ab45..0305eac 100644
+--- a/arc.mm
++++ b/arc.mm
+@@ -721,6 +721,9 @@ static const struct Block_callbacks_RR blocks_runtime_callbacks = {
+ 
+ PRIVATE extern "C" void init_arc(void)
+ {
++	// Build the weak-reference table now, so its destructor is registered
++	// with __cxa_atexit before any library's exit cleanup, and runs after it.
++	weakRefs();
+ 	INIT_LOCK(weakRefLock);
+ #ifdef arc_tls_store
+ 	ARCThreadKey = arc_tls_key_create((arc_cleanup_function_t)cleanupPools);
