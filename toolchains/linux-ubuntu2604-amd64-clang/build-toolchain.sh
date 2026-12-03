@@ -29,6 +29,19 @@ if [ "$libobjc2_patch_sha" != "a572d628ef80b647a325cb05907069d1809df42dce5f9a680
   exit 1
 fi
 git -C "$SOURCES_DIR/libobjc2" apply -p1 "$libobjc2_patch_file"
+# Carried libobjc2 patch 0002 (source-lock.json): build the weak-reference table in
+# init_arc so it outlives libgnustep-base's exit cleanup (quit-time heap corruption).
+libobjc2_patch_file="$RECIPE_DIR/../patches/libobjc2/0002-Build-the-weak-reference-table-in-init_arc.patch"
+if command -v sha256sum >/dev/null 2>&1; then
+  libobjc2_patch_sha=$(sha256sum "$libobjc2_patch_file" | awk '{print $1}')
+else
+  libobjc2_patch_sha=$(sha256 -q "$libobjc2_patch_file")
+fi
+if [ "$libobjc2_patch_sha" != "88a441fbbc2af17cb46c8f1143fc450958bef8c6b2e6800412bb298a336dfc40" ]; then
+  echo "libobjc2 patch digest mismatch: 0002-Build-the-weak-reference-table-in-init_arc.patch $libobjc2_patch_sha" >&2
+  exit 1
+fi
+git -C "$SOURCES_DIR/libobjc2" apply -p1 "$libobjc2_patch_file"
 
 if [ ! -d "$SOURCES_DIR/libdispatch/.git" ]; then
   git clone "https://github.com/swiftlang/swift-corelibs-libdispatch.git" "$SOURCES_DIR/libdispatch"

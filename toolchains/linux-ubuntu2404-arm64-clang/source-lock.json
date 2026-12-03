@@ -30,6 +30,15 @@
           "applies_to_revision": "b67709ad7851973fde127022d8ac6a710c82b1d5",
           "rationale": "Keep imp_implementationWithBlock, imp_getBlock and imp_removeBlock (public objc/runtime.h API) when libobjc2 uses libdispatch's libBlocksRuntime (#104): upstream builds the block trampolines only with the embedded blocks runtime.",
           "upstream_status": "local; upstream libobjc2 (a6a4f7c, #355) omits the trampolines with an external blocks runtime"
+        },
+        {
+          "id": "weak-ref-table-exit-order",
+          "path": "toolchains/patches/libobjc2/0002-Build-the-weak-reference-table-in-init_arc.patch",
+          "sha256": "88a441fbbc2af17cb46c8f1143fc450958bef8c6b2e6800412bb298a336dfc40",
+          "strip": 1,
+          "applies_to_revision": "b67709ad7851973fde127022d8ac6a710c82b1d5",
+          "rationale": "Build the weak-reference table in init_arc so its static destructor is registered before libgnustep-base's exit cleanup and runs after it; otherwise base's cleanup can call objc_delete_weak_refs on the freed table and glibc occasionally aborts at quit. From the adwaita agent's gnustep-clang-libobjc2 2.3-2 (Dan's ask #10401).",
+          "upstream_status": "fixed upstream in 7745c51 (2026-07-24, 'ARC: shard the weak-reference table'), not in a release tag; drop when the pin is past it. libobjc2 takes no submissions from us."
         }
       ]
     },
