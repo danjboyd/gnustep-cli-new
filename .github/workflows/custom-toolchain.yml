@@ -54,9 +54,12 @@ jobs:
               assert c["resolved_commit"] == c["revision"], c["name"]
           # The CI lock's own libobjc2 patch, then the built-in trampoline patch (#104):
           # with libdispatch's blocks runtime, upstream libobjc2 drops imp_implementationWithBlock.
+          # Then the built-in exit-order patch (#111): b67709a frees the weak-reference table
+          # before libgnustep-base's exit cleanup.
           objc_patches = components["libobjc2"]["applied_patches"]
-          assert [bool(x.get("builtin")) for x in objc_patches] == [False, True], objc_patches
+          assert [bool(x.get("builtin")) for x in objc_patches] == [False, True, True], objc_patches
           assert objc_patches[1]["path"] == "builtin:0001-Build-block-trampolines-with-an-external-blocks-runtime.patch", objc_patches
+          assert objc_patches[2]["path"] == "builtin:0002-Build-the-weak-reference-table-in-init_arc.patch", objc_patches
           assert "--disable-cups" in components["libs-gui"]["configure_args"]
           assert p["build_host"]["container"] is True
           assert p["install_domain"] == "SYSTEM"

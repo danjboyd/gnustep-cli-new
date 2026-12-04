@@ -91,6 +91,20 @@ LIBOBJC2_TRAMPOLINES_PATCH = (
 )
 _GATED_TRAMPOLINES_RE = re.compile(r"if\s*\(\s*EMBEDDED_BLOCKS_RUNTIME[^)]*\)\s*list\(\s*APPEND\s+libobjc_ASM_SRCS\s+block_trampolines\.S")
 
+# libobjc2 before upstream 7745c51 keeps the weak-reference table in a
+# function-local static of weakRefs(), so its destructor is registered with
+# __cxa_atexit on first use, after libgnustep-base's exit cleanup, and runs
+# first: base's cleanup then walks freed memory and glibc can abort at quit.
+# The official Linux recipes carry this patch (source-lock.json libobjc2
+# patches); the builder applies it to any libobjc2 revision whose init_arc()
+# still does not build the table.
+LIBOBJC2_EXIT_ORDER_PATCH = (
+    Path(__file__).resolve().parents[2]
+    / "toolchains" / "patches" / "libobjc2" / "0002-Build-the-weak-reference-table-in-init_arc.patch"
+)
+_LAZY_WEAK_TABLE_RE = re.compile(r"weak_ref_table\s*&\s*weakRefs\s*\(\s*\)\s*\{[^}]*\bstatic\b")
+_INIT_ARC_BODY_RE = re.compile(r"\bvoid\s+init_arc\s*\(\s*void\s*\)\s*\{(.*?)^\}", re.DOTALL | re.MULTILINE)
+
 _REVISION_RE = re.compile(r"^[0-9a-f]{40}$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -354,20 +368,28 @@ def fetch_component_source(component: dict[str, Any], sources_dir: Path, lock_di
         if _run(git + ["apply", "--whitespace=nowarn", str(patch_file)], destination, env, log) != 0:
             return {"ok": False, "name": name, "message": f"patch {patch['path']} does not apply to {name}@{revision}"}
         applied.append({"path": patch["path"], "sha256": digest})
-    if name == "libobjc2" and libobjc2_omits_block_trampolines(destination):
-        patch_file = LIBOBJC2_TRAMPOLINES_PATCH
-        if not patch_file.is_file():
-            return {"ok": False, "name": name, "message": f"built-in libobjc2 patch is missing: {patch_file}"}
-        if _run(git + ["apply", "--whitespace=nowarn", str(patch_file)], destination, env, log) != 0:
-            return {
-                "ok": False,
-                "name": name,
-                "message": (
-                    f"libobjc2@{revision} builds the block trampolines (imp_implementationWithBlock) only with its "
-                    "embedded blocks runtime, and the built-in patch does not apply; add a lock patch that builds them"
-                ),
-            }
-        applied.append({"path": f"builtin:{patch_file.name}", "sha256": _sha256_file(patch_file), "builtin": True})
+    if name == "libobjc2":
+        for patch_file, needed, failure in (
+            (
+                LIBOBJC2_TRAMPOLINES_PATCH,
+                libobjc2_omits_block_trampolines,
+                "builds the block trampolines (imp_implementationWithBlock) only with its embedded blocks runtime, "
+                "and the built-in patch does not apply; add a lock patch that builds them",
+            ),
+            (
+                LIBOBJC2_EXIT_ORDER_PATCH,
+                libobjc2_builds_weak_table_lazily,
+                "frees its weak-reference table before libgnustep-base's exit cleanup (the table is built lazily, "
+                "not in init_arc), and the built-in patch does not apply; add a lock patch that builds it in init_arc",
+            ),
+        ):
+            if not needed(destination):
+                continue
+            if not patch_file.is_file():
+                return {"ok": False, "name": name, "message": f"built-in libobjc2 patch is missing: {patch_file}"}
+            if _run(git + ["apply", "--whitespace=nowarn", str(patch_file)], destination, env, log) != 0:
+                return {"ok": False, "name": name, "message": f"libobjc2@{revision} {failure}"}
+            applied.append({"path": f"builtin:{patch_file.name}", "sha256": _sha256_file(patch_file), "builtin": True})
     return {"ok": True, "name": name, "source_dir": str(destination), "resolved_commit": head, "applied_patches": applied}
 
 
@@ -377,6 +399,23 @@ def libobjc2_omits_block_trampolines(source: Path) -> bool:
         return bool(_GATED_TRAMPOLINES_RE.search((source / "CMakeLists.txt").read_text(encoding="utf-8")))
     except OSError:
         return False
+
+
+def libobjc2_builds_weak_table_lazily(source: Path) -> bool:
+    """True when arc.mm keeps the weak-reference table in weakRefs()'s local static and init_arc() never builds it."""
+    try:
+        text = (source / "arc.mm").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    body = _INIT_ARC_BODY_RE.search(text)
+    return bool(_LAZY_WEAK_TABLE_RE.search(text)) and body is not None and "weakRefs()" not in body.group(1)
+
+
+def _builtin_patch_file(applied_path: str) -> Path | None:
+    for patch_file in (LIBOBJC2_TRAMPOLINES_PATCH, LIBOBJC2_EXIT_ORDER_PATCH):
+        if applied_path == f"builtin:{patch_file.name}":
+            return patch_file
+    return None
 
 
 def _command_output(command: list[str]) -> str | None:
@@ -513,10 +552,12 @@ def build_custom_toolchain(
             destination = lock_copy / "patches" / component["name"] / Path(patch["path"]).name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2((lock_file.parent / patch["path"]).resolve(), destination)
-        if any(patch.get("builtin") for patch in source["applied_patches"]):
-            destination = lock_copy / "patches" / component["name"] / LIBOBJC2_TRAMPOLINES_PATCH.name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(LIBOBJC2_TRAMPOLINES_PATCH, destination)
+        for applied in source["applied_patches"]:
+            builtin_file = _builtin_patch_file(applied["path"]) if applied.get("builtin") else None
+            if builtin_file is not None:
+                destination = lock_copy / "patches" / component["name"] / builtin_file.name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(builtin_file, destination)
 
     provenance = {
         "schema_version": 1,
