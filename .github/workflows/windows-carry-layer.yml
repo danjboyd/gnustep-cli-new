@@ -166,6 +166,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'layer smoke failed' }
           "PATCHED_ROOT=$patched" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: libobjc2 weak-reference table outlives exit handlers (Linux carry #111), page heap
+        shell: pwsh
+        run: |
+          # libobjc2 2.3 still builds the table lazily, as the Linux 0002 patch fixes. On
+          # Windows each DLL runs its own exit handlers at detach, which may hide the bug;
+          # full page heap on the test image makes a use of the freed table fault.
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\weakquit.exe'
+          New-Item -Force $ifeo | Out-Null
+          New-ItemProperty -Force -Path $ifeo -Name GlobalFlag -PropertyType String -Value '0x02000000' | Out-Null
+          New-ItemProperty -Force -Path $ifeo -Name PageHeapFlags -PropertyType String -Value '0x3' | Out-Null
+          try {
+            $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-weak-quit.sh"
+            $exe = "`$(cygpath -u '$env:RUNNER_TEMP')/weakquit.exe"
+            & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" 200 `"$exe`""
+            if ($LASTEXITCODE -ne 0) { throw 'the exit-order bug reproduces on Windows: carry libobjc2 0002 in our own libobjc2 build' }
+          } finally {
+            Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
+          }
+
       - name: GSTheme live switch, both directions, without a carry (retired 0.32.0 carry 0004)
         shell: pwsh
         run: |
