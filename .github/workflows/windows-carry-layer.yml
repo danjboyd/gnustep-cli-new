@@ -234,6 +234,20 @@ jobs:
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test did not detect the bug on the stock root' }
 
+      - name: win32 dead keys compose with the next key (libs-back carry 0015)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          $test = 'libs-back/msys2-0.33.0/0015-win32-dead-keys-compose-with-the-next-key.patch Tests/win32/deadKeys.m'
+          "== patched root: every test must pass"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the dead keys test failed on the patched root' }
+          "== stock root: the test must detect the lost composition"
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the dead keys test did not detect the bug on the stock root' }
+
       - name: Upload the layer
         if: always()
         uses: actions/upload-artifact@v4
