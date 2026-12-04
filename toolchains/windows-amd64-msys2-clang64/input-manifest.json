@@ -8,7 +8,7 @@
     "toolchain_flavor": "msys2-clang64"
   },
   "strategy": "msys2-assembly",
-  "repository_snapshot": "2026-12-04T16:25:26Z",
+  "repository_snapshot": "2026-12-04T17:13:19Z",
   "installer": {
     "name": "msys2-x86_64",
     "version": "2026-09-27",
@@ -67,8 +67,8 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-base",
-      "version": "1.32.0-1",
-      "sha256": "733e8ed4f8b3de2c98cefb2d13a1669bb3a28470a28fb96bf926175b2bffb510",
+      "version": "1.32.0-1.1",
+      "sha256": "7f593b03ac3f722ca04d48805c07bcd7df3adc438e2e59e85e77c95343036c7c",
       "source_channel": "gnustep-cli-msys2-inputs"
     },
     {
@@ -254,15 +254,6 @@
       "size": 83119
     },
     {
-      "name": "db",
-      "version": "6.2.32-6",
-      "repo": "msys",
-      "filename": "db-6.2.32-6-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/db-6.2.32-6-x86_64.pkg.tar.zst",
-      "sha256": "41bc94acad3b53eaa92227ec34412305f648848ffbc963bcad88274517e13e8d",
-      "size": 49971
-    },
-    {
       "name": "file",
       "version": "5.48-2",
       "repo": "msys",
@@ -306,15 +297,6 @@
       "url": "https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst",
       "sha256": "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471",
       "size": 1080310
-    },
-    {
-      "name": "gdbm",
-      "version": "1.26-1",
-      "repo": "msys",
-      "filename": "gdbm-1.26-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/gdbm-1.26-1-x86_64.pkg.tar.zst",
-      "sha256": "1f8e949be2bbe488c5644132db78ecda288c9945922e7ed2447384734e2adba2",
-      "size": 212954
     },
     {
       "name": "getent",
@@ -443,15 +425,6 @@
       "size": 399598
     },
     {
-      "name": "libdb",
-      "version": "6.2.32-6",
-      "repo": "msys",
-      "filename": "libdb-6.2.32-6-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libdb-6.2.32-6-x86_64.pkg.tar.zst",
-      "sha256": "27a35786f3aab14e625c02df7bcd8a9dda0da782ce4f0549a427a21316b4d179",
-      "size": 831918
-    },
-    {
       "name": "libexpat",
       "version": "2.11.0-1",
       "repo": "msys",
@@ -477,15 +450,6 @@
       "url": "https://repo.msys2.org/msys/x86_64/libgcrypt-1.12.4-1-x86_64.pkg.tar.zst",
       "sha256": "640aafc35d064279de3529679feccecced41267923f4e6b77e3b3dbe8614aa88",
       "size": 566930
-    },
-    {
-      "name": "libgdbm",
-      "version": "1.26-1",
-      "repo": "msys",
-      "filename": "libgdbm-1.26-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libgdbm-1.26-1-x86_64.pkg.tar.zst",
-      "sha256": "bb4b08b720dd3194db010589812e9c63bec3d29b32545e7cbd07b6443e51c5ed",
-      "size": 32345
     },
     {
       "name": "libgettextpo",
@@ -767,15 +731,6 @@
       "size": 100308
     },
     {
-      "name": "mingw-w64-clang-x86_64-c-ares",
-      "version": "1.34.9-1",
-      "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst",
-      "sha256": "2a9b102cdca37a2b4b201bb79260e6ed2966052e7798d868787789738fa8600c",
-      "size": 315447
-    },
-    {
       "name": "mingw-w64-clang-x86_64-ca-certificates",
       "version": "20261123-2",
       "repo": "clang64",
@@ -912,12 +867,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-base",
-      "version": "1.32.0-1",
-      "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.32.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-base-1.32.0-1-any.pkg.tar.zst",
-      "sha256": "733e8ed4f8b3de2c98cefb2d13a1669bb3a28470a28fb96bf926175b2bffb510",
-      "size": 2882466
+      "version": "1.32.0-1.1",
+      "repo": "gnustep-cli",
+      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.32.0-1.1-any.pkg.tar.zst",
+      "url": "https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-2026-12-04/mingw-w64-clang-x86_64-gnustep-base-1.32.0-1.1-any.pkg.tar.zst",
+      "sha256": "7f593b03ac3f722ca04d48805c07bcd7df3adc438e2e59e85e77c95343036c7c",
+      "size": 2858714
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-gui",
@@ -999,15 +954,6 @@
       "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-lerc-4.1.1-1-any.pkg.tar.zst",
       "sha256": "517787ee63915bc3a9661f998518ce0eb270e3b030e6a75f481d667b489fbc3d",
       "size": 268813
-    },
-    {
-      "name": "mingw-w64-clang-x86_64-libb2",
-      "version": "0.98.1-3",
-      "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libb2-0.98.1-3-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libb2-0.98.1-3-any.pkg.tar.zst",
-      "sha256": "6f2c69f1ea27abbdb84c1e991e94dadae17a5e6d6e64859dc783f5b037edc2e2",
-      "size": 27655
     },
     {
       "name": "mingw-w64-clang-x86_64-libblocksruntime-swift",
@@ -1701,5 +1647,25 @@
       "signature_sha256": "18d5f9100848659565815a0c5b4a6b9d24a988dab403989f3e79f37963067810"
     }
   ],
-  "package_overrides": []
+  "package_overrides": [
+    {
+      "name": "mingw-w64-clang-x86_64-gnustep-base",
+      "version": "1.32.0-1.1",
+      "repo": "gnustep-cli",
+      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.32.0-1.1-any.pkg.tar.zst",
+      "url": "https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-2026-12-04/mingw-w64-clang-x86_64-gnustep-base-1.32.0-1.1-any.pkg.tar.zst",
+      "sha256": "7f593b03ac3f722ca04d48805c07bcd7df3adc438e2e59e85e77c95343036c7c",
+      "size": 2858714,
+      "replaces": {
+        "version": "1.32.0-1",
+        "sha256": "733e8ed4f8b3de2c98cefb2d13a1669bb3a28470a28fb96bf926175b2bffb510"
+      },
+      "provenance": {
+        "recipe": "toolchains/windows-amd64-msys2-clang64/gnustep-base-package",
+        "source_commit": "e4baf48ff2a0ef815e23d7bac2c45cff28e432c0",
+        "build_run": 47384102809,
+        "reason": "MSYS2 gnustep-base 1.32.0-1 (upstream base-1_32_0 tarball, no patches); on Windows it also trusts its bundled authorities (0001), the Mozilla set from ca-certificates 20261123-2. Everything the 1.31.1-10.5 override carried besides that is upstream in 1.32.0."
+      }
+    }
+  ]
 }
