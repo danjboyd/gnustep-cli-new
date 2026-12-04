@@ -402,13 +402,33 @@
       "verified_by": "shipped in ObjcMarkdown's MSI Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
+      "id": "gui-theme-live-switch",
+      "library": "libs-gui",
+      "base": "msys2-0.33.0",
+      "platforms": [
+        "windows-amd64-msys2-clang64"
+      ],
+      "path": "libs-gui/msys2-0.33.0/0002-GSTheme-capture-override-originals-at-activation.patch",
+      "sha256": "c969766030cd0d28e07071e2a80d0710d2e9c6803c205aa852cc853c8c284b16",
+      "summary": "GSTheme: record a theme's override originals at activation, so a live switch between two themes no longer recurses until the stack overflows",
+      "source": "apt_portstree packaging/gnustep/libs/gnustep-clang-libs-gui/patches/0012 (5477c5230, 0.32 port of the proposed master fix 8c285f3); rebased onto gui-0_33_0 on 2026-12-04 by gnustep-cli-new: 0.33 iterates the overrides with GS_FOR_IN, so the install and remove loops were rewritten in that form, same logic (owner check requested)",
+      "upstream": "master fix proposed as libs-gui #100 (8c285f3), awaiting review, not posted; the 0.32 backport is local (gnustep's e6fd411ab gives the same GSTheme.m, blob 993eb03a)",
+      "defaults": [],
+      "abi": "none expected (GSTheme.m internals only)",
+      "requested_by": [
+        "WinUITheme"
+      ],
+      "owner": "gnustep",
+      "verified_by": "Needed on 0.33: WinUITheme QuirkProbe theme-round-trip (run 47377909579) on stock MSYS2 gui 0.33.0-1 crashed 0xC00000FD on the first switch. The 0.33 rebase compiles (clang -fsyntax-only); not yet run on the new base. Earlier, on 0.32.0: WinUITheme on Windows, stock 0.32.0 + this patch: live switch WinUITheme <-> Gumdrop passes 5/5 (stock: 4/5 crash 0xC00000FD)"
+    },
+    {
       "id": "gui-command-key-bindings",
       "library": "libs-gui",
       "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-gui/msys2-0.33.0/0002-Parse-and-match-the-Command-modifier-in-key-bindings.patch",
+      "path": "libs-gui/msys2-0.33.0/0003-Parse-and-match-the-Command-modifier-in-key-bindings.patch",
       "sha256": "42ff067989200fabffc2f0dd7e976405cbe39aaa4375fe5eaffebf9f14082dff",
       "summary": "NSInputManager: parse \"Command\"/\"Cmd\" in key bindings and keep NSCommandKeyMask when matching, so gnustep-packager's Ctrl-to-Command word moves (CommandWordMoves.dict) fire",
       "source": "danjboyd/libs-gui 543628d9 (tag gnustep-swift-2026-11-03b), git format-patch; applies unchanged to 0.32.0 after 0001-0004. Moved here from the closed PR #33 on Dan's decision (ask #8718, 2026-11-19)",
@@ -1064,7 +1084,7 @@
       "id": "gui-nsopenglview-visibility",
       "library": "libs-gui",
       "base": "msys2-0.33.0",
-      "path": "libs-gui/msys2-0.33.0/0003-NSOpenGLView-update-the-context-when-the-view-is-hid.patch",
+      "path": "libs-gui/msys2-0.33.0/0004-NSOpenGLView-update-the-context-when-the-view-is-hid.patch",
       "summary": "NSOpenGLView: update its context (and so the backend's child window) when the view is hidden or unhidden or an ancestor moves or scrolls; NSView's _invalidateCoordinates recursion now reaches subclasses' overrides",
       "topic_repository": "danjboyd/libs-gui",
       "topic_branch": "glview-visibility",
@@ -1088,7 +1108,7 @@
       "id": "gui-nsopenglview-leave-window",
       "library": "libs-gui",
       "base": "msys2-0.33.0",
-      "path": "libs-gui/msys2-0.33.0/0004-NSOpenGLView-clear-the-drawable-when-the-view-leaves.patch",
+      "path": "libs-gui/msys2-0.33.0/0005-NSOpenGLView-clear-the-drawable-when-the-view-leaves.patch",
       "summary": "NSOpenGLView: clear the drawable when the view leaves its window (the check ran after super had set the new window, so it never did), and attach the context before making it current",
       "topic_repository": "danjboyd/libs-gui",
       "topic_branch": "glview-visibility",
@@ -1115,7 +1135,7 @@
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-gui/msys2-0.33.0/0005-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
+      "path": "libs-gui/msys2-0.33.0/0006-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
       "sha256": "ab591101a1d4fe3750b1c74e1b02cc0f20a18a6f7bab431655879bbabdba0883",
       "summary": "NSCell: cache the immutable paragraph styles -_nonAutoreleasedTypingAttributes builds (one per line-break mode, writing direction and alignment, filled by compare-and-swap) instead of allocating an NSMutableParagraphStyle on every -cellSize, -attributedStringValue and draw; adds Tests/gui/NSCell/typingAttributes.m",
       "source": "Dan's upstream report #103 v2: commit ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2 on gnustep/libs-gui master 0f05c42f4 (0.33.0), sent by gnustep-cssbox as a format-patch (sha256 d1e9f928...); applied with git am --exclude=ChangeLog (its ChangeLog hunk conflicts with this base's ChangeLog) on top of the base's earlier carries and git format-patch'd; the Source/NSCell.m and test hunks are unchanged. The Linux and Windows files are byte-identical.",

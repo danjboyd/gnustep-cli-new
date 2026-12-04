@@ -1,6 +1,6 @@
-From 5477c5230527a63564c1965a5ac1fb82a5fc9e9d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
-Date: Mon, 16 Nov 2026 12:37:32 -0600
+Date: Fri, 4 Dec 2026 10:44:37 -0600
 Subject: [PATCH] GSTheme: capture override originals at activation
 
 A theme's _override...Method_ originals were recorded when the theme was
@@ -13,18 +13,19 @@ implementation is still installed. Loading a theme no longer adds an
 override of an inherited method to the class (class_addMethod); that now
 happens at activation.
 
-Port to 0.32 of gnustep's libs-gui master commit 8c285f3 (without its
--description hunk, which 0.32 has no counterpart for, and its ChangeLog
-entry), with its regression test Tests/gui/GSTheme/liveSwitch.m.
+Port to 0.33 of gnustep's libs-gui master commit 8c285f3, by way of the
+0.32 port (5477c5230): 0.33 iterates the overrides with GS_FOR_IN, so the
+install and remove loops are rewritten in that form; the logic is the
+0.32 port's. With its regression test Tests/gui/GSTheme/liveSwitch.m.
 Upstream review pending.
 ---
- Source/GSTheme.m               |  45 ++++++---
+ Source/GSTheme.m               |  49 +++++++---
  Tests/gui/GSTheme/liveSwitch.m | 162 +++++++++++++++++++++++++++++++++
- 2 files changed, 196 insertions(+), 11 deletions(-)
+ 2 files changed, 200 insertions(+), 11 deletions(-)
  create mode 100644 Tests/gui/GSTheme/liveSwitch.m
 
 diff --git a/Source/GSTheme.m b/Source/GSTheme.m
-index 2c585a212..ff8a28fdb 100644
+index 08dcaf2e..2e5ef5cd 100644
 --- a/Source/GSTheme.m
 +++ b/Source/GSTheme.m
 @@ -325,8 +325,9 @@ GSStringFromImageFrameStyle(NSImageFrameStyle type)
@@ -39,7 +40,7 @@ index 2c585a212..ff8a28fdb 100644
  }
  @end
  
-@@ -691,7 +692,13 @@ typedef	struct {
+@@ -738,10 +739,33 @@ typedef	struct {
      }
    RELEASE(searchList);
  
@@ -52,19 +53,14 @@ index 2c585a212..ff8a28fdb 100644
 +   * cannot be removed, so after deactivation the class keeps its own copy,
 +   * set back to the implementation it inherited at activation.
     */
-   if (_overrides != nil)
-     {
-@@ -700,7 +707,22 @@ typedef	struct {
- 
-       while ((m = [e nextObject]) != nil)
- 	{
--	  method_setImplementation(m->mth, m->imp);
-+	  Method	current = class_getInstanceMethod(m->cls, m->sel);
+   GS_FOR_IN(GSThemeMethod*, m, _overrides)
+-    method_setImplementation(m->mth, m->imp);
++    {
++      Method	current = class_getInstanceMethod(m->cls, m->sel);
 +
-+	  if (current == NULL || method_getImplementation(current) == m->imp)
-+	    {
-+	      continue;	/* Not found, or already installed. */
-+	    }
++      /* Skip a method that is not found, or already installed. */
++      if (current != NULL && method_getImplementation(current) != m->imp)
++	{
 +	  if (class_addMethod(m->cls, m->sel, m->imp, m->types))
 +	    {
 +	      m->old = method_getImplementation(current);
@@ -75,24 +71,28 @@ index 2c585a212..ff8a28fdb 100644
 +	      m->mth = current;
 +	      m->old = method_setImplementation(m->mth, m->imp);
 +	    }
- 	}
-     }
++	}
++    }
+   GS_END_FOR(_overrides)
  
-@@ -883,7 +905,12 @@ typedef	struct {
+   /*
+@@ -917,7 +941,14 @@ typedef	struct {
+   /* Remove any overridden methods.
+    */
+   GS_FOR_IN(GSThemeMethod*, m, _overrides)
+-    method_setImplementation(m->mth, m->old);
++    {
++      if (m->mth != NULL && method_getImplementation(m->mth) == m->imp)
++	{
++	  method_setImplementation(m->mth, m->old);
++	}
++      m->mth = NULL;
++      m->old = 0;
++    }
+   GS_END_FOR(_overrides)
  
-       while ((m = [e nextObject]) != nil)
- 	{
--	  method_setImplementation(m->mth, m->old);
-+	  if (m->mth != NULL && method_getImplementation(m->mth) == m->imp)
-+	    {
-+	      method_setImplementation(m->mth, m->old);
-+	    }
-+	  m->mth = NULL;
-+	  m->old = 0;
- 	}
-     }
- 
-@@ -1042,9 +1069,7 @@ typedef	struct {
+   [self _revokeOwnerships];
+@@ -1076,9 +1107,7 @@ typedef	struct {
  		  NSLog(@"Instances do not respond for '%s'", name);
  		  continue;
  		}
@@ -103,7 +103,7 @@ index 2c585a212..ff8a28fdb 100644
  
  	      if (_overrides == nil)
  		{
-@@ -1099,9 +1124,7 @@ typedef	struct {
+@@ -1133,9 +1162,7 @@ typedef	struct {
  		  NSLog(@"Class does not respond for '%s'", name);
  		  continue;
  		}
@@ -116,7 +116,7 @@ index 2c585a212..ff8a28fdb 100644
  		{
 diff --git a/Tests/gui/GSTheme/liveSwitch.m b/Tests/gui/GSTheme/liveSwitch.m
 new file mode 100644
-index 000000000..faa603c52
+index 00000000..faa603c5
 --- /dev/null
 +++ b/Tests/gui/GSTheme/liveSwitch.m
 @@ -0,0 +1,162 @@
@@ -282,6 +282,3 @@ index 000000000..faa603c52
 +  LEAVE_POOL
 +  return 0;
 +}
--- 
-2.47.3
-

@@ -187,28 +187,27 @@ jobs:
             Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
           }
 
-      - name: GSTheme live switch, both directions, without a carry (retired 0.32.0 carry 0004)
+      - name: GSTheme live switch, both directions (libs-gui carry 0002)
         shell: pwsh
         run: |
-          # 0.33.0 refactored GSTheme.m; the 0.32.0 fix (0004) is not carried until this
-          # test shows 0.33.0 still loops. Both roots must pass: the layer has no GSTheme change.
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = 'tests/gui-0.32.0-0004-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
-          foreach ($root in $env:STOCK_ROOT, $env:PATCHED_ROOT) {
-            "== $root: every test must pass"
-            & (Join-Path $root 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$root')`" pass $test"
-            if ($LASTEXITCODE -ne 0) { throw "the live-switch test failed on $root: 0.33.0 still needs the 0004 fix" }
-          }
+          $test = '0002-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
+          "== patched root: every test must pass"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the live-switch test failed on the patched root' }
+          "== stock root: the test must detect the loop"
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the live-switch test did not detect the bug on the stock root' }
 
-      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0005)
+      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0006)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = '0005-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
+          $test = '0006-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
           "== patched root: every test must pass"
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test failed on the patched root' }
