@@ -1,7 +1,7 @@
-From cf70f594f6175f3ebedbcd14d0348887111674e3 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 13:22:02 -0600
-Subject: [PATCH] win32: dead keys compose with the next key
+Subject: [PATCH 15/15] win32: dead keys compose with the next key
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -34,7 +34,7 @@ Claude-Session: https://claude.ai/code/session_01AEr1tVPvzfTTffJFWFXGKi
  create mode 100644 Tests/win32/deadKeys.m
 
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index 8ce8fd3..7bcf223 100644
+index 4d707cc..19ca7d5 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -185,6 +185,22 @@ BOOL CALLBACK LoadDisplayMonitorInfo(HMONITOR hMonitor,
@@ -81,7 +81,7 @@ index 8ce8fd3..7bcf223 100644
            DispatchMessage(m); 
          } 
      } 
-@@ -3123,17 +3136,25 @@ process_key_event(WIN32Server *svr, HWND hwnd, WPARAM wParam, LPARAM lParam, NSE
+@@ -3129,17 +3142,25 @@ process_key_event(WIN32Server *svr, HWND hwnd, WPARAM wParam, LPARAM lParam, NSE
          blankKeyState[i] = 0;
  
        scan = ((lParam >> 16) & 0xFF);
@@ -255,6 +255,3 @@ index 0000000..cee05e8
 +}
 +
 +#endif
--- 
-2.56.0.windows.4
-

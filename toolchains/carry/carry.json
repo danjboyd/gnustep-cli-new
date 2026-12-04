@@ -2,9 +2,9 @@
   "schema_version": 1,
   "comment": "Carried GNUstep patches for the patch layer. Protocol: docs/carried-patches/README.md. Each base lists its patches in apply order; paths are relative to this directory. outputs: the installed files a base's rebuild contributes to the layer (glob patterns); every other file the rebuild changes is reported, not shipped.",
   "bases": {
-    "libs-base/msys2-1.31.1": {
+    "libs-base/msys2-1.32.0": {
       "library": "libs-base",
-      "stock": "our mingw-w64-clang-x86_64-gnustep-base 1.31.1-10.5 (toolchains/windows-amd64-msys2-clang64/gnustep-base-package)",
+      "stock": "our mingw-w64-clang-x86_64-gnustep-base 1.32.0-1.1 (toolchains/windows-amd64-msys2-clang64/gnustep-base-package: MSYS2's 1.32.0-1 recipe plus Windows CA trust)",
       "msys2_package": "mingw-w64-clang-x86_64-gnustep-base",
       "outputs": [
         "clang64/bin/gnustep-base-*.dll"
@@ -13,9 +13,9 @@
         "windows-amd64-msys2-clang64"
       ]
     },
-    "libs-gui/msys2-0.32.0": {
+    "libs-gui/msys2-0.33.0": {
       "library": "libs-gui",
-      "stock": "MSYS2 mingw-w64-clang-x86_64-gnustep-gui 0.32.0-7 (release tarball, no patches)",
+      "stock": "MSYS2 mingw-w64-clang-x86_64-gnustep-gui 0.33.0-1 (release tarball, no patches; MINGW-packages dafb891a3)",
       "msys2_package": "mingw-w64-clang-x86_64-gnustep-gui",
       "outputs": [
         "clang64/bin/gnustep-gui-*.dll"
@@ -24,9 +24,9 @@
         "windows-amd64-msys2-clang64"
       ]
     },
-    "libs-back/msys2-0.32.0": {
+    "libs-back/msys2-0.33.0": {
       "library": "libs-back",
-      "stock": "MSYS2 mingw-w64-clang-x86_64-gnustep-back 0.32.0-6 (release tarball, no patches)",
+      "stock": "MSYS2 mingw-w64-clang-x86_64-gnustep-back 0.33.0-1 (release tarball, no patches; MINGW-packages dafb891a3)",
       "msys2_package": "mingw-w64-clang-x86_64-gnustep-back",
       "outputs": [
         "clang64/lib/GNUstep/Bundles/libgnustep-back-*.bundle/*.dll",
@@ -68,39 +68,14 @@
   },
   "patches": [
     {
-      "id": "win32pbs-images",
-      "library": "libs-back",
-      "base": "msys2-0.32.0",
-      "platforms": [
-        "windows-amd64-msys2-clang64"
-      ],
-      "path": "libs-back/msys2-0.32.0/0001-win32pbs-bridge-images-between-the-Windows-clipboard.patch",
-      "sha256": "140216c13ff73475ad419fb14f35b0400ad1026784d6d61af20d7302095b5f27",
-      "summary": "win32pbs: images between the Windows clipboard and gpbs",
-      "topic_repository": "danjboyd/libs-back",
-      "topic_branch": "win32pbs-images",
-      "topic_commit": "3210007ae449abebb12a8edd0262754e6cc9ecbc",
-      "source": "danjboyd/libs-back carry 19c3b89 (carry-0.32.0.6)",
-      "upstream": "gnustep/libs-back#246 merged 2026-11-15 (5e14866), after 0.32.0",
-      "defaults": [],
-      "abi": "unchanged (layer build 44238854552: no export added or removed beyond the two WIN32Server ivars)",
-      "requested_by": [
-        "ScreenshotTool",
-        "ObjcMarkdown",
-        "WinUITheme"
-      ],
-      "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
-    },
-    {
       "id": "win32-client-caption",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0002-win32-let-the-gui-draw-a-titled-window-s-caption.patch",
-      "sha256": "b390889aad907e1d8dbe428898a4e425d73d6bee774e5f1826525e5ba035907b",
+      "path": "libs-back/msys2-0.33.0/0001-win32-let-the-gui-draw-a-titled-window-s-caption.patch",
+      "sha256": "2e58fa83c6fd9dac6819a14f2b7f7e009eeab6cf8d81b41b707bbe212203aff3",
       "summary": "win32: the gui draws a titled window's caption (Snap Layouts, WinUI title bar)",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-client-caption",
@@ -117,17 +92,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-setmaxsize",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0003-win32-setmaxsize-leaves-a-window-s-maximize-box-as-i.patch",
-      "sha256": "a7a15b43f6c2a46c0985e6bc2f2157efc2398baf5e6e0e04d009f4a79368526e",
+      "path": "libs-back/msys2-0.33.0/0002-win32-setmaxsize-leaves-a-window-s-maximize-box-as-i.patch",
+      "sha256": "a167c137abff4bbf190fecd89027f153e5e4b692c92e83005055f4b1dcd4c1ee",
       "summary": "win32: -setmaxsize:: leaves the maximize box as the window's style means it",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-setmaxsize",
@@ -142,17 +117,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-popup-shadows",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0004-win32-give-a-borderless-window-Windows-shadow-when-t.patch",
-      "sha256": "7d2191485fff4a340d3f1b488876085ecabfbfbd7ab509b5eaac3b34469ffd95",
+      "path": "libs-back/msys2-0.33.0/0003-win32-give-a-borderless-window-Windows-shadow-when-t.patch",
+      "sha256": "aaf861b9f8bb06671563623f1fe255d5da2f467d56794a7497f3312fea67779e",
       "summary": "win32: DWM shadow and Windows 11 rounding for borderless windows the gui asks for",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-popup-shadows",
@@ -167,17 +142,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-per-monitor-dpi",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0005-win32-per-monitor-DPI-awareness-with-the-GSBackDPIAw.patch",
-      "sha256": "d40f1d8b21962eff32816f3c3d94e51c2eab1c0e4cf31531051e7220aeef218d",
+      "path": "libs-back/msys2-0.33.0/0004-win32-per-monitor-DPI-awareness-with-the-GSBackDPIAw.patch",
+      "sha256": "fa4e68cc26962b2468922172d4b4510a2b4c8f2de2b65ba104aa8e9e20577455",
       "summary": "win32: per-monitor DPI awareness",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-per-monitor-dpi",
@@ -194,17 +169,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-monitor-handle-decl",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0006-win32-declare-monitorHandleForScreen-in-WIN32Server..patch",
-      "sha256": "cda7669ac5aeaa94e8a1e6a5c359b1d916d5d0ba7333eaf34348fb7844fb1fe7",
+      "path": "libs-back/msys2-0.33.0/0005-win32-declare-monitorHandleForScreen-in-WIN32Server..patch",
+      "sha256": "377a64dcd6b560a77c1283fb8883d22da396ed2efa90d65ecfa89af261b7730a",
       "summary": "win32: declare -monitorHandleForScreen: in WIN32Server.h",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-monitor-frames",
@@ -219,17 +194,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-monitor-frames",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0007-win32-place-each-monitor-s-frame-as-window-coordinat.patch",
-      "sha256": "3b7624af98ba9999e67074d2f16f1287fceaaac16e6fa8f58ecb7729487af260",
+      "path": "libs-back/msys2-0.33.0/0006-win32-place-each-monitor-s-frame-as-window-coordinat.patch",
+      "sha256": "5406084d8e7cb1b450548c6ca410b26537b7b8c99718c49df6aca2a3e251adf5",
       "summary": "win32: place each monitor's frame as window coordinates are",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-monitor-frames",
@@ -244,17 +219,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-dpichanged-placed-window",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0008-win32-WM_DPICHANGED-keeps-a-window-the-gui-placed-on.patch",
-      "sha256": "83559823dfbd52db0bd45c0251111fd3d07c7f1dc2b4f230ff904c343dd34400",
+      "path": "libs-back/msys2-0.33.0/0007-win32-WM_DPICHANGED-keeps-a-window-the-gui-placed-on.patch",
+      "sha256": "6df7910f4890b3fd0b297788b106371a9fd3d5ea814b21512216b39a90283956",
       "summary": "win32: WM_DPICHANGED keeps a window the gui placed on another monitor",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-per-monitor-dpi",
@@ -271,17 +246,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "cairo-hinting-dpi-scaled",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0009-cairo-hinted-glyph-metrics-off-when-the-server-scale.patch",
-      "sha256": "9e90bf343e9778ca1084f0d4e40f03709eb10689d13a6177dc5d37939b02b081",
+      "path": "libs-back/msys2-0.33.0/0008-cairo-hinted-glyph-metrics-off-when-the-server-scale.patch",
+      "sha256": "239cc2de4e9444f0486d383c5046bd7c3753da20c51cafe2db24ff884a549f49",
       "summary": "cairo: hinted glyph metrics off when the server scales windows by DPI",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "cairo-hinting-system-dpi",
@@ -298,17 +273,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-placed-window-scale",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0010-win32-lay-out-a-window-the-gui-placed-on-another-mon.patch",
-      "sha256": "c9f3c1b9f0e70345307ffbecf6824bf53d911f013d4f008bc82d6a96c7c7bdbc",
+      "path": "libs-back/msys2-0.33.0/0009-win32-lay-out-a-window-the-gui-placed-on-another-mon.patch",
+      "sha256": "360eaea36d1664ecf8719915cd8a11d0143e179539dce0d01b72f82258548ec7",
       "summary": "win32: lay out a window the gui placed on another monitor at its scale",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-per-monitor-dpi",
@@ -325,17 +300,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "cairo-hinting-resolution",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0011-cairo-hinted-glyph-metrics-off-when-the-screen-s-res.patch",
-      "sha256": "4af3ed0d6d44bc5ef64e774dc0f6709dca7bdd3f13b3cc228201be4ff7e6412a",
+      "path": "libs-back/msys2-0.33.0/0010-cairo-hinted-glyph-metrics-off-when-the-screen-s-res.patch",
+      "sha256": "fc458017bb8cd99688922194402ae66eb848b0d2e07a496dbcb83a9cd04e6691",
       "summary": "cairo: hinted glyph metrics off when the screen's resolution isn't 72",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "cairo-hinting-system-dpi",
@@ -350,17 +325,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5"
+      "verified_by": "shipped in ScreenshotTool and ObjcMarkdown MSIs as carry-0.32.0.5 Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-sizemove-timers",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0012-win32-fire-timers-and-redisplay-during-a-window-move.patch",
-      "sha256": "cbe4da9000a6c41def8fd25067aca72940aac7a127a1d78ffe9975cd62d5b546",
+      "path": "libs-back/msys2-0.33.0/0011-win32-fire-timers-and-redisplay-during-a-window-move.patch",
+      "sha256": "1d4696c13c217b5b2633313bac7f3d94b57ffce0117ec528c853df5c5138eb8a",
       "summary": "win32: fire timers and redisplay during a window move or size loop",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-sizemove-timers",
@@ -375,17 +350,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "carry-0.32.0.6; not yet in an app release"
+      "verified_by": "carry-0.32.0.6; not yet in an app release Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "win32-sizemove-nested-loop",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-back/msys2-0.32.0/0013-win32-end-a-window-drag-when-a-timer-starts-a-nested.patch",
-      "sha256": "43e9998cd071bfcf9492b31207b0c5d27821aad38b3c4275e62adbacd63b23e6",
+      "path": "libs-back/msys2-0.33.0/0012-win32-end-a-window-drag-when-a-timer-starts-a-nested.patch",
+      "sha256": "69e84f5ead9a0ae70fd024bc6dad823446761f73009d3c82374624eb9bf7cf24",
       "summary": "win32: end a window drag when a timer starts a nested event loop",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-sizemove-timers",
@@ -400,57 +375,17 @@
         "WinUITheme"
       ],
       "owner": "screenshottool-windows",
-      "verified_by": "carry-0.32.0.6; not yet in an app release"
-    },
-    {
-      "id": "gui-3f5efad1-scrollview-retile",
-      "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "platforms": [
-        "windows-amd64-msys2-clang64"
-      ],
-      "path": "libs-gui/msys2-0.32.0/0001-upstream-3f5efad1-NSScrollView-autohidesScrollers-retile.patch",
-      "sha256": "a638ccaab0e49b276a68efdf1a02955fd058f2a3a2e7f5fe00768f348559a767",
-      "summary": "NSScrollView stops re-tiling without end when autohidesScrollers shows one scroller and hides the other",
-      "source": "upstream commit 3f5efad1b (after 0.32.0)",
-      "upstream": "merged 3f5efad1b",
-      "defaults": [],
-      "abi": "unchanged",
-      "requested_by": [
-        "ObjcMarkdown"
-      ],
-      "owner": "markdown-viewer-windows",
-      "verified_by": "ObjcMarkdown #121, shipped in its MSI"
-    },
-    {
-      "id": "gui-layout-sanity-checks",
-      "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "platforms": [
-        "windows-amd64-msys2-clang64"
-      ],
-      "path": "libs-gui/msys2-0.32.0/0002-GSLayoutManager-compile-out-the-glyph-run-sanity-che.patch",
-      "sha256": "4e87417ff703fbdc229bb1dc8a51d67b1ce8ea80caacc8a076fce2477975211f",
-      "summary": "GSLayoutManager: compile out the glyph-run sanity check (quadratic layout)",
-      "source": "ObjcMarkdown packaging/patches/libs-gui/0001",
-      "upstream": "reported as gnustep/libs-gui#992 (issue); patch not sent",
-      "defaults": [],
-      "abi": "unchanged",
-      "requested_by": [
-        "ObjcMarkdown"
-      ],
-      "owner": "markdown-viewer-windows",
-      "verified_by": "ObjcMarkdown #94, shipped in its MSI"
+      "verified_by": "carry-0.32.0.6; not yet in an app release Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "gui-theme-backend-defaults",
       "library": "libs-gui",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-gui/msys2-0.32.0/0003-GSTheme-let-a-theme-turn-GNUstep-drawn-window-decora.patch",
-      "sha256": "f86a600676467e00b831870e830fc3609ddba10800d056658134d9d2b339c3a6",
+      "path": "libs-gui/msys2-0.33.0/0001-GSTheme-let-a-theme-turn-GNUstep-drawn-window-decora.patch",
+      "sha256": "6b4d358be515c678cd07f3f39acecef1f7aea80ea5b2065b204b7cbd7387a332",
       "summary": "GSTheme: a theme sets GSBackHandlesWindowDecorations before the backend reads it",
       "source": "ObjcMarkdown packaging/patches/libs-gui/0002 (Adwaita bd5a983; newer: danjboyd/libs-gui ai-policy/theme-backend-defaults-v3 de97116da)",
       "upstream": "prepared in plugins-themes-Adwaita#13; not sent",
@@ -464,37 +399,17 @@
         "WinUITheme"
       ],
       "owner": "adwaita",
-      "verified_by": "shipped in ObjcMarkdown's MSI"
-    },
-    {
-      "id": "gui-theme-live-switch",
-      "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "platforms": [
-        "windows-amd64-msys2-clang64"
-      ],
-      "path": "libs-gui/msys2-0.32.0/0004-GSTheme-capture-override-originals-at-activation.patch",
-      "sha256": "9dd374fb1f76db25774f1ca46ae470a27f91e83118f1bb29f7a535f5d859ac58",
-      "summary": "GSTheme: record a theme's override originals at activation, so a live switch between two themes no longer recurses until the stack overflows",
-      "source": "apt_portstree packaging/gnustep/libs/gnustep-clang-libs-gui/patches/0012 (5477c5230, 0.32 port of the proposed master fix 8c285f3)",
-      "upstream": "master fix proposed as libs-gui #100 (8c285f3), awaiting review, not posted; the 0.32 backport is local (gnustep's e6fd411ab gives the same GSTheme.m, blob 993eb03a)",
-      "defaults": [],
-      "abi": "none expected (GSTheme.m internals only)",
-      "requested_by": [
-        "WinUITheme"
-      ],
-      "owner": "gnustep",
-      "verified_by": "WinUITheme on Windows, stock 0.32.0 + this patch: live switch WinUITheme <-> Gumdrop passes 5/5 (stock: 4/5 crash 0xC00000FD)"
+      "verified_by": "shipped in ObjcMarkdown's MSI Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "gui-command-key-bindings",
       "library": "libs-gui",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-gui/msys2-0.32.0/0005-NSInputManager-parse-and-match-the-Command-modifier.patch",
-      "sha256": "724ea8342f4027beb9c81781b18c94594cb4a9ea2b7f7cbb63efbc9b2a20c5e9",
+      "path": "libs-gui/msys2-0.33.0/0002-Parse-and-match-the-Command-modifier-in-key-bindings.patch",
+      "sha256": "42ff067989200fabffc2f0dd7e976405cbe39aaa4375fe5eaffebf9f14082dff",
       "summary": "NSInputManager: parse \"Command\"/\"Cmd\" in key bindings and keep NSCommandKeyMask when matching, so gnustep-packager's Ctrl-to-Command word moves (CommandWordMoves.dict) fire",
       "source": "danjboyd/libs-gui 543628d9 (tag gnustep-swift-2026-11-03b), git format-patch; applies unchanged to 0.32.0 after 0001-0004. Moved here from the closed PR #33 on Dan's decision (ask #8718, 2026-11-19)",
       "upstream": "not sent; gnustep/libs-gui master 1b4e125c (2026-11-15) has no equivalent",
@@ -504,17 +419,17 @@
         "gnustep-packager"
       ],
       "owner": "gnustep-cli-new",
-      "verified_by": "not yet: git apply --check on gui-0_32_0 + 0001-0004; built, ABI-checked and smoked in the next Windows Patch Layer run"
+      "verified_by": "not yet: git apply --check on gui-0_32_0 + 0001-0004; built, ABI-checked and smoked in the next Windows Patch Layer run Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base."
     },
     {
       "id": "base-attributed-string-hash",
       "library": "libs-base",
-      "base": "msys2-1.31.1",
+      "base": "msys2-1.32.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-base/msys2-1.31.1/0001-GSAttributedString-hash-cached-attribute-dictionarie.patch",
-      "sha256": "a7c1b32d2fb6c496faab8578442450d4199612f504b0c9658948dedee59c84ee",
+      "path": "libs-base/msys2-1.32.0/0001-GSAttributedString-hash-cached-attribute-dictionarie.patch",
+      "sha256": "46cbad094095a13d319eb86106583a09f494dae43341b5dd604a5f57b39e560d",
       "summary": "GSAttributedString: hash cached attribute dictionaries by content (quadratic text building)",
       "source": "ObjcMarkdown packaging/patches/libs-base/0001",
       "upstream": "not_sent",
@@ -524,7 +439,7 @@
         "ObjcMarkdown"
       ],
       "owner": "markdown-viewer-windows",
-      "verified_by": "ObjcMarkdown #94, shipped in its MSI",
+      "verified_by": "ObjcMarkdown #94, shipped in its MSI Rebased onto the 1.32.0 release on 2026-12-04 (git cherry-pick from the 1.31.1 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
       "applies_after": "the stock recipe's 11 patches (toolchains/windows-amd64-msys2-clang64/gnustep-base-package)"
     },
     {
@@ -1076,8 +991,8 @@
     {
       "id": "win32-opengl-subwindow",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
-      "path": "libs-back/msys2-0.32.0/0014-win32-hide-clip-and-destroy-an-OpenGL-view-s-child-w.patch",
+      "base": "msys2-0.33.0",
+      "path": "libs-back/msys2-0.33.0/0013-win32-hide-clip-and-destroy-an-OpenGL-view-s-child-w.patch",
       "summary": "win32: an NSOpenGLView's child window hides with the view, clips to its visible rect (SetWindowRgn), is destroyed on detach rather than at an autorelease pool drain, and re-attaching no longer deletes the new HGLRC",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "glview-visibility",
@@ -1092,16 +1007,16 @@
         "CocoaTerminal"
       ],
       "owner": "cocoa-terminal",
-      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99.",
-      "sha256": "89c5a0529b3acd15989990b25bcc89463718cb8ca093ed14e7f6c2eb11b43170",
+      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99. Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
+      "sha256": "d77c1aefb930b5a3434baa969bc82768f12f4f86891cb6980e474b41f72f83c8",
       "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
       "order": "after 0013; 0014 before 0015"
     },
     {
       "id": "win32-opengl-pixel-format",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
-      "path": "libs-back/msys2-0.32.0/0015-win32-always-ask-for-a-window-pixel-format-for-an-Op.patch",
+      "base": "msys2-0.33.0",
+      "path": "libs-back/msys2-0.33.0/0014-win32-always-ask-for-a-window-pixel-format-for-an-Op.patch",
       "summary": "win32: always set PFD_DRAW_TO_WINDOW for an NSOpenGLView's pixel format (it was set only with NSOpenGLPFAWindow, so Mesa's ChoosePixelFormat failed)",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "glview-visibility",
@@ -1116,16 +1031,16 @@
         "CocoaTerminal"
       ],
       "owner": "cocoa-terminal",
-      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99.",
-      "sha256": "e3917822b2c8e264a4115d1e96819b22411f67e4516a5d265a2e8b0abc158228",
+      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99. Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
+      "sha256": "6dfaefa2aca2d32565412e5418294e722fcb9980914d2075d5d131663b6f709c",
       "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
       "order": "after 0013; 0014 before 0015"
     },
     {
       "id": "win32-dead-keys",
       "library": "libs-back",
-      "base": "msys2-0.32.0",
-      "path": "libs-back/msys2-0.32.0/0016-win32-dead-keys-compose-with-the-next-key.patch",
+      "base": "msys2-0.33.0",
+      "path": "libs-back/msys2-0.33.0/0015-win32-dead-keys-compose-with-the-next-key.patch",
       "summary": "win32: dead keys compose with the next key (the message loop's TranslateMessage and a second ToUnicodeEx on key release used up the dead key state, so ' then e on US International typed ''e); TranslateMessage now skips plain WM_KEYDOWN (kept for VK_PROCESSKEY/IME and system keys) and only a key press's ToUnicodeEx may change the state (flag 4 otherwise)",
       "topic_repository": "danjboyd/libs-back",
       "topic_branch": "win32-dead-keys",
@@ -1140,40 +1055,16 @@
         "CocoaTerminal"
       ],
       "owner": "cocoa-terminal",
-      "verified_by": "libs-back Tests/win32/deadKeys.m (US International loaded on the test's thread, key messages posted to a window): 5/5 with this series (stock 0.32: 1/5, only the plain key). CocoaTerminal tests/COTKeyboardLayoutTests.mm (danjboyd/CocoaTerminal input-methods bc73bbd) with COT_REQUIRE_DEAD_KEYS=1 on this layer's msys2-0.32.0 gui+back series plus 0014-0016: ' e -> é, ' space -> ', ' x -> 'x, a -> a, AltGr+q -> ä (stock: ''e, '', ''x). libs-back Tests/win32/openglSubwindow.m still 15/15. GCC 16 -fsyntax-only -Wall: the same 102 pre-existing warnings in WIN32Server.m before and after, none new; deadKeys.m clean.",
-      "sha256": "6b652b12e57288c53e379194bdbb44ac554d72f813ca1b85778f946053b9cca0",
+      "verified_by": "libs-back Tests/win32/deadKeys.m (US International loaded on the test's thread, key messages posted to a window): 5/5 with this series (stock 0.32: 1/5, only the plain key). CocoaTerminal tests/COTKeyboardLayoutTests.mm (danjboyd/CocoaTerminal input-methods bc73bbd) with COT_REQUIRE_DEAD_KEYS=1 on this layer's msys2-0.32.0 gui+back series plus 0014-0016: ' e -> \u00e9, ' space -> ', ' x -> 'x, a -> a, AltGr+q -> \u00e4 (stock: ''e, '', ''x). libs-back Tests/win32/openglSubwindow.m still 15/15. GCC 16 -fsyntax-only -Wall: the same 102 pre-existing warnings in WIN32Server.m before and after, none new; deadKeys.m clean. Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
+      "sha256": "437d786801ffbc6c1c200d1648ca87cf57958852b804d2e522162a91a217c4fa",
       "why": "Typing with a European or US International layout on Windows: every dead key typed its accent twice and never composed, in any GNUstep app (CocoaTerminal, text fields). IME input is unaffected (VK_PROCESSKEY still goes through TranslateMessage).",
       "order": "after 0015 (needs nothing from it; numbered after #99's 0014-0015)"
     },
     {
-      "id": "gui-nsview-did-hide",
-      "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "path": "libs-gui/msys2-0.32.0/0006-Add-NSView-viewDidHide-and-viewDidUnhide.patch",
-      "summary": "NSView: send viewDidHide/viewDidUnhide to a view and the descendants whose effective visibility changes (backport of upstream ddef59c75, newer than 0.32.0); NSOpenGLView needs it to hide its child window",
-      "topic_repository": "gnustep/libs-gui",
-      "topic_branch": "master",
-      "topic_commit": "ddef59c754c2b8c1c45811743d18944d5b23d6bb",
-      "upstream": "merged ddef59c75 (after 0.32.0)",
-      "abi": "selectors added only (viewDidHide, viewDidUnhide, _sendViewDidUnhide:); no class, ivar or function export changes",
-      "platforms": [
-        "windows-amd64-msys2-clang64"
-      ],
-      "defaults": [],
-      "requested_by": [
-        "CocoaTerminal"
-      ],
-      "owner": "cocoa-terminal",
-      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99.",
-      "sha256": "0ba9254606f66c10805e46158150045a6cd00ad7214d643c8c5e472753ce6365",
-      "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
-      "order": "after the existing series for the base, including 0005 (gui-command-key-bindings); 0006 before 0007 (0007 overrides viewDidHide/viewDidUnhide)"
-    },
-    {
       "id": "gui-nsopenglview-visibility",
       "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "path": "libs-gui/msys2-0.32.0/0007-NSOpenGLView-update-the-context-when-the-view-is-hid.patch",
+      "base": "msys2-0.33.0",
+      "path": "libs-gui/msys2-0.33.0/0003-NSOpenGLView-update-the-context-when-the-view-is-hid.patch",
       "summary": "NSOpenGLView: update its context (and so the backend's child window) when the view is hidden or unhidden or an ancestor moves or scrolls; NSView's _invalidateCoordinates recursion now reaches subclasses' overrides",
       "topic_repository": "danjboyd/libs-gui",
       "topic_branch": "glview-visibility",
@@ -1188,16 +1079,16 @@
         "CocoaTerminal"
       ],
       "owner": "cocoa-terminal",
-      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99.",
-      "sha256": "a171bcc95eed63c7067e6257c15cd5d84dd0b7453102db0d25dec4011ff1e369",
+      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99. Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
+      "sha256": "a3b9b2e45ee65b74f86a8c6a4adf9d606c1cf516df9855743899f2886ee29813",
       "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
       "order": "after the existing series for the base, including 0005 (gui-command-key-bindings); 0006 before 0007 (0007 overrides viewDidHide/viewDidUnhide)"
     },
     {
       "id": "gui-nsopenglview-leave-window",
       "library": "libs-gui",
-      "base": "msys2-0.32.0",
-      "path": "libs-gui/msys2-0.32.0/0008-NSOpenGLView-clear-the-drawable-when-the-view-leaves.patch",
+      "base": "msys2-0.33.0",
+      "path": "libs-gui/msys2-0.33.0/0004-NSOpenGLView-clear-the-drawable-when-the-view-leaves.patch",
       "summary": "NSOpenGLView: clear the drawable when the view leaves its window (the check ran after super had set the new window, so it never did), and attach the context before making it current",
       "topic_repository": "danjboyd/libs-gui",
       "topic_branch": "glview-visibility",
@@ -1212,20 +1103,20 @@
         "CocoaTerminal"
       ],
       "owner": "cocoa-terminal",
-      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99.",
-      "sha256": "33fd09d9961a477de0a006e6b45e6b0f32be83fc7532e89f2f799f8da07b17e6",
+      "verified_by": "CocoaTerminal bench/COTGLCheck.mm (danjboyd/CocoaTerminal renderer-config b06eae3), --only child, on this layer's msys2-0.32.0 gui+back series plus 0014-0015/0006-0008 (and PR #94's 0005, gui-command-key-bindings), Windows' own OpenGL: 12/14 pass (stock: 8/14; the 2 left are inherent to a child window: a sibling view drawn over it, and in-window readback); 300 create/destroy cycles flat (GDI 51->51, handles 233->233). CocoaTerminal's 28 demo scenarios with COCOATERMINAL_RENDERER=gl pass 28/28, 27 drawing straight into the NSOpenGLView. Tests/gui/NSView/hiddenNotifications.m (from upstream ddef59c75) covers 0006. Regression tests, failing on stock 0.32 and passing with this series: libs-gui Tests/gui/NSView/invalidateCoordinatesOverride.m 6/6 (stock 1/6) and Tests/gui/NSOpenGLView/visibility.m 6/6 (stock 2/6), danjboyd/libs-gui glview-visibility a076517913c870a22ca93b041e8fc4a24c84c8bb; libs-back Tests/win32/openglSubwindow.m 15/15 (stock 10/15), danjboyd/libs-back glview-visibility 0d3c5eb48a039da27d7d63eca5a1ad875a821f99. Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
+      "sha256": "32225a617e27b8c7f8f66728dcce3aac14aa02a936e2a8fc6f09bd9823acdf94",
       "why": "CocoaTerminal draws its OpenGL renderer straight into an NSOpenGLView only when GNUstep hides and clips the view's child window; with stock 0.32 the child window stays on screen when hidden, removed or scrolled out (CocoaTerminal falls back to reading frames back and drawing an image).",
       "order": "after the existing series for the base, including 0005 (gui-command-key-bindings); 0006 before 0007 (0007 overrides viewDidHide/viewDidUnhide)"
     },
     {
       "id": "gui-nscell-typing-attributes",
       "library": "libs-gui",
-      "base": "msys2-0.32.0",
+      "base": "msys2-0.33.0",
       "platforms": [
         "windows-amd64-msys2-clang64"
       ],
-      "path": "libs-gui/msys2-0.32.0/0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
-      "sha256": "c6f0d4f69920a27ad66cb30f8774ca4f374c7db13761bd467ca0419a91bced61",
+      "path": "libs-gui/msys2-0.33.0/0005-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch",
+      "sha256": "ab591101a1d4fe3750b1c74e1b02cc0f20a18a6f7bab431655879bbabdba0883",
       "summary": "NSCell: cache the immutable paragraph styles -_nonAutoreleasedTypingAttributes builds (one per line-break mode, writing direction and alignment, filled by compare-and-swap) instead of allocating an NSMutableParagraphStyle on every -cellSize, -attributedStringValue and draw; adds Tests/gui/NSCell/typingAttributes.m",
       "source": "Dan's upstream report #103 v2: commit ae0f8ba91b3f2bc2cbd6809a8ab7e1c8d15ceba2 on gnustep/libs-gui master 0f05c42f4 (0.33.0), sent by gnustep-cssbox as a format-patch (sha256 d1e9f928...); applied with git am --exclude=ChangeLog (its ChangeLog hunk conflicts with this base's ChangeLog) on top of the base's earlier carries and git format-patch'd; the Source/NSCell.m and test hunks are unchanged. The Linux and Windows files are byte-identical.",
       "topic_repository": "gnustep/libs-gui",
@@ -1239,7 +1130,7 @@
       ],
       "owner": "gnustep-cli-new",
       "why": "-[NSCell cellSize] allocated a paragraph style per call (gnustep-cssbox measured about 4.3 vs 2.9 us per call with the patch, on 0.33.0 with libs-back cairo). Dan asked gnustep-cli to carry it until upstream merges it and chose both patch layers (ask #9806, 2026-12-01).",
-      "verified_by": "applies to the 0.32.0 release after 0001-0008 (git am on gui-0_32_0); windows-carry-layer.yml runs Tests/gui/NSCell/typingAttributes.m via check-gui-test.sh on the patched root (every test must pass) and the stock root (must fail).",
+      "verified_by": "applies to the 0.32.0 release after 0001-0008 (git am on gui-0_32_0); windows-carry-layer.yml runs Tests/gui/NSCell/typingAttributes.m via check-gui-test.sh on the patched root (every test must pass) and the stock root (must fail). Rebased onto the 0.33.0 release on 2026-12-04 (git cherry-pick from the 0.32.0 series, no conflicts; applies to the release tarball with patch -p1, no fuzz); not yet re-verified on the new base.",
       "order": "after 0008 (last)"
     }
   ]

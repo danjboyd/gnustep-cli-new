@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Thu, 8 Oct 2026 10:16:36 -0500
-Subject: [PATCH] GSAttributedString: hash cached attribute dictionaries by
- content
+Subject: [PATCH] GSAttributedString: hash cached attribute
+ dictionaries by content
 
 The cache of attribute dictionaries used NSDictionary's -hash, which is
 the dictionary's count, so every dictionary with the same number of keys
@@ -49,6 +49,3 @@ index 8fc9e60..a64d11c 100644
  #define	GSI_MAP_EQUAL(M, X,Y)	cacheEqual((X).obj, (Y).obj)
  #define GSI_MAP_KTYPES	GSUNION_OBJ
  #define GSI_MAP_VTYPES	GSUNION_NSINT
--- 
-2.47.3
-

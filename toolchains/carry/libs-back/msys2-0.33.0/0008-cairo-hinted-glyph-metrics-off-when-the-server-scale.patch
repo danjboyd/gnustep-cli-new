@@ -1,7 +1,7 @@
-From 57b346991e651e7589d6b688b30ec8f395d8e607 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Wed, 14 Oct 2026 13:34:08 -0500
-Subject: [PATCH 10/14] cairo: hinted glyph metrics off when the server scales
+Subject: [PATCH 08/15] cairo: hinted glyph metrics off when the server scales
  windows by DPI
 
 Hinted metrics round each glyph's advance in the font's own size, which
@@ -28,7 +28,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 26 insertions(+), 1 deletion(-)
 
 diff --git a/Source/cairo/CairoFontInfo.m b/Source/cairo/CairoFontInfo.m
-index 95eede3..d141c2c 100644
+index 34733f3..f18b708 100644
 --- a/Source/cairo/CairoFontInfo.m
 +++ b/Source/cairo/CairoFontInfo.m
 @@ -29,6 +29,7 @@

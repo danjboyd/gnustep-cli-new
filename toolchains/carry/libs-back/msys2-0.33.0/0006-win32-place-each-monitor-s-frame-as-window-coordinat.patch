@@ -1,7 +1,7 @@
-From c778fc1d2efda221fc5c09d23514759c81739d66 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Wed, 14 Oct 2026 12:46:44 -0500
-Subject: [PATCH 08/14] win32: place each monitor's frame as window coordinates
+Subject: [PATCH 06/15] win32: place each monitor's frame as window coordinates
  are
 
 W32DisplayMonitorInfo flipped a monitor's y against the monitor's own
@@ -30,7 +30,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index a6eb887..45d184e 100644
+index 8cac71f..4c96c17 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -110,7 +110,10 @@ static unsigned int mask_for_keystate(BYTE *keyState);

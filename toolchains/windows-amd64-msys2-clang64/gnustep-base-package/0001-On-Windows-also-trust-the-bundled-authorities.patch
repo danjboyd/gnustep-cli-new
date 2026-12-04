@@ -12,10 +12,10 @@ addition to the store.
  1 file changed, 40 insertions(+)
 
 diff --git a/Source/GSTLS.m b/Source/GSTLS.m
-index 08fc8b5a3..fc0fbf27d 100644
+index 85772de..e8b8c6f 100644
 --- a/Source/GSTLS.m
 +++ b/Source/GSTLS.m
-@@ -1278,6 +1278,46 @@ static GSTLSDHParams            *paramsCurrent = nil;
+@@ -1287,6 +1287,46 @@ static GSTLSDHParams            *paramsCurrent = nil;
  		{
  		  c->trust = YES;   // Loaded at least one trusted CA
  		}
@@ -61,4 +61,4 @@ index 08fc8b5a3..fc0fbf27d 100644
 +#endif
  	    }
  	}
- 
+       if ([dca length] > 0)

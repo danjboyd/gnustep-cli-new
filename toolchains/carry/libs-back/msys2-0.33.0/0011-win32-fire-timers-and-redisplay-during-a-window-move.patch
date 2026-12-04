@@ -1,7 +1,7 @@
-From 7225d7df35c3379cfc7e013b0da6dd88acc34dce Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 10 Nov 2026 16:37:53 -0600
-Subject: [PATCH 13/14] win32: fire timers and redisplay during a window move
+Subject: [PATCH 11/15] win32: fire timers and redisplay during a window move
  or size loop
 
 Windows runs its own modal loop inside DefWindowProc while a window is moved or sized, so the GNUstep run loop doesn't run and timers and redisplay stop: a progress indicator freezes for the whole drag. A Win32 timer set on WM_ENTERSIZEMOVE and killed on WM_EXITSIZEMOVE fires the run loop's due timers in its current mode (-limitDateForMode:, which polls no input) and redisplays windows that need it. Work queued for the main thread (a threaded progress indicator's redisplay) is not covered.
@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 76 insertions(+)
 
 diff --git a/Headers/win32/WIN32Server.h b/Headers/win32/WIN32Server.h
-index 0aaef87..d4f165f 100644
+index 120df36..aedbd13 100644
 --- a/Headers/win32/WIN32Server.h
 +++ b/Headers/win32/WIN32Server.h
 @@ -195,6 +195,7 @@ typedef struct w32serverFlags
@@ -26,7 +26,7 @@ index 0aaef87..d4f165f 100644
  - (LRESULT) decodeWM_MOVINGParams: (HWND)hwnd : (WPARAM)wParam : (LPARAM)lParam;
  - (LRESULT) decodeWM_SIZINGParams: (HWND)hwnd : (WPARAM)wParam : (LPARAM)lParam;
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index ba8116d..0ff119c 100644
+index 69f7177..c3344a4 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -1480,6 +1480,10 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)

@@ -1,7 +1,7 @@
-From 49f443eb27aadb2950cb39d0adb5a99ed4f9ad23 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 13 Oct 2026 12:45:11 -0500
-Subject: [PATCH 05/14] win32: give a borderless window Windows' shadow when
+Subject: [PATCH 03/15] win32: give a borderless window Windows' shadow when
  the gui asks
 
 -setShadow:: did nothing on Windows, so the gui couldn't give its menus,
@@ -30,7 +30,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 86 insertions(+), 3 deletions(-)
 
 diff --git a/Headers/win32/WIN32Server.h b/Headers/win32/WIN32Server.h
-index 6ed9bea..c9a4eba 100644
+index 06d0089..c391088 100644
 --- a/Headers/win32/WIN32Server.h
 +++ b/Headers/win32/WIN32Server.h
 @@ -275,6 +275,7 @@ typedef struct _win_intern {
@@ -40,9 +40,9 @@ index 6ed9bea..c9a4eba 100644
 +  BOOL hasShadowFrame;             // a borderless window given a shadow
  } WIN_INTERN;
  
- #endif /* _WIN32Server_h_INCLUDE */
+ /* Create a drawable of the given size for a device context.
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index 95d849f..4f02e5d 100644
+index 03ab9f7..f1a7a20 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -62,6 +62,7 @@
@@ -109,7 +109,7 @@ index 95d849f..4f02e5d 100644
    SetWindowLongPtr((HWND)winNum, GWL_STYLE, wstyle);
    SetWindowLongPtr((HWND)winNum, GWL_EXSTYLE, estyle);
  }
-@@ -2373,7 +2393,8 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
+@@ -2379,7 +2399,8 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
      {
        wanted &= ~WS_MAXIMIZEBOX;
      }
@@ -119,7 +119,7 @@ index 95d849f..4f02e5d 100644
      {
        wanted |= WS_MAXIMIZEBOX;
      }
-@@ -2397,6 +2418,67 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
+@@ -2403,6 +2424,67 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
    win->minmax.ptMinTrackSize = p;
  }
  

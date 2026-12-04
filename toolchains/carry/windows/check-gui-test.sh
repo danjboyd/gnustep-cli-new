@@ -2,14 +2,17 @@
 # Run a libs-gui regression test that a carried patch adds against a toolchain root.
 # Usage (from an MSYS2 bash):
 #   check-gui-test.sh <root-in-unix-form> <pass|fail> <patch> <test path>
-# <patch>: relative to toolchains/carry/libs-gui/msys2-0.32.0; <test path>: the new file's
+# <patch>: relative to toolchains/carry/libs-gui/msys2-0.33.0, or a path relative to this
+# directory when it contains a slash (tests/: a retired carry kept for its test); <test
+# path>: the new file's
 # path inside the patch (e.g. Tests/gui/GSTheme/liveSwitch.m). The test is taken from the
 # patch, so it can run on the stock root, which doesn't have it.
 # "pass": every test passes (the patched root). "fail": at least one fails (the stock
 # root, which has the bug); this only shows the test detects it.
-# Used for GSTheme/liveSwitch.m (carry 0004: switching between two themes overriding the
-# same method, both directions; a chaining loop is caught by a depth guard and reported as
-# a failed test instead of a stack overflow) and NSCell/typingAttributes.m (carry 0009).
+# Used for GSTheme/liveSwitch.m (0.32.0 carry 0004, kept in tests/: switching between two
+# themes overriding the same method, both directions; a chaining loop is caught by a depth
+# guard and reported as a failed test instead of a stack overflow) and
+# NSCell/typingAttributes.m (carry 0005).
 set -euo pipefail
 
 usage="usage: check-gui-test.sh <root> <pass|fail> <patch> <test path>"
@@ -19,7 +22,10 @@ patch_name=${3:?$usage}
 test_path=${4:?$usage}
 root=${root%/}
 here=$(cd "$(dirname "$0")" && pwd)
-patch_file="$here/../libs-gui/msys2-0.32.0/$patch_name"
+case "$patch_name" in
+  */*) patch_file="$here/$patch_name" ;;
+  *) patch_file="$here/../libs-gui/msys2-0.33.0/$patch_name" ;;
+esac
 test -f "$patch_file" || { echo "no such patch: $patch_file" >&2; exit 1; }
 name=$(basename "$test_path" .m)
 export PATH="$root/clang64/bin:$root/usr/bin:$PATH"

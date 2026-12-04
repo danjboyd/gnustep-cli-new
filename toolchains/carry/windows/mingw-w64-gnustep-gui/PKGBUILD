@@ -1,15 +1,15 @@
-# MSYS2's mingw-w64-gnustep-gui 0.32.0-7 (msys2/MINGW-packages c071b1f, maintainer
+# MSYS2's mingw-w64-gnustep-gui 0.33.0-1 (msys2/MINGW-packages dafb891a3, maintainer
 # Frederik Carlier), for the patch layer only (docs/specs/patch-layer.md): the same
 # release tarball and build, plus the carried patches in CARRY_PATCH_DIR
-# (toolchains/carry/libs-gui/msys2-0.32.0), applied in order. Built by
+# (toolchains/carry/libs-gui/msys2-0.33.0), applied in order. Built by
 # windows-carry-layer.yml inside the locked toolchain root; only the files that differ
 # from the stock package go into the layer.
 
 _realname=gnustep-gui
 pkgbase=mingw-w64-${_realname}
 pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}")
-pkgver=0.32.0
-pkgrel=7.1
+pkgver=0.33.0
+pkgrel=1.1
 pkgdesc="GNUstep GUI Library, with gnustep-cli's carried patches (mingw-w64)"
 arch=('any')
 mingw_arch=('clang64')
@@ -31,7 +31,7 @@ makedepends=("bison"
              "${MINGW_PACKAGE_PREFIX}-gnustep-make"
              rsync)
 source=("${msys2_repository_url}/releases/download/gui-${pkgver//./_}/${_realname}-${pkgver}.tar.gz")
-sha256sums=('0c03a1b6313babd592ec58fcb825091f77eb27429a4ce4306ec3a7cfa7f9a1f6')
+sha256sums=('3d5e5c2662fa4794a6e244682f434a89895e14cf600fff1db4039e77bf2c1c9a')
 
 prepare() {
   cd "${_realname}-${pkgver}"
@@ -64,7 +64,9 @@ build() {
 package() {
   cd "${srcdir}/build-${MSYSTEM}"
 
-  make install DESTDIR="${pkgdir}"
+  # 0.33 runs GSspell -RegisterOnly after install, which cannot work from a DESTDIR
+  # (the DLL is not installed yet): https://github.com/gnustep/libs-gui/issues/1045
+  make install DESTDIR="${pkgdir}" CROSS_COMPILING=yes
 
   install -Dm644 "${srcdir}/${_realname}-${pkgver}/COPYING.LIB" "${pkgdir}${MINGW_PREFIX}/share/licenses/${_realname}/COPYING.LIB"
 }
