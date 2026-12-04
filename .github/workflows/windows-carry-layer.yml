@@ -238,6 +238,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          # LoadKeyboardLayout answers the default layout, not NULL, for one that is not
+          # installed, so the test would silently run on plain US: install US International.
+          $langs = Get-WinUserLanguageList
+          if (-not ($langs[0].InputMethodTips -contains '0409:00020409')) { $langs[0].InputMethodTips.Add('0409:00020409') }
+          Set-WinUserLanguageList $langs -Force
+          "input methods: $((Get-WinUserLanguageList)[0].InputMethodTips -join ', ')"
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
           $test = 'libs-back/msys2-0.33.0/0015-win32-dead-keys-compose-with-the-next-key.patch Tests/win32/deadKeys.m'
