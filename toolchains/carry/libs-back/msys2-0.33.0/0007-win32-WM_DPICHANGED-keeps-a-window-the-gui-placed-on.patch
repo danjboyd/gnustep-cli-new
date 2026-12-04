@@ -1,7 +1,7 @@
-From 28119d98c79deb81af3598fe77bdd09b21d10120 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Wed, 14 Oct 2026 13:33:42 -0500
-Subject: [PATCH 09/14] win32: WM_DPICHANGED keeps a window the gui placed on
+Subject: [PATCH 07/15] win32: WM_DPICHANGED keeps a window the gui placed on
  another monitor
 
 The per-monitor DPI handler took the size Windows suggests whenever a
@@ -29,7 +29,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 19 insertions(+), 4 deletions(-)
 
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index 45d184e..bb7cae5 100644
+index 4c96c17..1e916fe 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -147,6 +147,11 @@ static unsigned int mask_for_keystate(BYTE *keyState);

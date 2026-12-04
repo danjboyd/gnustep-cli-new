@@ -79,7 +79,7 @@ jobs:
           "STOCK_ROOT=$env:RUNNER_TEMP\stock" | Out-File -FilePath $env:GITHUB_ENV -Append
           "RELEASE=$release" | Out-File -FilePath $env:GITHUB_ENV -Append
           "stock toolchain: $($zip.Name) sha256 $sha (run $run)"
-          if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0.dll at its root" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0_33.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0_33.dll at its root" }
 
       - name: Assemble the locked MSYS2 build root
         shell: pwsh
@@ -94,7 +94,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $bash = "$env:RUNNER_TEMP\msys-root\usr\bin\bash.exe"
           $env:MSYSTEM = 'CLANG64'; $env:CHERE_INVOKING = '1'
-          foreach ($dll in 'gnustep-base-1_31.dll', 'gnustep-gui-0.dll') {
+          foreach ($dll in 'gnustep-base-1_32.dll', 'gnustep-gui-0_33.dll') {
             $a = (Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\msys-root\clang64\bin\$dll").Hash
             $b = (Get-FileHash -Algorithm SHA256 "$env:STOCK_ROOT\clang64\bin\$dll").Hash
             "$dll build root $($a.Substring(0,12)) stock $($b.Substring(0,12))"
@@ -116,11 +116,10 @@ jobs:
           $work = "$env:RUNNER_TEMP\recipes"
           New-Item -ItemType Directory -Force $work | Out-Null
           Copy-Item -Recurse toolchains\windows-amd64-msys2-clang64\gnustep-base-package "$work\gnustep-base"
-          Copy-Item toolchains\patches\libs-base\000[1-6]*.patch, toolchains\patches\libs-base\0008*.patch "$work\gnustep-base"
           Copy-Item -Recurse toolchains\carry\windows\mingw-w64-gnustep-gui "$work\gnustep-gui"
           Copy-Item -Recurse toolchains\carry\windows\mingw-w64-gnustep-back "$work\gnustep-back"
           $carry = (& $bash -lc "cygpath -u '$env:GITHUB_WORKSPACE\toolchains\carry'").Trim()
-          $pairs = @(@('gnustep-base', 'libs-base/msys2-1.31.1'), @('gnustep-gui', 'libs-gui/msys2-0.32.0'), @('gnustep-back', 'libs-back/msys2-0.32.0'))
+          $pairs = @(@('gnustep-base', 'libs-base/msys2-1.32.0'), @('gnustep-gui', 'libs-gui/msys2-0.33.0'), @('gnustep-back', 'libs-back/msys2-0.33.0'))
           foreach ($pair in $pairs) {
             $dir = (& $bash -lc "cygpath -u '$work\$($pair[0])'").Trim()
             "== $($pair[0]) with $($pair[1])"
@@ -167,27 +166,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'layer smoke failed' }
           "PATCHED_ROOT=$patched" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: GSTheme live switch, both directions (libs-gui carry 0004)
+      - name: GSTheme live switch, both directions, without a carry (retired 0.32.0 carry 0004)
         shell: pwsh
         run: |
+          # 0.33.0 refactored GSTheme.m; the 0.32.0 fix (0004) is not carried until this
+          # test shows 0.33.0 still loops. Both roots must pass: the layer has no GSTheme change.
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = '0004-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
-          "== patched root: every test must pass"
-          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
-          if ($LASTEXITCODE -ne 0) { throw 'the live-switch test failed on the patched root' }
-          "== stock root: the test must detect the loop"
-          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
-          if ($LASTEXITCODE -ne 0) { throw 'the live-switch test did not detect the bug on the stock root' }
+          $test = 'tests/gui-0.32.0-0004-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
+          foreach ($root in $env:STOCK_ROOT, $env:PATCHED_ROOT) {
+            "== $root: every test must pass"
+            & (Join-Path $root 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$root')`" pass $test"
+            if ($LASTEXITCODE -ne 0) { throw "the live-switch test failed on $root: 0.33.0 still needs the 0004 fix" }
+          }
 
-      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0009)
+      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0005)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = '0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
+          $test = '0005-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
           "== patched root: every test must pass"
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test failed on the patched root' }

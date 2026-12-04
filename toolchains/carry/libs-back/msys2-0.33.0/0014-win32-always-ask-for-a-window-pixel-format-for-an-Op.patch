@@ -1,7 +1,7 @@
-From dee29d5d3dbc5e80fab7d9ccad272c0b106abf3e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 07:33:07 -0600
-Subject: [PATCH 15/15] win32: always ask for a window pixel format for an
+Subject: [PATCH 14/15] win32: always ask for a window pixel format for an
  OpenGL view
 
 The drawable is an NSOpenGLView's child window, but PFD_DRAW_TO_WINDOW was

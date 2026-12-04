@@ -1,7 +1,7 @@
-From d89e26e2971e23a785c99cfb09c317d8258b3151 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Thu, 22 Oct 2026 14:25:15 -0500
-Subject: [PATCH 12/14] cairo: hinted glyph metrics off when the screen's
+Subject: [PATCH 10/15] cairo: hinted glyph metrics off when the screen's
  resolution isn't 72
 
 The gui scales a window by the screen's resolution when GSScaleFactor
@@ -19,7 +19,7 @@ Claude-Session: https://claude.ai/code/session_01WeVjWk33bu6Q889UxX4oaT
  1 file changed, 16 insertions(+), 4 deletions(-)
 
 diff --git a/Source/cairo/CairoFontInfo.m b/Source/cairo/CairoFontInfo.m
-index d141c2c..d6f8b0a 100644
+index f18b708..5e436f8 100644
 --- a/Source/cairo/CairoFontInfo.m
 +++ b/Source/cairo/CairoFontInfo.m
 @@ -50,20 +50,32 @@

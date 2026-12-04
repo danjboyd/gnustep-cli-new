@@ -1,7 +1,7 @@
-From d3f9def7d4e347ef9cc639e1958a0d19f9c0ed67 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Wed, 14 Oct 2026 14:13:22 -0500
-Subject: [PATCH 11/14] win32: lay out a window the gui placed on another
+Subject: [PATCH 09/15] win32: lay out a window the gui placed on another
  monitor at its scale
 
 When the gui moves a window to a monitor with another scale itself, the
@@ -27,7 +27,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 22 insertions(+)
 
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index bb7cae5..ba8116d 100644
+index 1e916fe..69f7177 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -1502,6 +1502,28 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)

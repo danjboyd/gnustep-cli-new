@@ -1,4 +1,4 @@
-From 543628d9984789f8eeac4b1298874887db9a5f96 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 3 Nov 2026 18:43:36 +0000
 Subject: [PATCH] Parse and match the Command modifier in key bindings

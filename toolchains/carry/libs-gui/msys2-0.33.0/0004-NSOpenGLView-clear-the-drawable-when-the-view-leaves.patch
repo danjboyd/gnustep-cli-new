@@ -1,7 +1,7 @@
-From 7916d51149f4a9bdb43f218bce1050687a96d636 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 07:29:45 -0600
-Subject: [PATCH 7/7] NSOpenGLView: clear the drawable when the view leaves its
+Subject: [PATCH] NSOpenGLView: clear the drawable when the view leaves its
  window
 
 -_viewWillMoveToWindow: compared the view's window with the new one after
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01AEr1tVPvzfTTffJFWFXGKi
  1 file changed, 22 insertions(+), 5 deletions(-)
 
 diff --git a/Source/NSOpenGLView.m b/Source/NSOpenGLView.m
-index 00cb1fcb6..37b771f22 100644
+index 00cb1fcb..37b771f2 100644
 --- a/Source/NSOpenGLView.m
 +++ b/Source/NSOpenGLView.m
 @@ -265,9 +265,11 @@ static NSOpenGLPixelFormatAttribute attrs[] =

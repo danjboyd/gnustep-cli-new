@@ -1,7 +1,7 @@
-From 2ab8f9b613ff78711846fc9cd9bcdf5d92cf997e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 13 Oct 2026 12:33:17 -0500
-Subject: [PATCH 04/14] win32: setmaxsize leaves a window's maximize box as its
+Subject: [PATCH 02/15] win32: setmaxsize leaves a window's maximize box as its
  style means it
 
 -setmaxsize:: toggled WS_MAXIMIZEBOX (XOR) when a maximum size was set,
@@ -22,10 +22,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 15 insertions(+), 6 deletions(-)
 
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index d26ec69..95d849f 100644
+index 2029685..03ab9f7 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
-@@ -2358,22 +2358,31 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
+@@ -2364,22 +2364,31 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
  - (void) setmaxsize: (NSSize)size : (int) winNum
  {
    WIN_INTERN *win = (WIN_INTERN *)GetWindowLongPtr((HWND)winNum, GWLP_USERDATA);

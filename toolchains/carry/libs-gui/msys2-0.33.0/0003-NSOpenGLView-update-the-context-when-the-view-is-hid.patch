@@ -1,8 +1,8 @@
-From 115fe36862647a4be1c3fe2373e08892e48dfe6c Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 07:21:36 -0600
-Subject: [PATCH 6/7] NSOpenGLView: update the context when the view is hidden
- or an ancestor moves
+Subject: [PATCH] NSOpenGLView: update the context when the view is hidden or
+ an ancestor moves
 
 The context's drawable is a native child window placed over the view, so
 the backend must hide it, move it and clip it as the view's visibility and
@@ -25,7 +25,7 @@ Claude-Session: https://claude.ai/code/session_01AEr1tVPvzfTTffJFWFXGKi
  2 files changed, 58 insertions(+), 1 deletion(-)
 
 diff --git a/Source/NSOpenGLView.m b/Source/NSOpenGLView.m
-index 13c9afc97..00cb1fcb6 100644
+index 13c9afc9..00cb1fcb 100644
 --- a/Source/NSOpenGLView.m
 +++ b/Source/NSOpenGLView.m
 @@ -29,6 +29,9 @@
@@ -103,10 +103,10 @@ index 13c9afc97..00cb1fcb6 100644
  {
    if (prepared)
 diff --git a/Source/NSView.m b/Source/NSView.m
-index 498897e99..b77707cc1 100644
+index 7f52f123..06e4e892 100644
 --- a/Source/NSView.m
 +++ b/Source/NSView.m
-@@ -249,7 +249,11 @@ GSSetDragTypes(NSView* obj, NSArray *types)
+@@ -313,7 +313,11 @@ GSSetDragTypes(NSView* obj, NSArray *types)
                    
                    if (sub->_coordinates_valid == YES)
                      {

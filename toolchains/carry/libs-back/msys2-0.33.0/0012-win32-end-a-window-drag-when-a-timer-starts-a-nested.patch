@@ -1,7 +1,7 @@
-From 17c274e55fb66c027e42eeb35db469869ebf9bbf Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Wed, 11 Nov 2026 09:57:16 -0600
-Subject: [PATCH 14/14] win32: end a window drag when a timer starts a nested
+Subject: [PATCH 12/15] win32: end a window drag when a timer starts a nested
  event loop
 
 The move/size-loop timer pumps the run loop's timers while Windows runs
@@ -21,7 +21,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 29 insertions(+), 1 deletion(-)
 
 diff --git a/Headers/win32/WIN32Server.h b/Headers/win32/WIN32Server.h
-index d4f165f..5237d06 100644
+index aedbd13..7be7e58 100644
 --- a/Headers/win32/WIN32Server.h
 +++ b/Headers/win32/WIN32Server.h
 @@ -196,6 +196,7 @@ typedef struct w32serverFlags
@@ -33,7 +33,7 @@ index d4f165f..5237d06 100644
  - (LRESULT) decodeWM_MOVINGParams: (HWND)hwnd : (WPARAM)wParam : (LPARAM)lParam;
  - (LRESULT) decodeWM_SIZINGParams: (HWND)hwnd : (WPARAM)wParam : (LPARAM)lParam;
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index 0ff119c..8ce8fd3 100644
+index c3344a4..4d707cc 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -487,6 +487,8 @@ hasShadowFrame(HWND hwnd)

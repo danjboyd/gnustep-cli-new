@@ -1,7 +1,7 @@
-From 08788aa803fcec8ba0aafb5be3adf6ad01f72dea Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 9 Oct 2026 14:54:06 -0500
-Subject: [PATCH 02/14] win32: let the gui draw a titled window's caption
+Subject: [PATCH 01/15] win32: let the gui draw a titled window's caption
 
 A theme could recolour Windows' caption (DWM attributes) but not draw in
 it, so apps couldn't have a caption like WinUI's (tabs, a search box,
@@ -39,7 +39,7 @@ Claude-Session: https://claude.ai/code/session_01CGid3oWi1NnPNi1hAiK9zW
  3 files changed, 290 insertions(+), 5 deletions(-)
 
 diff --git a/Headers/win32/WIN32Server.h b/Headers/win32/WIN32Server.h
-index 4c3767e..6ed9bea 100644
+index 7c77da9..06d0089 100644
 --- a/Headers/win32/WIN32Server.h
 +++ b/Headers/win32/WIN32Server.h
 @@ -81,6 +81,15 @@
@@ -107,9 +107,9 @@ index 4c3767e..6ed9bea 100644
 +  unsigned captionRegionCount;
  } WIN_INTERN;
  
- #endif /* _WIN32Server_h_INCLUDE */
+ /* Create a drawable of the given size for a device context.
 diff --git a/Source/win32/WIN32Server.m b/Source/win32/WIN32Server.m
-index 537ecad..d26ec69 100644
+index 081046b..2029685 100644
 --- a/Source/win32/WIN32Server.m
 +++ b/Source/win32/WIN32Server.m
 @@ -146,6 +146,8 @@ static BOOL _enableCallbacks = YES;
@@ -372,7 +372,7 @@ index 537ecad..d26ec69 100644
          break;
        case WM_MOUSEACTIVATE: //MOUSE
          NSDebugLLog(@"NSEvent", @"Got Message %s for %d", "MOUSEACTIVATE", hwnd);
-@@ -2247,6 +2448,11 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
+@@ -2253,6 +2454,11 @@ LRESULT CALLBACK windowEnumCallback(HWND hwnd, LPARAM lParam)
        *r = rect.right - 200;
        *t = 100 - rect.top;
        *b = rect.bottom - 200;
@@ -384,7 +384,7 @@ index 537ecad..d26ec69 100644
        //NSLog(@"Style 0x%X offset %f %f %f %f", wstyle, *l, *r, *t, *b);
      }
    else
-@@ -3054,7 +3260,46 @@ process_mouse_event(WIN32Server *svr, HWND hwnd, WPARAM wParam, LPARAM lParam,
+@@ -3060,7 +3266,46 @@ process_mouse_event(WIN32Server *svr, HWND hwnd, WPARAM wParam, LPARAM lParam,
  }
  
  

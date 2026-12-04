@@ -1,7 +1,7 @@
-From 285c614928367763e036142e3600f2a3909bbf7d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 13 Oct 2026 16:35:43 -0500
-Subject: [PATCH 07/14] win32: declare -monitorHandleForScreen: in
+Subject: [PATCH 05/15] win32: declare -monitorHandleForScreen: in
  WIN32Server.h
 
 -resolutionForScreen: calls it, ahead of its definition in
@@ -19,7 +19,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 3 insertions(+)
 
 diff --git a/Headers/win32/WIN32Server.h b/Headers/win32/WIN32Server.h
-index efda610..0aaef87 100644
+index 0633a23..120df36 100644
 --- a/Headers/win32/WIN32Server.h
 +++ b/Headers/win32/WIN32Server.h
 @@ -140,6 +140,9 @@ typedef struct w32serverFlags

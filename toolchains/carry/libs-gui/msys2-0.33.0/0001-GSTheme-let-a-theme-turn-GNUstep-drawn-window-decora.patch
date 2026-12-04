@@ -1,4 +1,4 @@
-From bd5a9830b1443c41bcf1b26ef7e48df6c6614764 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 6 Oct 2026 11:36:51 -0500
 Subject: [PATCH] GSTheme: let a theme turn GNUstep-drawn window decorations on
@@ -48,22 +48,19 @@ with Claude (Anthropic's Claude Code).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- ChangeLog                           |  20 +++
  Source/GSTheme.m                    | 174 ++++++++++++++++++++-----
  Source/GSThemePrivate.h             |  11 ++
  Source/NSApplication.m              |   5 +
- Tests/gui/GSTheme/TestInfo          |   0
  Tests/gui/GSTheme/backendDefaults.m | 190 ++++++++++++++++++++++++++++
- 6 files changed, 369 insertions(+), 31 deletions(-)
- create mode 100644 Tests/gui/GSTheme/TestInfo
+ 4 files changed, 349 insertions(+), 31 deletions(-)
  create mode 100644 Tests/gui/GSTheme/backendDefaults.m
 
 diff --git a/Source/GSTheme.m b/Source/GSTheme.m
-index 449dbac3e..f07425c1a 100644
+index 256d796c..08dcaf2e 100644
 --- a/Source/GSTheme.m
 +++ b/Source/GSTheme.m
-@@ -333,6 +333,148 @@ GSStringFromImageFrameStyle(NSImageFrameStyle type)
- @implementation	GSThemeMethod
+@@ -340,6 +340,148 @@ GSStringFromImageFrameStyle(NSImageFrameStyle type)
+ }
  @end
  
 +/* The path of the theme bundle `theme` (a file name with the .theme
@@ -211,7 +208,7 @@ index 449dbac3e..f07425c1a 100644
  @implementation GSTheme
  
  static GSTheme			*defaultTheme = nil;
-@@ -450,37 +592,7 @@ typedef	struct {
+@@ -462,37 +604,7 @@ typedef	struct {
    bundle = [themes objectForKey: theme];
    if (bundle == nil)
      {
@@ -251,7 +248,7 @@ index 449dbac3e..f07425c1a 100644
        if (path == nil)
  	{
 diff --git a/Source/GSThemePrivate.h b/Source/GSThemePrivate.h
-index c9daf112c..3b0ac8ace 100644
+index c9daf112..3b0ac8ac 100644
 --- a/Source/GSThemePrivate.h
 +++ b/Source/GSThemePrivate.h
 @@ -42,6 +42,17 @@ NSString *GSStringFromBorderType(NSBorderType borderType);
@@ -273,7 +270,7 @@ index c9daf112c..3b0ac8ace 100644
   */
  typedef enum {
 diff --git a/Source/NSApplication.m b/Source/NSApplication.m
-index c4ca55965..5dd11d0bc 100644
+index 6006342f..407b915f 100644
 --- a/Source/NSApplication.m
 +++ b/Source/NSApplication.m
 @@ -84,6 +84,7 @@
@@ -284,7 +281,7 @@ index c4ca55965..5dd11d0bc 100644
  #import "GNUstepGUI/GSServicesManager.h"
  #import "GSGuiPrivate.h"
  #import "GNUstepGUI/GSInfoPanel.h"
-@@ -890,6 +891,10 @@ static BOOL _isAutolaunchChecked = NO;
+@@ -901,6 +902,10 @@ static BOOL _isAutolaunchChecked = NO;
    /* Load user-defined bundles */
    gsapp_user_bundles();
  
@@ -295,12 +292,9 @@ index c4ca55965..5dd11d0bc 100644
    /* Connect to our window server.  */
    srv = [GSDisplayServer serverWithAttributes: nil];
    RETAIN(srv);
-diff --git a/Tests/gui/GSTheme/TestInfo b/Tests/gui/GSTheme/TestInfo
-new file mode 100644
-index 000000000..e69de29bb
 diff --git a/Tests/gui/GSTheme/backendDefaults.m b/Tests/gui/GSTheme/backendDefaults.m
 new file mode 100644
-index 000000000..79c375a1b
+index 00000000..79c375a1
 --- /dev/null
 +++ b/Tests/gui/GSTheme/backendDefaults.m
 @@ -0,0 +1,190 @@
@@ -494,6 +488,3 @@ index 000000000..79c375a1b
 +  [pool release];
 +  return 0;
 +}
--- 
-2.47.3
-

@@ -8,7 +8,7 @@
     "toolchain_flavor": "msys2-clang64"
   },
   "strategy": "msys2-assembly",
-  "repository_snapshot": "2026-10-17T00:44:46Z",
+  "repository_snapshot": "2026-12-04T16:25:26Z",
   "installer": {
     "name": "msys2-x86_64",
     "version": "2026-09-27",
@@ -35,22 +35,22 @@
     },
     {
       "name": "perl",
-      "version": "5.42.3-3",
-      "sha256": "6a4dbc38cdcc53d16239904b5c87d2277cffc49ed92c6a7796f8bf6b49517d5b",
+      "version": "5.44.0-1",
+      "sha256": "ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b",
       "source_channel": "msys2"
     }
   ],
   "packages": [
     {
       "name": "mingw-w64-clang-x86_64-clang",
-      "version": "23.1.3-1",
-      "sha256": "1fee2841a761d739b96c7de1ebd08dec55c603b2c11ea47ce19b56161f2b031d",
+      "version": "23.1.6-3",
+      "sha256": "91a5bb5327fde04762f8185313359c3091a77ece48f6667cc99797cb312dad71",
       "source_channel": "msys2-mingw-clang64"
     },
     {
       "name": "mingw-w64-clang-x86_64-libobjc2",
-      "version": "2.2.1-7",
-      "sha256": "a56f38c3488df0350f1e1fea041bc24e1d5ad67a13799c77571f59e70e983bdc",
+      "version": "2.3-1",
+      "sha256": "9051132c94bdb51dee0af06de7478a38948c5035effc81a6fa5e44188b014bae",
       "source_channel": "msys2-mingw-clang64"
     },
     {
@@ -61,26 +61,26 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-make",
-      "version": "2.9.3-2",
-      "sha256": "ddc86eef3614a80a82a2ab8a12f1c989df7dabbfe9b1211e76081dfbf1c5851c",
+      "version": "2.9.4-1",
+      "sha256": "a5c3cba9b14ecf055afc2777b257fe7609263bf23453f37c5e70250be48c4aa3",
       "source_channel": "msys2-mingw-clang64"
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-base",
-      "version": "1.31.1-10.5",
-      "sha256": "79d8a14bfbf51ad719b9e0d7f35c80f75b200d1225f9a6051148fd4747022de5",
+      "version": "1.32.0-1",
+      "sha256": "733e8ed4f8b3de2c98cefb2d13a1669bb3a28470a28fb96bf926175b2bffb510",
       "source_channel": "gnustep-cli-msys2-inputs"
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-gui",
-      "version": "0.32.0-7",
-      "sha256": "a5652688cd10fa020cf77ffbbabfe9f80a97ae63bf8dbdd0a580ab4ecaeb2cfa",
+      "version": "0.33.0-1",
+      "sha256": "e7d7724b458792637a5e229e8548e57d6c7830ff0bfd85e65c5a8a6b9fac553f",
       "source_channel": "msys2-mingw-clang64"
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-back",
-      "version": "0.32.0-6",
-      "sha256": "48a9ed318554e561e8f39970c5bbae98847a82b5fc634f3fab4d53060cbafd78",
+      "version": "0.33.0-1",
+      "sha256": "c331160e8266b80db68fd9d685e2bb1c9d57a8cc08245cfda8d86ab133f9db79",
       "source_channel": "msys2-mingw-clang64"
     },
     {
@@ -91,8 +91,8 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-fontconfig",
-      "version": "2.18.3-1",
-      "sha256": "cc73526e86356510ddd51b41297364fa8a6f82a4ea65b01e110fcff1fa952507",
+      "version": "2.18.4-1",
+      "sha256": "77c2e7002f06cd21316cfcfceee6531be7ed53e1941037ffc804b05b217be0de",
       "source_channel": "msys2-mingw-clang64"
     },
     {
@@ -103,8 +103,8 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-harfbuzz",
-      "version": "14.6.0-1",
-      "sha256": "782b9c8b12df6984e52de051b2d4f97ffe43e421a6eb1f4757912d4cdb43401f",
+      "version": "15.2.0-1",
+      "sha256": "cdc8c967099b5ef2b6eb3e235e347abd873345aae90ba53d8cbb6e1bc13ef72f",
       "source_channel": "msys2-mingw-clang64"
     },
     {
@@ -115,14 +115,14 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libjpeg-turbo",
-      "version": "3.2.0-1",
-      "sha256": "7e6f0ecbe5b4b35aa56d38126e07874a57a6d31409d8be7f653ad5252f46a275",
+      "version": "3.2.1-1",
+      "sha256": "5cb26ea6e18c81e6cf8010ecfd6af7b04d5e615ca4ad19f90686ebb651723300",
       "source_channel": "msys2-mingw-clang64"
     },
     {
       "name": "mingw-w64-clang-x86_64-libpng",
-      "version": "1.6.59-1",
-      "sha256": "6f8bdbad4cf8dad8dd2105bfb673e32fd96a5c967766f1180be67b75a3f09324",
+      "version": "1.6.59-2",
+      "sha256": "eea741fa4751aed64b8b2b45aec8b6107b2ef11c43293c2d326924fee82f07b2",
       "source_channel": "msys2-mingw-clang64"
     },
     {
@@ -139,14 +139,14 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-pkgconf",
-      "version": "1~3.0.9-1",
-      "sha256": "69832a4f152edabe16514d8797d4a6e25acccdde86f1a9b23d3adc99d5e9e05c",
+      "version": "1~3.0.11-2",
+      "sha256": "5af8f32b46238361d56a9415ca12ef0c3bf8ecdadd42b3da7780deab5d9465e2",
       "source_channel": "msys2-mingw-clang64"
     },
     {
       "name": "mingw-w64-clang-x86_64-curl",
-      "version": "8.23.0-1",
-      "sha256": "ae98a8ce8c87b8342d9a54ab751c71f76a90bddb2fead67d84fbefa0fa2c7ec3",
+      "version": "8.23.0-3",
+      "sha256": "e2cc971e51894dd78544d4b49e6d027a009c21c18baa51e8487b1e5a0e3ddf8c",
       "source_channel": "msys2-mingw-clang64"
     }
   ],
@@ -174,12 +174,12 @@
     },
     {
       "name": "bash",
-      "version": "5.3.20-2",
+      "version": "5.3.20-3",
       "repo": "msys",
-      "filename": "bash-5.3.20-2-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/bash-5.3.20-2-x86_64.pkg.tar.zst",
-      "sha256": "0951e809c552dd7dd2835df1b2d590822187f14e717d809e942e4eb677d0adfd",
-      "size": 2579823
+      "filename": "bash-5.3.20-3-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/bash-5.3.20-3-x86_64.pkg.tar.zst",
+      "sha256": "e7045fbbf82deb2551acd8386e1163236107c35952f0659bdbe4f5222269cd83",
+      "size": 2580791
     },
     {
       "name": "bash-completion",
@@ -192,21 +192,21 @@
     },
     {
       "name": "brotli",
-      "version": "1.2.0-1",
+      "version": "1.2.1-1",
       "repo": "msys",
-      "filename": "brotli-1.2.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/brotli-1.2.0-1-x86_64.pkg.tar.zst",
-      "sha256": "6642bd8fcb238119b167038614ad4eaf44a25b4978a34f74349e0359565ac671",
-      "size": 381349
+      "filename": "brotli-1.2.1-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/brotli-1.2.1-1-x86_64.pkg.tar.zst",
+      "sha256": "0cfd703cbe467c6b645444c5d1ec03f423dcaca241bb99b5baab61d70447cefd",
+      "size": 379647
     },
     {
       "name": "bsdtar",
-      "version": "3.8.10-1",
+      "version": "3.8.11-3",
       "repo": "msys",
-      "filename": "bsdtar-3.8.10-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/bsdtar-3.8.10-1-x86_64.pkg.tar.zst",
-      "sha256": "d6519b1e0c62a868abf8c1cc5982be69f8d92cfa6badbf4f7de6102c72bcb009",
-      "size": 394493
+      "filename": "bsdtar-3.8.11-3-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/bsdtar-3.8.11-3-x86_64.pkg.tar.zst",
+      "sha256": "860c95d07329c1386bc9066911ab659f0e00f97a83b7305f97b046c64856eede",
+      "size": 373346
     },
     {
       "name": "bzip2",
@@ -219,39 +219,39 @@
     },
     {
       "name": "ca-certificates",
-      "version": "20260816-1",
+      "version": "20261123-2",
       "repo": "msys",
-      "filename": "ca-certificates-20260816-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/ca-certificates-20260816-1-any.pkg.tar.zst",
-      "sha256": "b7b2344aa87022919d6c4fd2bd9410e6490835c9a2d43092c1284186bae8c5d0",
-      "size": 395521
+      "filename": "ca-certificates-20261123-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/ca-certificates-20261123-2-any.pkg.tar.zst",
+      "sha256": "ff97bf9d1500a0902c2d552dc34fc6631bc54eb898f9e649ae162bd2903ed7f9",
+      "size": 388560
     },
     {
       "name": "coreutils",
-      "version": "8.32-5",
+      "version": "9.0-1",
       "repo": "msys",
-      "filename": "coreutils-8.32-5-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/coreutils-8.32-5-x86_64.pkg.tar.zst",
-      "sha256": "62dfee1c39fd15f99c39802b35e82643bc14fffc16d6c76d4001caa385ec77e3",
-      "size": 2755209
+      "filename": "coreutils-9.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/coreutils-9.0-1-x86_64.pkg.tar.zst",
+      "sha256": "5f7a90dcd42b9c01f254c87312e731344d84c46be495ac0432d674dab3ba2442",
+      "size": 2795737
     },
     {
       "name": "curl",
-      "version": "8.23.0-1",
+      "version": "8.23.0-2",
       "repo": "msys",
-      "filename": "curl-8.23.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/curl-8.23.0-1-x86_64.pkg.tar.zst",
-      "sha256": "6f21e0187e3f309199e01f729d415ccfeb304cc9f8a27365c8aa9c216351022e",
-      "size": 942782
+      "filename": "curl-8.23.0-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/curl-8.23.0-2-x86_64.pkg.tar.zst",
+      "sha256": "cbfbef860ad01a30c7f52b40a12bc2c64e731280ace77efcfa333bfe40a48b2c",
+      "size": 942686
     },
     {
       "name": "dash",
-      "version": "0.5.13.5-1",
+      "version": "0.5.13.6-1",
       "repo": "msys",
-      "filename": "dash-0.5.13.5-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/dash-0.5.13.5-1-x86_64.pkg.tar.zst",
-      "sha256": "842aa48bae2fe394ab0587ad3405d3ac4c70c367c676a47c1049f62ef7f0fbcc",
-      "size": 83150
+      "filename": "dash-0.5.13.6-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/dash-0.5.13.6-1-x86_64.pkg.tar.zst",
+      "sha256": "19bb0d0a57ddb237b29602f879a02da8aa05236dc4efc83b357e77e5a26d66b4",
+      "size": 83119
     },
     {
       "name": "db",
@@ -264,21 +264,21 @@
     },
     {
       "name": "file",
-      "version": "5.48-1",
+      "version": "5.48-2",
       "repo": "msys",
-      "filename": "file-5.48-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/file-5.48-1-x86_64.pkg.tar.zst",
-      "sha256": "f55026638fe4ed4b31ee3cf316843ac190d9332816bff8dcb0a99fd8c6350608",
-      "size": 468042
+      "filename": "file-5.48-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/file-5.48-2-x86_64.pkg.tar.zst",
+      "sha256": "2e02f9057d63801e02f877ea62bd45914e2aa65698e70e09f808684c2669f8a5",
+      "size": 469447
     },
     {
       "name": "filesystem",
-      "version": "2026.03.06-1",
+      "version": "2026.10.18-3",
       "repo": "msys",
-      "filename": "filesystem-2026.03.06-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/filesystem-2026.03.06-1-x86_64.pkg.tar.zst",
-      "sha256": "4506b2dbb496281b7645ee2b2d3700f6a2fab3d74a800733f3b3b44eeb8edc5c",
-      "size": 94696
+      "filename": "filesystem-2026.10.18-3-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/filesystem-2026.10.18-3-x86_64.pkg.tar.zst",
+      "sha256": "27da790f9be3ccbbdb7695f3322bb332ab1041b549aad5161e58e41276295ef4",
+      "size": 94740
     },
     {
       "name": "findutils",
@@ -291,21 +291,21 @@
     },
     {
       "name": "gawk",
-      "version": "5.4.1-1",
+      "version": "5.4.2-1",
       "repo": "msys",
-      "filename": "gawk-5.4.1-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/gawk-5.4.1-1-x86_64.pkg.tar.zst",
-      "sha256": "4b1322cb6c83d61fde5100e229e3cabc5b7d01fc0d0d8bc311edc08df91916be",
-      "size": 1519178
+      "filename": "gawk-5.4.2-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/gawk-5.4.2-1-x86_64.pkg.tar.zst",
+      "sha256": "50d9bac1ff74bdbe2449006f38b6e06a211007287104cf18133394510b0341ee",
+      "size": 1541349
     },
     {
       "name": "gcc-libs",
-      "version": "15.3.0-1",
+      "version": "16.2.0-1",
       "repo": "msys",
-      "filename": "gcc-libs-15.3.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/gcc-libs-15.3.0-1-x86_64.pkg.tar.zst",
-      "sha256": "0d99a122c453c05ae21ba3dcea910f2e0d93d38ae067c677a112a315b0f3cec5",
-      "size": 1082211
+      "filename": "gcc-libs-16.2.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/gcc-libs-16.2.0-1-x86_64.pkg.tar.zst",
+      "sha256": "50e1bbbb1b4186ba1ed8c08cdbb5c0a8c2343e4b5747bace24273e26fb148471",
+      "size": 1080310
     },
     {
       "name": "gdbm",
@@ -354,12 +354,12 @@
     },
     {
       "name": "grep",
-      "version": "1~3.0-7",
+      "version": "1~3.12-1",
       "repo": "msys",
-      "filename": "grep-1~3.0-7-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/grep-1~3.0-7-x86_64.pkg.tar.zst",
-      "sha256": "2909b3bbef8d33d66980339fb7bd2d3d9145bae0f04191e6671df39868aea427",
-      "size": 249241
+      "filename": "grep-1~3.12-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/grep-1~3.12-1-x86_64.pkg.tar.zst",
+      "sha256": "f7e7967b01b283a394834b10e8bb52b04b0839bc38ae7b4e908a1617cbe25bc7",
+      "size": 278554
     },
     {
       "name": "gzip",
@@ -381,12 +381,12 @@
     },
     {
       "name": "info",
-      "version": "7.2-3",
+      "version": "7.2-4",
       "repo": "msys",
-      "filename": "info-7.2-3-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/info-7.2-3-x86_64.pkg.tar.zst",
-      "sha256": "69242603357aa7011356f7d15a2017ad086e5682c8577f13520943c94bd2b03e",
-      "size": 189742
+      "filename": "info-7.2-4-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/info-7.2-4-x86_64.pkg.tar.zst",
+      "sha256": "d8c62cc464486953fa4e51074f0138ea8246fbfe061c2ef082d4a903feb75f17",
+      "size": 188419
     },
     {
       "name": "less",
@@ -435,12 +435,12 @@
     },
     {
       "name": "libcurl",
-      "version": "8.23.0-1",
+      "version": "8.23.0-2",
       "repo": "msys",
-      "filename": "libcurl-8.23.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libcurl-8.23.0-1-x86_64.pkg.tar.zst",
-      "sha256": "3034aae7fb58e129c7af62a7e7d2ae12e0a3475a5310d7fdad38fe9a3c672c9d",
-      "size": 398836
+      "filename": "libcurl-8.23.0-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libcurl-8.23.0-2-x86_64.pkg.tar.zst",
+      "sha256": "84095312cbe4155c7d2c6d067bb552ea3ec2b693fc9802a01e7320e28946ba59",
+      "size": 399598
     },
     {
       "name": "libdb",
@@ -453,21 +453,21 @@
     },
     {
       "name": "libexpat",
-      "version": "2.9.0-1",
+      "version": "2.11.0-1",
       "repo": "msys",
-      "filename": "libexpat-2.9.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libexpat-2.9.0-1-x86_64.pkg.tar.zst",
-      "sha256": "3021e1119cbe6a384977914c1dc099a98ce861505cc07229a842e8e1253597e5",
-      "size": 64459
+      "filename": "libexpat-2.11.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libexpat-2.11.0-1-x86_64.pkg.tar.zst",
+      "sha256": "99005c2dab9868a9731a1186bace84e5c137cdc8f12f4ce80fcf2afeedc8c564",
+      "size": 72999
     },
     {
       "name": "libffi",
-      "version": "3.8.0-1",
+      "version": "3.8.2-1",
       "repo": "msys",
-      "filename": "libffi-3.8.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libffi-3.8.0-1-x86_64.pkg.tar.zst",
-      "sha256": "e0a21ae5ee3f0ce1ff3f446ea2c95ad462803081014aecfa8fc1cd22bc4df187",
-      "size": 37793
+      "filename": "libffi-3.8.2-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libffi-3.8.2-1-x86_64.pkg.tar.zst",
+      "sha256": "c6a5380a8694aa11cc2d0c95bf45b14b79002ca55b22ee0b46b684e4e0d0c68f",
+      "size": 35571
     },
     {
       "name": "libgcrypt",
@@ -498,12 +498,12 @@
     },
     {
       "name": "libgnutls",
-      "version": "3.8.13-2",
+      "version": "3.8.14-1",
       "repo": "msys",
-      "filename": "libgnutls-3.8.13-2-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libgnutls-3.8.13-2-x86_64.pkg.tar.zst",
-      "sha256": "144a34bda1456dfbc0ca83ce8ed1ce49e89d750987ef096ab4083676dbcb373e",
-      "size": 1499887
+      "filename": "libgnutls-3.8.14-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libgnutls-3.8.14-1-x86_64.pkg.tar.zst",
+      "sha256": "f7979284e69fff9488e7a97bd8b5baf4e67efa118b39bc1b82ae2d53dedba0cc",
+      "size": 1512076
     },
     {
       "name": "libgpg-error",
@@ -525,12 +525,12 @@
     },
     {
       "name": "libiconv",
-      "version": "1.19-1",
+      "version": "1.19.1-1",
       "repo": "msys",
-      "filename": "libiconv-1.19-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libiconv-1.19-1-x86_64.pkg.tar.zst",
-      "sha256": "0fa55ea2a6ccf97cf8c58b24b2615815e15e16e6e4e888091c263c2c83c5313d",
-      "size": 718353
+      "filename": "libiconv-1.19.1-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libiconv-1.19.1-1-x86_64.pkg.tar.zst",
+      "sha256": "74efd2897aab2c68e465c6554e615d40c3c83d2e0a51a87309851030ca794cb9",
+      "size": 718984
     },
     {
       "name": "libidn2",
@@ -552,21 +552,21 @@
     },
     {
       "name": "libksba",
-      "version": "1.8.1-1",
+      "version": "1.9.1-1",
       "repo": "msys",
-      "filename": "libksba-1.8.1-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libksba-1.8.1-1-x86_64.pkg.tar.zst",
-      "sha256": "fd0e37456f563504740afab92ddbf8372471f6c0fea557dc60ec08ce8bd745ad",
-      "size": 139067
+      "filename": "libksba-1.9.1-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libksba-1.9.1-1-x86_64.pkg.tar.zst",
+      "sha256": "aafa03e4f7cc9c6fc988c004a41c6499302566cf35eb9e700e102eb7a0ee2448",
+      "size": 151182
     },
     {
       "name": "liblz4",
-      "version": "1.10.0-1",
+      "version": "1.11.1-1",
       "repo": "msys",
-      "filename": "liblz4-1.10.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/liblz4-1.10.0-1-x86_64.pkg.tar.zst",
-      "sha256": "1cbbe51ee91bf32691aabb15bdb7c8548e8b5ef8195122ef31f10edcca6e952f",
-      "size": 65386
+      "filename": "liblz4-1.11.1-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/liblz4-1.11.1-1-x86_64.pkg.tar.zst",
+      "sha256": "b35db1392281429746698daaee05934d3eaa437a585f723b1723bca409189742",
+      "size": 79715
     },
     {
       "name": "liblzma",
@@ -588,30 +588,30 @@
     },
     {
       "name": "libnghttp2",
-      "version": "1.70.0-1",
+      "version": "1.71.0-2",
       "repo": "msys",
-      "filename": "libnghttp2-1.70.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libnghttp2-1.70.0-1-x86_64.pkg.tar.zst",
-      "sha256": "9b3443ff1b26a3ece9394409efca60f3ac8eee94309e5be1e6b05706f3386110",
-      "size": 66251
+      "filename": "libnghttp2-1.71.0-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libnghttp2-1.71.0-2-x86_64.pkg.tar.zst",
+      "sha256": "dd99ffd44d1b0c072aed0f378a2c38d193439c80349900c652087042ec23e911",
+      "size": 67498
     },
     {
       "name": "libnghttp3",
-      "version": "1.18.0-1",
+      "version": "1.19.0-1",
       "repo": "msys",
-      "filename": "libnghttp3-1.18.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libnghttp3-1.18.0-1-x86_64.pkg.tar.zst",
-      "sha256": "45fdd8613fa1da08f6c0504377194497fea540ed1fec438bc557736459040669",
-      "size": 69613
+      "filename": "libnghttp3-1.19.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libnghttp3-1.19.0-1-x86_64.pkg.tar.zst",
+      "sha256": "b437330208be60208753fc4a384f2b6a6403a732b8974b17e7bf85473b274582",
+      "size": 70057
     },
     {
       "name": "libngtcp2",
-      "version": "1.25.0-1",
+      "version": "1.26.0-2",
       "repo": "msys",
-      "filename": "libngtcp2-1.25.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libngtcp2-1.25.0-1-x86_64.pkg.tar.zst",
-      "sha256": "a4c389078632e64ac2b320473651e80d44c97f9fed7a746a232d95b400b14fe8",
-      "size": 162594
+      "filename": "libngtcp2-1.26.0-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libngtcp2-1.26.0-2-x86_64.pkg.tar.zst",
+      "sha256": "a36645aad55fc2a43ad0c121a91957648a01cbe4006f690338cd9ce0c1987257",
+      "size": 162713
     },
     {
       "name": "libnpth",
@@ -624,21 +624,21 @@
     },
     {
       "name": "libopenssl",
-      "version": "3.6.5-1",
+      "version": "4.1.0-1",
       "repo": "msys",
-      "filename": "libopenssl-3.6.5-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libopenssl-3.6.5-1-x86_64.pkg.tar.zst",
-      "sha256": "05f6cc946f0dde3aecc3632007fa1d874e40720226117b750327bc2a01846325",
-      "size": 2096427
+      "filename": "libopenssl-4.1.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libopenssl-4.1.0-1-x86_64.pkg.tar.zst",
+      "sha256": "71f093de4a002913f39783b79d18da33b63ce8baf825434218cc1d8bd40304fb",
+      "size": 2162496
     },
     {
       "name": "libp11-kit",
-      "version": "0.26.5-1",
+      "version": "0.26.6-1",
       "repo": "msys",
-      "filename": "libp11-kit-0.26.5-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libp11-kit-0.26.5-1-x86_64.pkg.tar.zst",
-      "sha256": "62707348cea67bf4ee009dbf25548c84e9f06a76b688590bd14e76321d58e125",
-      "size": 254512
+      "filename": "libp11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libp11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "sha256": "f7dd4019541d7d9cb0e6e0ab87d0909aeacc14067ca0280c6addc63ca2cbd30a",
+      "size": 272162
     },
     {
       "name": "libpcre",
@@ -660,39 +660,39 @@
     },
     {
       "name": "libpsl",
-      "version": "0.23.2-1",
+      "version": "0.23.2-2",
       "repo": "msys",
-      "filename": "libpsl-0.23.2-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libpsl-0.23.2-1-x86_64.pkg.tar.zst",
-      "sha256": "749014f86a1ae5f5a5adccec518e0296a03a838db9874aa9803dffaa8d30abc8",
-      "size": 72764
+      "filename": "libpsl-0.23.2-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libpsl-0.23.2-2-x86_64.pkg.tar.zst",
+      "sha256": "d44fe007a8e967ed0728ef18185cc6fc59b718bf33253efbd174f86f8b055015",
+      "size": 72548
     },
     {
       "name": "libreadline",
-      "version": "8.3.006-1",
+      "version": "8.3.006-2",
       "repo": "msys",
-      "filename": "libreadline-8.3.006-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libreadline-8.3.006-1-x86_64.pkg.tar.zst",
-      "sha256": "29e25c50bf6cd7a5e6f2253af76f54fe3c1a915313c7c18e98bedaa665c6adea",
-      "size": 388090
+      "filename": "libreadline-8.3.006-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libreadline-8.3.006-2-x86_64.pkg.tar.zst",
+      "sha256": "e6c44cca4dcfd3821a4bcfca36bfef244af184e6963076bfcb15727001bfe8d2",
+      "size": 387951
     },
     {
       "name": "libsqlite",
-      "version": "3.54.0-1",
+      "version": "3.54.1-1",
       "repo": "msys",
-      "filename": "libsqlite-3.54.0-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libsqlite-3.54.0-1-x86_64.pkg.tar.zst",
-      "sha256": "089e17fe8647da22b790dc2d5629d56cf53b5da5685d6555cb172400f32fe70f",
-      "size": 765782
+      "filename": "libsqlite-3.54.1-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libsqlite-3.54.1-1-x86_64.pkg.tar.zst",
+      "sha256": "745dc29666363a9e8b888531418ef0687c6572808ff10d860750121d4a5257c6",
+      "size": 765544
     },
     {
       "name": "libssh2",
-      "version": "1.11.1-1",
+      "version": "1.11.1-2",
       "repo": "msys",
-      "filename": "libssh2-1.11.1-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libssh2-1.11.1-1-x86_64.pkg.tar.zst",
-      "sha256": "f79883af85a2bb4778e1352c0b7ea27737a05e4110ef14461f0a842a40ff893d",
-      "size": 230653
+      "filename": "libssh2-1.11.1-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libssh2-1.11.1-2-x86_64.pkg.tar.zst",
+      "sha256": "23edc3dea95daac38e58039256aa6923dcd5cc96313f9b062cd60792881367fa",
+      "size": 231547
     },
     {
       "name": "libtasn1",
@@ -705,21 +705,21 @@
     },
     {
       "name": "libunistring",
-      "version": "1.4.2-1",
+      "version": "1.5-1",
       "repo": "msys",
-      "filename": "libunistring-1.4.2-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libunistring-1.4.2-1-x86_64.pkg.tar.zst",
-      "sha256": "bcd04706d95b5e7127d39834565bceed6b400192f5fb51599745aba28d5da018",
-      "size": 772641
+      "filename": "libunistring-1.5-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libunistring-1.5-1-x86_64.pkg.tar.zst",
+      "sha256": "34ef3f41d59c0ad06d65976c5b05117e061c6e1c30c860a15c884c8a3910633a",
+      "size": 784529
     },
     {
       "name": "libutil-linux",
-      "version": "2.40.2-2",
+      "version": "2.42.4-1",
       "repo": "msys",
-      "filename": "libutil-linux-2.40.2-2-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libutil-linux-2.40.2-2-x86_64.pkg.tar.zst",
-      "sha256": "148ec8e668cb0a30ea0c4e2687e16e0953d6628305598f4c3225bedf2564192d",
-      "size": 308527
+      "filename": "libutil-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libutil-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "sha256": "2047341b34c7dfb1231615446c7ba7d9d43f57cc5e1b2b2e89376f67c3965e9b",
+      "size": 323286
     },
     {
       "name": "libxcrypt",
@@ -732,12 +732,12 @@
     },
     {
       "name": "libzstd",
-      "version": "1.5.7-1",
+      "version": "1.6.0-1",
       "repo": "msys",
-      "filename": "libzstd-1.5.7-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/libzstd-1.5.7-1-x86_64.pkg.tar.zst",
-      "sha256": "5e370b2e725a0a7e5ff58d84653c9a0cd5a10b9cfe930f2d949a28ad2a11c1f2",
-      "size": 399681
+      "filename": "libzstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/libzstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "sha256": "a07c65034dccb9a3d6ce86910b540ce90e68c1f4d66a07258ea72b9409b520c6",
+      "size": 313443
     },
     {
       "name": "make",
@@ -750,12 +750,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-brotli",
-      "version": "1.2.0-1",
+      "version": "1.2.1-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-brotli-1.2.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-brotli-1.2.0-1-any.pkg.tar.zst",
-      "sha256": "29bfbb9783ec5b86b6a51bacbd47708f75e854a3e05b0850360dcf6e901a485d",
-      "size": 469729
+      "filename": "mingw-w64-clang-x86_64-brotli-1.2.1-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-brotli-1.2.1-1-any.pkg.tar.zst",
+      "sha256": "b1bda1ce6c6a50ae9367b9ad2acc71e1a9f0c7662da6ae70ca738b9741616f98",
+      "size": 465146
     },
     {
       "name": "mingw-w64-clang-x86_64-bzip2",
@@ -768,21 +768,21 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-c-ares",
-      "version": "1.34.8-1",
+      "version": "1.34.9-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-c-ares-1.34.8-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-c-ares-1.34.8-1-any.pkg.tar.zst",
-      "sha256": "e9f5f065de8262a953ec3fc4421a306b9b2a7370d769a761a11a67ce9d23e0a2",
-      "size": 310113
+      "filename": "mingw-w64-clang-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-c-ares-1.34.9-1-any.pkg.tar.zst",
+      "sha256": "2a9b102cdca37a2b4b201bb79260e6ed2966052e7798d868787789738fa8600c",
+      "size": 315447
     },
     {
       "name": "mingw-w64-clang-x86_64-ca-certificates",
-      "version": "20260816-1",
+      "version": "20261123-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-ca-certificates-20260816-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ca-certificates-20260816-1-any.pkg.tar.zst",
-      "sha256": "308604b18495cf2642d5af6a9ed237703cf705221e23aaa8d3a78e3ce2ab8619",
-      "size": 403910
+      "filename": "mingw-w64-clang-x86_64-ca-certificates-20261123-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ca-certificates-20261123-2-any.pkg.tar.zst",
+      "sha256": "1587d6956fbc1e653ed36710a3c28e446f343616c935805d0de1fd5782859eb8",
+      "size": 397179
     },
     {
       "name": "mingw-w64-clang-x86_64-cairo",
@@ -795,66 +795,66 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-clang",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-clang-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-clang-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "1fee2841a761d739b96c7de1ebd08dec55c603b2c11ea47ce19b56161f2b031d",
-      "size": 34232947
+      "filename": "mingw-w64-clang-x86_64-clang-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-clang-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "91a5bb5327fde04762f8185313359c3091a77ece48f6667cc99797cb312dad71",
+      "size": 33993461
     },
     {
       "name": "mingw-w64-clang-x86_64-clang-libs",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-clang-libs-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-clang-libs-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "3de0accee7d5fc87dad60977f099948d1c59353ae9031365cdf39526bcf0f3d0",
-      "size": 25039872
+      "filename": "mingw-w64-clang-x86_64-clang-libs-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-clang-libs-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "069e36814905be8684dd3db7328f3c63d8f739bde03be8a4eb083e897f2a530d",
+      "size": 24951199
     },
     {
       "name": "mingw-w64-clang-x86_64-compiler-rt",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-compiler-rt-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-compiler-rt-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "3f0926a9b74eee208f0add40f05684ca1766bd44b64137de72c73eac165dc244",
-      "size": 814081
+      "filename": "mingw-w64-clang-x86_64-compiler-rt-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-compiler-rt-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "8abd9c1e78c13536a242c54a00036c146b69b2246a1d4470bd2f14cf75c49a16",
+      "size": 814817
     },
     {
       "name": "mingw-w64-clang-x86_64-crt",
-      "version": "14.0.0.r426.g4564ee4b5-1",
+      "version": "14.0.0.r777.g38da246f8-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-crt-14.0.0.r426.g4564ee4b5-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-crt-14.0.0.r426.g4564ee4b5-1-any.pkg.tar.zst",
-      "sha256": "9b548e032108faeee31a2d8ffa9336db12ed2cde48e7d74919cfee54f5d8e6b4",
-      "size": 3031501
+      "filename": "mingw-w64-clang-x86_64-crt-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-crt-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "sha256": "3b9a491598a989cc82bae0067c8b2f40e45d76f93dbad99b5fa7b35fc02a80a5",
+      "size": 5778540
     },
     {
       "name": "mingw-w64-clang-x86_64-curl",
-      "version": "8.23.0-1",
+      "version": "8.23.0-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-curl-8.23.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-curl-8.23.0-1-any.pkg.tar.zst",
-      "sha256": "ae98a8ce8c87b8342d9a54ab751c71f76a90bddb2fead67d84fbefa0fa2c7ec3",
-      "size": 1776920
+      "filename": "mingw-w64-clang-x86_64-curl-8.23.0-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-curl-8.23.0-3-any.pkg.tar.zst",
+      "sha256": "e2cc971e51894dd78544d4b49e6d027a009c21c18baa51e8487b1e5a0e3ddf8c",
+      "size": 1774753
     },
     {
       "name": "mingw-w64-clang-x86_64-expat",
-      "version": "2.9.0-1",
+      "version": "2.11.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-expat-2.9.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-expat-2.9.0-1-any.pkg.tar.zst",
-      "sha256": "4b6d086323da94fb2d63cb7a54b8b2e072515de8707066648007352359e8e730",
-      "size": 191764
+      "filename": "mingw-w64-clang-x86_64-expat-2.11.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-expat-2.11.0-1-any.pkg.tar.zst",
+      "sha256": "38c999cf1512d5b32cbb95943d2a537e7c180ec2d3a29e8e7f69e868e1fd709c",
+      "size": 201452
     },
     {
       "name": "mingw-w64-clang-x86_64-fontconfig",
-      "version": "2.18.3-1",
+      "version": "2.18.4-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-fontconfig-2.18.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-fontconfig-2.18.3-1-any.pkg.tar.zst",
-      "sha256": "cc73526e86356510ddd51b41297364fa8a6f82a4ea65b01e110fcff1fa952507",
-      "size": 310369
+      "filename": "mingw-w64-clang-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-fontconfig-2.18.4-1-any.pkg.tar.zst",
+      "sha256": "77c2e7002f06cd21316cfcfceee6531be7ed53e1941037ffc804b05b217be0de",
+      "size": 310142
     },
     {
       "name": "mingw-w64-clang-x86_64-freetype",
@@ -876,21 +876,21 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-giflib",
-      "version": "6.1.3-1",
+      "version": "6.1.3-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-giflib-6.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-giflib-6.1.3-1-any.pkg.tar.zst",
-      "sha256": "9a3f4394f7b431135f85ee817a31e43f39165208f9f80c22641cf91126d45ba0",
-      "size": 126030
+      "filename": "mingw-w64-clang-x86_64-giflib-6.1.3-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-giflib-6.1.3-2-any.pkg.tar.zst",
+      "sha256": "ff35b3c47a6225cc24dea35bc33fa312eda1d4ce81c4ccb2c2341632a164557d",
+      "size": 121708
     },
     {
       "name": "mingw-w64-clang-x86_64-glib2",
-      "version": "2.90.1-1",
+      "version": "2.90.2-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-glib2-2.90.1-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-glib2-2.90.1-1-any.pkg.tar.zst",
-      "sha256": "174290215f3e5022d23c783b59c8127abed71527f648e28e429a22d9c494ae69",
-      "size": 5431064
+      "filename": "mingw-w64-clang-x86_64-glib2-2.90.2-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-glib2-2.90.2-1-any.pkg.tar.zst",
+      "sha256": "02b358529e745d5c6d72aa391f91b0a135da5438825e9fb4c4e5fc2256038cfa",
+      "size": 5433371
     },
     {
       "name": "mingw-w64-clang-x86_64-gmp",
@@ -903,48 +903,48 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-back",
-      "version": "0.32.0-6",
+      "version": "0.33.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-gnustep-back-0.32.0-6-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-back-0.32.0-6-any.pkg.tar.zst",
-      "sha256": "48a9ed318554e561e8f39970c5bbae98847a82b5fc634f3fab4d53060cbafd78",
-      "size": 506979
+      "filename": "mingw-w64-clang-x86_64-gnustep-back-0.33.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-back-0.33.0-1-any.pkg.tar.zst",
+      "sha256": "c331160e8266b80db68fd9d685e2bb1c9d57a8cc08245cfda8d86ab133f9db79",
+      "size": 585835
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-base",
-      "version": "1.31.1-10.5",
-      "repo": "gnustep-cli",
-      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.31.1-10.5-any.pkg.tar.zst",
-      "url": "https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-2026-11-09/mingw-w64-clang-x86_64-gnustep-base-1.31.1-10.5-any.pkg.tar.zst",
-      "sha256": "79d8a14bfbf51ad719b9e0d7f35c80f75b200d1225f9a6051148fd4747022de5",
-      "size": 2664521
+      "version": "1.32.0-1",
+      "repo": "clang64",
+      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.32.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-base-1.32.0-1-any.pkg.tar.zst",
+      "sha256": "733e8ed4f8b3de2c98cefb2d13a1669bb3a28470a28fb96bf926175b2bffb510",
+      "size": 2882466
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-gui",
-      "version": "0.32.0-7",
+      "version": "0.33.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-gnustep-gui-0.32.0-7-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-gui-0.32.0-7-any.pkg.tar.zst",
-      "sha256": "a5652688cd10fa020cf77ffbbabfe9f80a97ae63bf8dbdd0a580ab4ecaeb2cfa",
-      "size": 2586368
+      "filename": "mingw-w64-clang-x86_64-gnustep-gui-0.33.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-gui-0.33.0-1-any.pkg.tar.zst",
+      "sha256": "e7d7724b458792637a5e229e8548e57d6c7830ff0bfd85e65c5a8a6b9fac553f",
+      "size": 3435469
     },
     {
       "name": "mingw-w64-clang-x86_64-gnustep-make",
-      "version": "2.9.3-2",
+      "version": "2.9.4-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-gnustep-make-2.9.3-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-make-2.9.3-2-any.pkg.tar.zst",
-      "sha256": "ddc86eef3614a80a82a2ab8a12f1c989df7dabbfe9b1211e76081dfbf1c5851c",
-      "size": 190199
+      "filename": "mingw-w64-clang-x86_64-gnustep-make-2.9.4-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnustep-make-2.9.4-1-any.pkg.tar.zst",
+      "sha256": "a5c3cba9b14ecf055afc2777b257fe7609263bf23453f37c5e70250be48c4aa3",
+      "size": 193897
     },
     {
       "name": "mingw-w64-clang-x86_64-gnutls",
-      "version": "3.8.13-3",
+      "version": "3.8.14-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-gnutls-3.8.13-3-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnutls-3.8.13-3-any.pkg.tar.zst",
-      "sha256": "e49375bcfd776c0eafdddbfedf6e4a87dde308a502ea4ce7052267f6762187c2",
-      "size": 2387055
+      "filename": "mingw-w64-clang-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-gnutls-3.8.14-1-any.pkg.tar.zst",
+      "sha256": "7e015ddabc2e653a7eb5a4d01ff3d9f40df29863e58d89efcd13949ffbe42ac4",
+      "size": 2400092
     },
     {
       "name": "mingw-w64-clang-x86_64-graphite2",
@@ -957,21 +957,21 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-harfbuzz",
-      "version": "14.6.0-1",
+      "version": "15.2.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-harfbuzz-14.6.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-harfbuzz-14.6.0-1-any.pkg.tar.zst",
-      "sha256": "782b9c8b12df6984e52de051b2d4f97ffe43e421a6eb1f4757912d4cdb43401f",
-      "size": 2117562
+      "filename": "mingw-w64-clang-x86_64-harfbuzz-15.2.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-harfbuzz-15.2.0-1-any.pkg.tar.zst",
+      "sha256": "cdc8c967099b5ef2b6eb3e235e347abd873345aae90ba53d8cbb6e1bc13ef72f",
+      "size": 2537680
     },
     {
       "name": "mingw-w64-clang-x86_64-headers",
-      "version": "14.0.0.r426.g4564ee4b5-1",
+      "version": "14.0.0.r777.g38da246f8-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-headers-14.0.0.r426.g4564ee4b5-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-headers-14.0.0.r426.g4564ee4b5-1-any.pkg.tar.zst",
-      "sha256": "df9c33e06797d9eb38e7b0bd75ead43567beeca3aac873f74d62ebe3168a118b",
-      "size": 6890259
+      "filename": "mingw-w64-clang-x86_64-headers-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-headers-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "sha256": "d46922c7061e03a3d157884c779fdd1744cc8ce8743210edf09c18e3fd92258c",
+      "size": 10023986
     },
     {
       "name": "mingw-w64-clang-x86_64-icu",
@@ -1020,21 +1020,30 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libc++",
-      "version": "23.1.3-1",
+      "version": "23.1.6-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libc++-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libc++-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "df3744b6bb6a39472d29424e0d45f573e750ee86058100b6d227e5294b98da39",
-      "size": 1963078
+      "filename": "mingw-w64-clang-x86_64-libc++-23.1.6-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libc++-23.1.6-2-any.pkg.tar.zst",
+      "sha256": "bb963d6011a3e3c196206395d7be1820be14d6adf5f0f66426e502cd8425d66d",
+      "size": 1780036
+    },
+    {
+      "name": "mingw-w64-clang-x86_64-libc++-runtime",
+      "version": "23.1.6-2",
+      "repo": "clang64",
+      "filename": "mingw-w64-clang-x86_64-libc++-runtime-23.1.6-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libc++-runtime-23.1.6-2-any.pkg.tar.zst",
+      "sha256": "959e157e201d521fb23e5ce60d72b948fa37eb0d9a101f52405d4b8de7d98304",
+      "size": 454312
     },
     {
       "name": "mingw-w64-clang-x86_64-libdeflate",
-      "version": "1.26-1",
+      "version": "1.27-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libdeflate-1.26-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libdeflate-1.26-1-any.pkg.tar.zst",
-      "sha256": "c8612c6296336c8336376d34ecbcb049295dfad24e833ba12cb918c0c0c58079",
-      "size": 93951
+      "filename": "mingw-w64-clang-x86_64-libdeflate-1.27-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libdeflate-1.27-1-any.pkg.tar.zst",
+      "sha256": "63b925b48a80e0f596816bc021729850c4520e6700e8c53e1a7509a27f5a2cd1",
+      "size": 99541
     },
     {
       "name": "mingw-w64-clang-x86_64-libdispatch",
@@ -1047,57 +1056,57 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libffi",
-      "version": "3.8.0-1",
+      "version": "3.8.2-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libffi-3.8.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libffi-3.8.0-1-any.pkg.tar.zst",
-      "sha256": "4d27339b52eabae86a1dff79cf432191ad8dd6acfa653b1179b12490234c66a6",
-      "size": 51575
+      "filename": "mingw-w64-clang-x86_64-libffi-3.8.2-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libffi-3.8.2-1-any.pkg.tar.zst",
+      "sha256": "e401c8efee63e5ce76b977545f7e2ff4cc35c706a69b9c11d8888c611291d52f",
+      "size": 47786
     },
     {
       "name": "mingw-w64-clang-x86_64-libiconv",
-      "version": "1.19-1",
+      "version": "1.19.1-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libiconv-1.19-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libiconv-1.19-1-any.pkg.tar.zst",
-      "sha256": "26c4ac9f2023eecdfffb291cab40c60585a0cd0f72539ca03c5558f3ecd309ec",
-      "size": 736821
+      "filename": "mingw-w64-clang-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libiconv-1.19.1-1-any.pkg.tar.zst",
+      "sha256": "8d16ca846553838f36ea4098dc543e0261bc248f77228d6765f3419a2dfd48da",
+      "size": 737955
     },
     {
       "name": "mingw-w64-clang-x86_64-libidn2",
-      "version": "2.3.8-4",
+      "version": "2.3.8-5",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libidn2-2.3.8-4-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libidn2-2.3.8-4-any.pkg.tar.zst",
-      "sha256": "91b56797068c2e73c4ee26fa89dd8e9d2de464c639f01c948c12886dbc5b138d",
-      "size": 174549
+      "filename": "mingw-w64-clang-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libidn2-2.3.8-5-any.pkg.tar.zst",
+      "sha256": "dad9fa7fc4381edabd51b2e098d6e5b8068439a9495a026097848a60a9dc8893",
+      "size": 173030
     },
     {
       "name": "mingw-w64-clang-x86_64-libjpeg-turbo",
-      "version": "3.2.0-1",
+      "version": "3.2.1-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libjpeg-turbo-3.2.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libjpeg-turbo-3.2.0-1-any.pkg.tar.zst",
-      "sha256": "7e6f0ecbe5b4b35aa56d38126e07874a57a6d31409d8be7f653ad5252f46a275",
-      "size": 752183
+      "filename": "mingw-w64-clang-x86_64-libjpeg-turbo-3.2.1-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libjpeg-turbo-3.2.1-1-any.pkg.tar.zst",
+      "sha256": "5cb26ea6e18c81e6cf8010ecfd6af7b04d5e615ca4ad19f90686ebb651723300",
+      "size": 760173
     },
     {
       "name": "mingw-w64-clang-x86_64-libobjc2",
-      "version": "2.2.1-7",
+      "version": "2.3-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libobjc2-2.2.1-7-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libobjc2-2.2.1-7-any.pkg.tar.zst",
-      "sha256": "a56f38c3488df0350f1e1fea041bc24e1d5ad67a13799c77571f59e70e983bdc",
-      "size": 103086
+      "filename": "mingw-w64-clang-x86_64-libobjc2-2.3-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libobjc2-2.3-1-any.pkg.tar.zst",
+      "sha256": "9051132c94bdb51dee0af06de7478a38948c5035effc81a6fa5e44188b014bae",
+      "size": 103175
     },
     {
       "name": "mingw-w64-clang-x86_64-libpng",
-      "version": "1.6.59-1",
+      "version": "1.6.59-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libpng-1.6.59-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libpng-1.6.59-1-any.pkg.tar.zst",
-      "sha256": "6f8bdbad4cf8dad8dd2105bfb673e32fd96a5c967766f1180be67b75a3f09324",
-      "size": 416117
+      "filename": "mingw-w64-clang-x86_64-libpng-1.6.59-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libpng-1.6.59-2-any.pkg.tar.zst",
+      "sha256": "eea741fa4751aed64b8b2b45aec8b6107b2ef11c43293c2d326924fee82f07b2",
+      "size": 419494
     },
     {
       "name": "mingw-w64-clang-x86_64-libpsl",
@@ -1110,12 +1119,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libssh2",
-      "version": "1.11.1-2",
+      "version": "1.11.1-4",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libssh2-1.11.1-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libssh2-1.11.1-2-any.pkg.tar.zst",
-      "sha256": "65abda38e96a8a07d379bcbffd1ecb8a888655d29f09d0ec8ed00e442e02c818",
-      "size": 310530
+      "filename": "mingw-w64-clang-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libssh2-1.11.1-4-any.pkg.tar.zst",
+      "sha256": "552b6217119aa949303375f70c0e1fe84be4ea12dcc2ff4dbe1becbdee056b85",
+      "size": 423017
     },
     {
       "name": "mingw-w64-clang-x86_64-libsystre",
@@ -1128,12 +1137,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libtasn1",
-      "version": "4.21.0-1",
+      "version": "4.21.0-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libtasn1-4.21.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libtasn1-4.21.0-1-any.pkg.tar.zst",
-      "sha256": "964ea9469d8c71e9f44fed7aa0c437806dac3a71d4c0612046cd9243eb49b20e",
-      "size": 205386
+      "filename": "mingw-w64-clang-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libtasn1-4.21.0-2-any.pkg.tar.zst",
+      "sha256": "5f5eb7ac7a88da43b6c8b91594d3c52578e3485d9081bac10e7d8cb4d0b4d1fa",
+      "size": 202881
     },
     {
       "name": "mingw-w64-clang-x86_64-libtiff",
@@ -1155,21 +1164,21 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libunistring",
-      "version": "1.4.2-1",
+      "version": "1.5-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libunistring-1.4.2-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libunistring-1.4.2-1-any.pkg.tar.zst",
-      "sha256": "5e7c731bd1db6fa508f6347689cee9335b581c84c0f6d2de155fd3792e5484b1",
-      "size": 849338
+      "filename": "mingw-w64-clang-x86_64-libunistring-1.5-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libunistring-1.5-1-any.pkg.tar.zst",
+      "sha256": "9ca57408572ec06ad613c432bbf980bf4932da9446cafb6c9738a0fdc382f006",
+      "size": 865047
     },
     {
       "name": "mingw-w64-clang-x86_64-libunwind",
-      "version": "23.1.3-1",
+      "version": "23.1.6-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libunwind-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libunwind-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "6dc583bd260a65e36ac7fe3bcf6669848032ed5edf4308591a338a3c02c88241",
-      "size": 63334
+      "filename": "mingw-w64-clang-x86_64-libunwind-23.1.6-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libunwind-23.1.6-2-any.pkg.tar.zst",
+      "sha256": "d505026a0cbc05a67d194b523bc109cfbc476c706b136329c6498a814843aeeb",
+      "size": 64034
     },
     {
       "name": "mingw-w64-clang-x86_64-libwebp",
@@ -1182,21 +1191,21 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-libwinpthread",
-      "version": "14.0.0.r426.g4564ee4b5-2",
+      "version": "14.0.0.r777.g38da246f8-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libwinpthread-14.0.0.r426.g4564ee4b5-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libwinpthread-14.0.0.r426.g4564ee4b5-2-any.pkg.tar.zst",
-      "sha256": "bc934ff154f4e3d8a7c4468e3d3d68fe7690fc61d9707da0662575042a38fff0",
-      "size": 31342
+      "filename": "mingw-w64-clang-x86_64-libwinpthread-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libwinpthread-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "sha256": "5b839c65c0ed4626cfdb6c4a27abdac3cf965c46b10a05de9802bcc18bd403d8",
+      "size": 41067
     },
     {
       "name": "mingw-w64-clang-x86_64-libxml2",
-      "version": "2.15.4-2",
+      "version": "2.15.4-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-libxml2-2.15.4-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libxml2-2.15.4-2-any.pkg.tar.zst",
-      "sha256": "926f5cf56128d96580ea2e86759fa3ecaf76a8b852b91ef20878b516b81e3a0e",
-      "size": 1012502
+      "filename": "mingw-w64-clang-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-libxml2-2.15.4-3-any.pkg.tar.zst",
+      "sha256": "10fecf310113c94e1c318b54a42647b58d6d9df4cfa5673de56a5a7ad1f7af18",
+      "size": 1014573
     },
     {
       "name": "mingw-w64-clang-x86_64-libxslt",
@@ -1209,30 +1218,30 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-lld",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-lld-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-lld-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "dfbaf81be26c354348f5b372665077c75f3c0f54b9e9b8e5b8e769752507b23c",
-      "size": 3628208
+      "filename": "mingw-w64-clang-x86_64-lld-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-lld-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "3f5049ee414900d6a08ee3e48d2c2c00ebd8746e3a4b9f34d9ae3ef976affe88",
+      "size": 3899937
     },
     {
       "name": "mingw-w64-clang-x86_64-llvm-libs",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-llvm-libs-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-llvm-libs-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "5711b4b57e69fb55afcc93c873d8dea72d997489fb273b1f88df800638eaa5f9",
-      "size": 34502244
+      "filename": "mingw-w64-clang-x86_64-llvm-libs-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-llvm-libs-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "bfca4672d7aefe94b46228ab47123cfaff7268b63bf71c8389425882f658470f",
+      "size": 34431366
     },
     {
       "name": "mingw-w64-clang-x86_64-llvm-tools",
-      "version": "23.1.3-1",
+      "version": "23.1.6-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-llvm-tools-23.1.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-llvm-tools-23.1.3-1-any.pkg.tar.zst",
-      "sha256": "be6386e7d28fdea73fdc03f5627183f06486052e1d51e01f2a411f6d0870233c",
-      "size": 23348660
+      "filename": "mingw-w64-clang-x86_64-llvm-tools-23.1.6-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-llvm-tools-23.1.6-3-any.pkg.tar.zst",
+      "sha256": "c3f14e907459a61e43972b4b739719752f8baf9011369a86883aca78e830fb5b",
+      "size": 23281050
     },
     {
       "name": "mingw-w64-clang-x86_64-lzo2",
@@ -1254,12 +1263,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-ncurses",
-      "version": "6.6-4",
+      "version": "6.6-5",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-ncurses-6.6-4-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ncurses-6.6-4-any.pkg.tar.zst",
-      "sha256": "cbb44c61b2eb4cad7eb14f4b70b229b3e5661213f38e23b9f56f42fc0ff22055",
-      "size": 1571250
+      "filename": "mingw-w64-clang-x86_64-ncurses-6.6-5-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ncurses-6.6-5-any.pkg.tar.zst",
+      "sha256": "e54f773276fa09e3aacf2f4b13e73e029535d2ced8a2f0f81006fbb67f8abc80",
+      "size": 1568150
     },
     {
       "name": "mingw-w64-clang-x86_64-nettle",
@@ -1272,57 +1281,57 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-nghttp2",
-      "version": "1.70.0-1",
+      "version": "1.71.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-nghttp2-1.70.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-nghttp2-1.70.0-1-any.pkg.tar.zst",
-      "sha256": "d2e375e98c996e65c83e01e18e4ed86f56d3d79b9e659e7936e69a50fac1d2c0",
-      "size": 199777
+      "filename": "mingw-w64-clang-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-nghttp2-1.71.0-1-any.pkg.tar.zst",
+      "sha256": "f96c4285b7efae58728c8ef21675c0bbe0eee70b1192a7da5955a434c27550a9",
+      "size": 199064
     },
     {
       "name": "mingw-w64-clang-x86_64-nghttp3",
-      "version": "1.18.0-1",
+      "version": "1.19.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-nghttp3-1.18.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-nghttp3-1.18.0-1-any.pkg.tar.zst",
-      "sha256": "370af368e29f42d9ac2c4ccf5b0dc1dcf6445bba9b8289b237eb529a4fca79c2",
-      "size": 136407
+      "filename": "mingw-w64-clang-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-nghttp3-1.19.0-1-any.pkg.tar.zst",
+      "sha256": "ccac40525f8d41d63342cd0493ae914e7d3f10ae865f53e6e896c12a9a28a501",
+      "size": 135356
     },
     {
       "name": "mingw-w64-clang-x86_64-ngtcp2",
-      "version": "1.25.0-1",
+      "version": "1.26.0-3",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-ngtcp2-1.25.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ngtcp2-1.25.0-1-any.pkg.tar.zst",
-      "sha256": "2e7c41ae5d5561829a5ce5c08e09608f6494fe2d3b98ac93c2bed3de97e883d4",
-      "size": 308387
+      "filename": "mingw-w64-clang-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-ngtcp2-1.26.0-3-any.pkg.tar.zst",
+      "sha256": "5587fef3c66f68acaad79190d24ae38cecc7c4329e7ad9dbd7f527c97fb64269",
+      "size": 308135
     },
     {
       "name": "mingw-w64-clang-x86_64-openssl",
-      "version": "3.6.5-1",
+      "version": "4.1.1-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-openssl-3.6.5-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-openssl-3.6.5-1-any.pkg.tar.zst",
-      "sha256": "c6be6a00e4c5672306d3abefa195d8341d57f6d9c52a066bc6145d50038e4c62",
-      "size": 8178262
+      "filename": "mingw-w64-clang-x86_64-openssl-4.1.1-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-openssl-4.1.1-2-any.pkg.tar.zst",
+      "sha256": "fda337a4615730068922776c5cddd27d4adf2ccea36083bb631b4927b138b31b",
+      "size": 12181640
     },
     {
       "name": "mingw-w64-clang-x86_64-p11-kit",
-      "version": "0.26.5-1",
+      "version": "0.26.6-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-p11-kit-0.26.5-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-p11-kit-0.26.5-1-any.pkg.tar.zst",
-      "sha256": "e80802646ba0e9dba2bc881258476735920ded7d288cb386e0d26c77c7a46fea",
-      "size": 665483
+      "filename": "mingw-w64-clang-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-p11-kit-0.26.6-1-any.pkg.tar.zst",
+      "sha256": "5f941def928b44452e1a05a654aa5c4f4af147d35285f519e63d3935df2a4d98",
+      "size": 686336
     },
     {
       "name": "mingw-w64-clang-x86_64-pcre2",
-      "version": "10.49-1",
+      "version": "10.49-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-pcre2-10.49-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-pcre2-10.49-1-any.pkg.tar.zst",
-      "sha256": "8ea1407808aa043ed38c910406172b5a393efaa3712cd3bbcd0eb4bbc16b1d83",
-      "size": 1461689
+      "filename": "mingw-w64-clang-x86_64-pcre2-10.49-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-pcre2-10.49-2-any.pkg.tar.zst",
+      "sha256": "e85d1a750adace50e929b9fcd99f41b7bf6850b50f3a2eed52684233329c9826",
+      "size": 1462398
     },
     {
       "name": "mingw-w64-clang-x86_64-pixman",
@@ -1335,39 +1344,39 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-pkgconf",
-      "version": "1~3.0.9-1",
+      "version": "1~3.0.11-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-pkgconf-1~3.0.9-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-pkgconf-1~3.0.9-1-any.pkg.tar.zst",
-      "sha256": "69832a4f152edabe16514d8797d4a6e25acccdde86f1a9b23d3adc99d5e9e05c",
-      "size": 148817
+      "filename": "mingw-w64-clang-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-pkgconf-1~3.0.11-2-any.pkg.tar.zst",
+      "sha256": "5af8f32b46238361d56a9415ca12ef0c3bf8ecdadd42b3da7780deab5d9465e2",
+      "size": 150832
     },
     {
       "name": "mingw-w64-clang-x86_64-python",
-      "version": "3.14.8-1",
+      "version": "3.14.10-4",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-python-3.14.8-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-python-3.14.8-1-any.pkg.tar.zst",
-      "sha256": "703db05ec467614773c29ceeea54684f1b77de5e8d16096b2e3a100cb2600f01",
-      "size": 27939784
+      "filename": "mingw-w64-clang-x86_64-python-3.14.10-4-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-python-3.14.10-4-any.pkg.tar.zst",
+      "sha256": "9cf1cd0cde87b2c0ebe634d4eda6803ed3890e7cc4b4197e613b1dfb43e4bf56",
+      "size": 28099053
     },
     {
       "name": "mingw-w64-clang-x86_64-python-packaging",
-      "version": "26.3-1",
+      "version": "26.4-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-python-packaging-26.3-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-python-packaging-26.3-1-any.pkg.tar.zst",
-      "sha256": "f0e694ed156c7561820b3ff3681407fafdf0dc07f09815b53cced26db207054c",
-      "size": 263423
+      "filename": "mingw-w64-clang-x86_64-python-packaging-26.4-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-python-packaging-26.4-1-any.pkg.tar.zst",
+      "sha256": "39d7611fc2e6af6f8f8331b644060a14d1a718fcffd38e7cdf16fab82d57206c",
+      "size": 283532
     },
     {
-      "name": "mingw-w64-clang-x86_64-sqlite3",
-      "version": "3.54.0-1",
+      "name": "mingw-w64-clang-x86_64-sqlite",
+      "version": "3.54.1-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-sqlite3-3.54.0-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-sqlite3-3.54.0-1-any.pkg.tar.zst",
-      "sha256": "9da6a075924798a9f183657d2db29edbb0abca71ea15c5f6e38a3547f942d4e5",
-      "size": 2908081
+      "filename": "mingw-w64-clang-x86_64-sqlite-3.54.1-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-sqlite-3.54.1-2-any.pkg.tar.zst",
+      "sha256": "8e6527058a7b5ac8975a7ce269527be836c4a644320c308dbc6eb2013e138d60",
+      "size": 2918594
     },
     {
       "name": "mingw-w64-clang-x86_64-tcl",
@@ -1389,12 +1398,12 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-tzdata",
-      "version": "2026e-1",
+      "version": "2026f-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-tzdata-2026e-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-tzdata-2026e-1-any.pkg.tar.zst",
-      "sha256": "a48ad3ed31a5a6bdc6e6407ebba50ba347ede0d5f31996a551fb806d0422c9ea",
-      "size": 226189
+      "filename": "mingw-w64-clang-x86_64-tzdata-2026f-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-tzdata-2026f-1-any.pkg.tar.zst",
+      "sha256": "f1c4fde1130bf636b84def9199a9f3acefaa6b008ae75e5f3160dab7cf7b6b85",
+      "size": 226504
     },
     {
       "name": "mingw-w64-clang-x86_64-wineditline",
@@ -1407,39 +1416,39 @@
     },
     {
       "name": "mingw-w64-clang-x86_64-winpthreads",
-      "version": "14.0.0.r426.g4564ee4b5-2",
+      "version": "14.0.0.r777.g38da246f8-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-winpthreads-14.0.0.r426.g4564ee4b5-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-winpthreads-14.0.0.r426.g4564ee4b5-2-any.pkg.tar.zst",
-      "sha256": "f270c1daee661d1737f2afce4bd3d1952ccd6faf0f36e5102ac9f414596cc84a",
-      "size": 42769
+      "filename": "mingw-w64-clang-x86_64-winpthreads-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-winpthreads-14.0.0.r777.g38da246f8-1-any.pkg.tar.zst",
+      "sha256": "b5910f3fb3332ff6c622f4f41b16047a381658d1a33047340512333cdcf341d7",
+      "size": 52059
     },
     {
       "name": "mingw-w64-clang-x86_64-xz",
-      "version": "5.8.4-1",
+      "version": "5.8.5-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-xz-5.8.4-1-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-xz-5.8.4-1-any.pkg.tar.zst",
-      "sha256": "6fc8efc101a0a638f7d637731b24cc2989f479a0a41d76a6723fd82ae3bffac9",
-      "size": 913351
+      "filename": "mingw-w64-clang-x86_64-xz-5.8.5-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-xz-5.8.5-1-any.pkg.tar.zst",
+      "sha256": "0003479a7aae2f2fb96b552eed266a0c68fa535af4594ccc82ea2f7f380b3f83",
+      "size": 1146976
     },
     {
       "name": "mingw-w64-clang-x86_64-zlib",
-      "version": "1.3.2-2",
+      "version": "1.4-2",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-zlib-1.3.2-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-zlib-1.3.2-2-any.pkg.tar.zst",
-      "sha256": "96d8db2f2bf24c0d4e82b899d50a3497d97536a8bd38ce275401d0f2b9580b5e",
-      "size": 111651
+      "filename": "mingw-w64-clang-x86_64-zlib-1.4-2-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-zlib-1.4-2-any.pkg.tar.zst",
+      "sha256": "346b9f1fec4339ed3a7ca0280de060bdfe8e52294193331c40629ca741a9b109",
+      "size": 881628
     },
     {
       "name": "mingw-w64-clang-x86_64-zstd",
-      "version": "1.5.7-2",
+      "version": "1.6.0-1",
       "repo": "clang64",
-      "filename": "mingw-w64-clang-x86_64-zstd-1.5.7-2-any.pkg.tar.zst",
-      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-zstd-1.5.7-2-any.pkg.tar.zst",
-      "sha256": "2d75c4ddf8f4f7b76fe33e3f1eea16450f9b3aede14285c886462d72f0ffd87d",
-      "size": 597342
+      "filename": "mingw-w64-clang-x86_64-zstd-1.6.0-1-any.pkg.tar.zst",
+      "url": "https://repo.msys2.org/mingw/clang64/mingw-w64-clang-x86_64-zstd-1.6.0-1-any.pkg.tar.zst",
+      "sha256": "2b277df2602e6e862800c261b0bc7fd479b00cc51e20bb2123191536ab10605e",
+      "size": 523129
     },
     {
       "name": "mintty",
@@ -1479,21 +1488,21 @@
     },
     {
       "name": "msys2-runtime",
-      "version": "3.6.11-3",
+      "version": "3.6.12-1",
       "repo": "msys",
-      "filename": "msys2-runtime-3.6.11-3-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.11-3-x86_64.pkg.tar.zst",
-      "sha256": "b6478bd1b4cb4b2e07c45db725fee93f9424c19fa248240dcb7b7f4187cd92db",
-      "size": 2069202
+      "filename": "msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/msys2-runtime-3.6.12-1-x86_64.pkg.tar.zst",
+      "sha256": "c0dbaa624e29be6d08cf5c65609dca6c749431109e4572bf446a3ca9b4c4fd7c",
+      "size": 2066848
     },
     {
       "name": "nano",
-      "version": "9.2-1",
+      "version": "9.3-1",
       "repo": "msys",
-      "filename": "nano-9.2-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/nano-9.2-1-x86_64.pkg.tar.zst",
-      "sha256": "0fd23077af18ab656e4a082ce0455ab16217c852f3968343e903843c204a12b2",
-      "size": 688103
+      "filename": "nano-9.3-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/nano-9.3-1-x86_64.pkg.tar.zst",
+      "sha256": "190cdb891a5b54b5b9ba899a587b1a46741e6aa7e51614b9c1724870d058deca",
+      "size": 693590
     },
     {
       "name": "ncurses",
@@ -1515,39 +1524,39 @@
     },
     {
       "name": "openssl",
-      "version": "3.6.5-1",
+      "version": "4.1.0-1",
       "repo": "msys",
-      "filename": "openssl-3.6.5-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/openssl-3.6.5-1-x86_64.pkg.tar.zst",
-      "sha256": "4dc7c1199010b26d6382c59d8b16a9dbc857d314d76d9668f0f333bc5fecdd38",
-      "size": 685267
+      "filename": "openssl-4.1.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/openssl-4.1.0-1-x86_64.pkg.tar.zst",
+      "sha256": "b108d0fe6ec296acdb5cc837d314f23a20f07ecd73d2a0e7c077446fd2d01df9",
+      "size": 698200
     },
     {
       "name": "p11-kit",
-      "version": "0.26.5-1",
+      "version": "0.26.6-1",
       "repo": "msys",
-      "filename": "p11-kit-0.26.5-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/p11-kit-0.26.5-1-x86_64.pkg.tar.zst",
-      "sha256": "db341cc3e91c68f5de25d9a2eda3beb752ec8ac74a89f001f60453c817ce5f51",
-      "size": 514293
+      "filename": "p11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/p11-kit-0.26.6-1-x86_64.pkg.tar.zst",
+      "sha256": "9de9113b10d78ea81b102b6ce58aa5786f9de44300251223e694eb4b35e64b61",
+      "size": 529915
     },
     {
       "name": "pacman",
-      "version": "6.1.0-25",
+      "version": "6.1.0-31",
       "repo": "msys",
-      "filename": "pacman-6.1.0-25-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/pacman-6.1.0-25-x86_64.pkg.tar.zst",
-      "sha256": "cb375279a44b37f646dbe834b440c233fddbacb97d6173e5c7d91362717c970f",
-      "size": 5735552
+      "filename": "pacman-6.1.0-31-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/pacman-6.1.0-31-x86_64.pkg.tar.zst",
+      "sha256": "0270d9f921ac11393b86a8e5ce435c56194758985d258f21cec8803cb8090193",
+      "size": 5798449
     },
     {
       "name": "pacman-contrib",
-      "version": "1.10.6-2",
+      "version": "1.13.1-2",
       "repo": "msys",
-      "filename": "pacman-contrib-1.10.6-2-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/pacman-contrib-1.10.6-2-x86_64.pkg.tar.zst",
-      "sha256": "99300a1ee81c991e78f866566b05d59d824d4774e0b5ab011d8f6b117f9ee2ae",
-      "size": 4103908
+      "filename": "pacman-contrib-1.13.1-2-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/pacman-contrib-1.13.1-2-x86_64.pkg.tar.zst",
+      "sha256": "e3ede5cd389d0cceadb6200fc6847c07143280daef027ce2392019f94b7ba2d9",
+      "size": 4143307
     },
     {
       "name": "pacman-mirrors",
@@ -1560,12 +1569,12 @@
     },
     {
       "name": "perl",
-      "version": "5.42.3-3",
+      "version": "5.44.0-1",
       "repo": "msys",
-      "filename": "perl-5.42.3-3-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/perl-5.42.3-3-x86_64.pkg.tar.zst",
-      "sha256": "6a4dbc38cdcc53d16239904b5c87d2277cffc49ed92c6a7796f8bf6b49517d5b",
-      "size": 7532255
+      "filename": "perl-5.44.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/perl-5.44.0-1-x86_64.pkg.tar.zst",
+      "sha256": "ac867944ae3ba31d50893acf8e77d03584cd8756a61d89778b8c8db8835e420b",
+      "size": 7602991
     },
     {
       "name": "pinentry",
@@ -1578,21 +1587,21 @@
     },
     {
       "name": "rebase",
-      "version": "4.5.0-5",
+      "version": "4.6.6-1",
       "repo": "msys",
-      "filename": "rebase-4.5.0-5-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/rebase-4.5.0-5-x86_64.pkg.tar.zst",
-      "sha256": "d67e710f40b36fe2154fc32e63fdc4e2da7b7615a2e59ec996ce9b292ba85430",
-      "size": 279218
+      "filename": "rebase-4.6.6-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/rebase-4.6.6-1-x86_64.pkg.tar.zst",
+      "sha256": "4901b500364bc9f97b65f2565c958b5582ad6f3a972999187d505c509959faeb",
+      "size": 296249
     },
     {
       "name": "sed",
-      "version": "4.9-1",
+      "version": "4.10-1",
       "repo": "msys",
-      "filename": "sed-4.9-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/sed-4.9-1-x86_64.pkg.tar.zst",
-      "sha256": "3748af28f69e946ec5a42e6670c9bbf6da7352dc93baaa537f69e99c5483b9fc",
-      "size": 249918
+      "filename": "sed-4.10-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/sed-4.10-1-x86_64.pkg.tar.zst",
+      "sha256": "8f3403c0e52dd8deb91ef0700075e190cfcd020d25913f7bffc36b61ad53da33",
+      "size": 257252
     },
     {
       "name": "tar",
@@ -1614,30 +1623,30 @@
     },
     {
       "name": "tzcode",
-      "version": "2026e-1",
+      "version": "2026f-1",
       "repo": "msys",
-      "filename": "tzcode-2026e-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/tzcode-2026e-1-x86_64.pkg.tar.zst",
-      "sha256": "8dbce9e8ff470b36ec7666fba6cf86c56384a618da9568a192b79f0008d55df1",
-      "size": 269622
+      "filename": "tzcode-2026f-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/tzcode-2026f-1-x86_64.pkg.tar.zst",
+      "sha256": "25392775d938fe1d11f7147f426fb7db2012abe980d1456f0f026c65518a540c",
+      "size": 269594
     },
     {
       "name": "util-linux",
-      "version": "2.40.2-2",
+      "version": "2.42.4-1",
       "repo": "msys",
-      "filename": "util-linux-2.40.2-2-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/util-linux-2.40.2-2-x86_64.pkg.tar.zst",
-      "sha256": "969edb185d37986e6feddb3c54807598e3cc6774b736fec3a27d5d27731f7fdd",
-      "size": 2265288
+      "filename": "util-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/util-linux-2.42.4-1-x86_64.pkg.tar.zst",
+      "sha256": "124832c1c66bfc090ed7f2679ccf96c38961d881090ee6ed28a8a804e360ea11",
+      "size": 2489793
     },
     {
       "name": "wget",
-      "version": "1.25.0-4",
+      "version": "1.25.0-6",
       "repo": "msys",
-      "filename": "wget-1.25.0-4-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/wget-1.25.0-4-x86_64.pkg.tar.zst",
-      "sha256": "533bd9beb98fe40789558de0343aa29361709876af6a3b9eb2e83f88a18645d3",
-      "size": 778748
+      "filename": "wget-1.25.0-6-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/wget-1.25.0-6-x86_64.pkg.tar.zst",
+      "sha256": "a39257f38d099d65a534b5b6220554a2850e5a1732d88937562c6bd6f78aeb9d",
+      "size": 776420
     },
     {
       "name": "which",
@@ -1659,58 +1668,38 @@
     },
     {
       "name": "zlib",
-      "version": "1.3.2-1",
+      "version": "1.4-1",
       "repo": "msys",
-      "filename": "zlib-1.3.2-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/zlib-1.3.2-1-x86_64.pkg.tar.zst",
-      "sha256": "a04aa79996c57f0db936be66cf94326d7e67e9cd8dbffe4cf6e97693d0a1d9ef",
-      "size": 52245
+      "filename": "zlib-1.4-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/zlib-1.4-1-x86_64.pkg.tar.zst",
+      "sha256": "bafd3abf8b773ec28b6571d465a53a4e7afed4824cc1eec52f3bfbd6fa556ab9",
+      "size": 51558
     },
     {
       "name": "zstd",
-      "version": "1.5.7-1",
+      "version": "1.6.0-1",
       "repo": "msys",
-      "filename": "zstd-1.5.7-1-x86_64.pkg.tar.zst",
-      "url": "https://repo.msys2.org/msys/x86_64/zstd-1.5.7-1-x86_64.pkg.tar.zst",
-      "sha256": "7b8ab77828c5a1efe53ebc53e3ea9d719bfbd609bf4c810eaa88d626188ed407",
-      "size": 91266
+      "filename": "zstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "url": "https://repo.msys2.org/msys/x86_64/zstd-1.6.0-1-x86_64.pkg.tar.zst",
+      "sha256": "4e968f732072277bb7503388f8cfb8c4eb0bfa047aaf451bc64e45eccdba887b",
+      "size": 95857
     }
   ],
   "sync_databases": [
     {
       "repo": "msys",
       "file": "msys.db",
-      "sha256": "969004e6e9c09f1b023e6932ec3540a241ecceeb24ed1ec5dc11434ff562483b",
+      "sha256": "6fd105e8950f6bde7c16128e1b64049a55ba231a721490e5a1d9f87722f2462b",
       "signature": "msys.db.sig",
-      "signature_sha256": "02f1aaf37ca176af69e9d339a22f6d8c8b25310c6bf57ed7ba6fb90e3e79257d"
+      "signature_sha256": "86df6da6d7bc38c7da4c54255544eb887270eb9ae34652a21a268df0b3ddacdc"
     },
     {
       "repo": "clang64",
       "file": "clang64.db",
-      "sha256": "6089dd6d03546ed4d5fdd5096dac22074b2b1d4062604bbf388c65bb43bdefc1",
+      "sha256": "22c7373d137f83146c3d1bf67cd5f76ef35640dc17a3fd05e60763fcad2fc118",
       "signature": "clang64.db.sig",
-      "signature_sha256": "03d9d90e02fda954cd0732e51ec9bcd9a94775002a2b78fa20c23a7822aa02ad"
+      "signature_sha256": "18d5f9100848659565815a0c5b4a6b9d24a988dab403989f3e79f37963067810"
     }
   ],
-  "package_overrides": [
-    {
-      "name": "mingw-w64-clang-x86_64-gnustep-base",
-      "version": "1.31.1-10.5",
-      "repo": "gnustep-cli",
-      "filename": "mingw-w64-clang-x86_64-gnustep-base-1.31.1-10.5-any.pkg.tar.zst",
-      "url": "https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-2026-11-09/mingw-w64-clang-x86_64-gnustep-base-1.31.1-10.5-any.pkg.tar.zst",
-      "sha256": "79d8a14bfbf51ad719b9e0d7f35c80f75b200d1225f9a6051148fd4747022de5",
-      "size": 2664521,
-      "replaces": {
-        "version": "1.31.1-10",
-        "sha256": "b97c4f0ca49bd4f768d1281762a7a52995f2e9d9b761d63654f090423d25c540"
-      },
-      "provenance": {
-        "recipe": "toolchains/windows-amd64-msys2-clang64/gnustep-base-package",
-        "source_commit": "97a44aff714d7df2a168cb859467927de7d91d77",
-        "build_run": 42292233649,
-        "reason": "MSYS2 gnustep-base 1.31.1-10 plus eight upstream libs-base TLS commits (586eba532 and follow-ups, d80ae7406), with libs-base 7c81d0c83's clang 23 workaround on GSFormat.m only; on Windows it also trusts its bundled authorities, the Mozilla set from ca-certificates 20260816-1"
-      }
-    }
-  ]
+  "package_overrides": []
 }

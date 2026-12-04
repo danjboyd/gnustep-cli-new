@@ -65,10 +65,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 Tests/gui/NSCell/typingAttributes.m
 
 diff --git a/Source/NSCell.m b/Source/NSCell.m
-index ede3e2da9..28502cc28 100644
+index db95dfd2..da20da27 100644
 --- a/Source/NSCell.m
 +++ b/Source/NSCell.m
-@@ -2936,6 +2936,60 @@ static NSColor *dtxtCol;
+@@ -2987,6 +2987,60 @@ static NSColor *dtxtCol;
      return txtCol;
  }
  
@@ -129,7 +129,7 @@ index ede3e2da9..28502cc28 100644
  /* This method is an exception and returns a non-autoreleased
     dictionary, so that calling methods can deallocate it immediately
     using release.  Otherwise if many cells are drawn/their size
-@@ -2945,15 +2999,11 @@ static NSColor *dtxtCol;
+@@ -2996,15 +3050,11 @@ static NSColor *dtxtCol;
  {
    NSDictionary *attr;
    NSColor *color;
@@ -150,7 +150,7 @@ index ede3e2da9..28502cc28 100644
                                 _font, NSFontAttributeName,
 diff --git a/Tests/gui/NSCell/typingAttributes.m b/Tests/gui/NSCell/typingAttributes.m
 new file mode 100644
-index 000000000..689b5c762
+index 00000000..689b5c76
 --- /dev/null
 +++ b/Tests/gui/NSCell/typingAttributes.m
 @@ -0,0 +1,134 @@
@@ -288,6 +288,3 @@ index 000000000..689b5c762
 +  [arp release];
 +  return 0;
 +}
--- 
-2.47.3
-
