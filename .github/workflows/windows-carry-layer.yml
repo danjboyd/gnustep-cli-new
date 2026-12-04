@@ -16,6 +16,9 @@ on:
         description: Release label recorded in carry-layer.json
         required: true
         default: 0.1.9-dev
+      msys2_cache_run:
+        description: "Scratch qualification only: a windows-gnustep-base-package run whose package seeds the build root's MSYS2 cache, for a locked override not yet published (the locked sha256 still decides)"
+        required: false
   # Builds from the branch that adds the layer; dispatch needs the file on master.
   push:
     branches: [carried-patches-protocol]
@@ -80,6 +83,22 @@ jobs:
           "RELEASE=$release" | Out-File -FilePath $env:GITHUB_ENV -Append
           "stock toolchain: $($zip.Name) sha256 $sha (run $run)"
           if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0_33.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0_33.dll at its root" }
+
+      - name: Seed the MSYS2 cache from a package build (scratch qualification)
+        if: ${{ inputs.msys2_cache_run != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = "$env:RUNNER_TEMP\cache"
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          gh run download '${{ inputs.msys2_cache_run }}' --repo $env:GITHUB_REPOSITORY -n windows-gnustep-base-package -D "$env:RUNNER_TEMP\seed"
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\seed" -Filter '*.pkg.tar.zst' | ForEach-Object {
+            Copy-Item $_.FullName $cache
+            "seeded $($_.Name) sha256 $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())"
+          }
 
       - name: Assemble the locked MSYS2 build root
         shell: pwsh
