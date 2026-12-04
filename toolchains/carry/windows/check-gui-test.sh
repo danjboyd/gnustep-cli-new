@@ -25,7 +25,14 @@ name=$(basename "$test_path" .m)
 export PATH="$root/clang64/bin:$root/usr/bin:$PATH"
 export GNUSTEP_MAKEFILES="$root/clang64/share/GNUstep/Makefiles"
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+# gnustep-base starts gdnc, which keeps the work directory busy on Windows (as in
+# smoke-toolchain.sh): stop it before cleaning up, and don't fail over the leftover.
+cleanup() {
+  cd /
+  taskkill //F //IM gdnc.exe >/dev/null 2>&1
+  rm -rf "$work" 2>/dev/null || true
+}
+trap cleanup EXIT
 
 # The new file's lines, from its "+++ b/" header to the end of its hunk.
 awk -v hdr="+++ b/$test_path" '
