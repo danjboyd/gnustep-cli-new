@@ -17,7 +17,7 @@ work=$(mktemp -d)
 # smoke-toolchain.sh): stop it before cleaning up, and don't fail the smoke over the leftover.
 cleanup() {
   cd /
-  taskkill //F //IM gdnc.exe >/dev/null 2>&1
+  taskkill //F //IM gdnc.exe >/dev/null 2>&1 || true
   rm -rf "$work" 2>/dev/null || true
 }
 trap cleanup EXIT
