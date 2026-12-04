@@ -21,6 +21,7 @@ from gnustep_cli_shared.custom_toolchain import (  # noqa: E402
     check_custom_prefix,
     custom_toolchain_lock_from_source_lock,
     elf_files,
+    libobjc2_builds_weak_table_lazily,
     libobjc2_omits_block_trampolines,
     parse_build_id,
     validate_custom_toolchain_lock,
@@ -284,6 +285,77 @@ class CustomToolchainBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME": tmp}):
             root = Path(tmp)
             lock_path = self._libobjc2_lock(root, self.UNGATED)
+            result = build_custom_toolchain(lock_path, root / "prefix", sources_only=True)
+            self.assertTrue(result["ok"], result)
+            objc = next(c for c in result["components"] if c["name"] == "libobjc2")
+            self.assertEqual(objc["applied_patches"], [])
+
+    LAZY_ARC = (
+        "namespace {\nweak_ref_table &weakRefs()\n{\n\tstatic weak_ref_table w{128};\n\treturn w;\n}\n}\n\n"
+        "PRIVATE extern \"C\" void init_arc(void)\n{\n\tINIT_LOCK(weakRefLock);\n}\n"
+    )
+    EAGER_ARC = LAZY_ARC.replace("{\n\tINIT_LOCK", "{\n\tweakRefs();\n\tINIT_LOCK")
+
+    def _add_arc(self, lock_path: Path, root: Path, text: str) -> None:
+        repo = root / "upstream" / "libobjc2"
+        (repo / "arc.mm").write_text(text)
+        _git(repo, "add", "arc.mm")
+        _git(repo, "commit", "-q", "-m", "arc")
+        lock = json.loads(lock_path.read_text())
+        lock["components"][0]["revision"] = _git(repo, "rev-parse", "HEAD")
+        lock_path.write_text(json.dumps(lock))
+
+    def test_libobjc2_lazy_weak_table_detection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp)
+            self.assertFalse(libobjc2_builds_weak_table_lazily(source))
+            for text, lazy in [
+                (self.LAZY_ARC, True),
+                (self.EAGER_ARC, False),
+                # Upstream 7745c51 shards the table and builds it in init_arc: no local static.
+                (self.LAZY_ARC.replace("\tstatic weak_ref_table w{128};\n", ""), False),
+            ]:
+                (source / "arc.mm").write_text(text)
+                self.assertEqual(libobjc2_builds_weak_table_lazily(source), lazy, text)
+
+    def test_real_exit_order_patch_targets_lazy_table(self):
+        from gnustep_cli_shared.custom_toolchain import LIBOBJC2_EXIT_ORDER_PATCH
+        text = LIBOBJC2_EXIT_ORDER_PATCH.read_text()
+        self.assertIn("+\tweakRefs();", text)
+        self.assertIn("void init_arc(void)", text)
+
+    def test_builtin_exit_order_patch_is_applied_to_lazy_libobjc2(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME": tmp}):
+            root = Path(tmp)
+            lock_path = self._libobjc2_lock(root, self.UNGATED)
+            self._add_arc(lock_path, root, self.LAZY_ARC)
+            builtin = root / "exit-order.patch"
+            builtin.write_text(
+                "--- a/arc.mm\n+++ b/arc.mm\n@@ -9,3 +9,4 @@\n PRIVATE extern \"C\" void init_arc(void)\n {\n"
+                "+\tweakRefs();\n \tINIT_LOCK(weakRefLock);\n"
+            )
+            with patch("gnustep_cli_shared.custom_toolchain.LIBOBJC2_EXIT_ORDER_PATCH", builtin):
+                result = build_custom_toolchain(lock_path, root / "prefix", sources_only=True)
+            self.assertTrue(result["ok"], result)
+            objc = next(c for c in result["components"] if c["name"] == "libobjc2")
+            self.assertEqual(objc["applied_patches"], [{"path": "builtin:exit-order.patch", "sha256": hashlib.sha256(builtin.read_bytes()).hexdigest(), "builtin": True}])
+            self.assertFalse(libobjc2_builds_weak_table_lazily(Path(objc["source_dir"])))
+
+    def test_builtin_exit_order_patch_that_does_not_apply_fails_clearly(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME": tmp}):
+            root = Path(tmp)
+            lock_path = self._libobjc2_lock(root, self.UNGATED)
+            # The real patch targets b67709a's arc.mm, not this one.
+            self._add_arc(lock_path, root, self.LAZY_ARC)
+            result = build_custom_toolchain(lock_path, root / "prefix", sources_only=True)
+            self.assertFalse(result["ok"])
+            self.assertIn("weak-reference table", result["summary"])
+
+    def test_eager_weak_table_gets_no_builtin_patch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME": tmp}):
+            root = Path(tmp)
+            lock_path = self._libobjc2_lock(root, self.UNGATED)
+            self._add_arc(lock_path, root, self.EAGER_ARC)
             result = build_custom_toolchain(lock_path, root / "prefix", sources_only=True)
             self.assertTrue(result["ok"], result)
             objc = next(c for c in result["components"] if c["name"] == "libobjc2")
