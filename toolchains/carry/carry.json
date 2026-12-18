@@ -1832,6 +1832,31 @@
    "owner": "gnustep-cli-new",
    "verified_by": "Daniel's one-library-set direction (gnustep-tools chat #11582, 2026-12-18): the CSD series goes into gnustep-cli's Linux layer. adwaita verified the combined stack (msg 5682213) and ran its theme suite on it: check-quirks 7/7 configurations 0 FAIL, 1,260 title rects identical (msg 5684821). Applies with git apply -p1 at the pin in series order.",
    "order": "0016 in the combined series"
+  },
+  {
+   "id": "x11-offsets-probe-no-wm-linux",
+   "library": "libs-back",
+   "base": "linux-bf3b3ced",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-back/linux-bf3b3ced/0017-x11-don-t-wait-for-an-off-screen-probe-window-that-n.patch",
+   "sha256": "305905271b83e91961e02585f48d5bf8d0f12c25abee87d7e3fd9bace9984444",
+   "summary": "x11: stop waiting for an off-screen offsets probe window that was mapped without being reparented (no window manager): apps on an X server with no WM started 15 s late (1 s per window style) since the no-wraster layer picked a depth-24 visual; adds Tests/x11/offsetsnowm.m",
+   "source": "gnustep-cli-new, 2026-12-18; found by adwaita (msg 5714408)",
+   "upstream": "not proposed yet (upstream libs-back has the same wait whenever the probe window is depth 24)",
+   "defaults": [],
+   "abi": "unchanged (method body only)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "gnustep-cli-new",
+   "verified_by": "Local, on a private Xvfb with the v0.1.15-dev layer: +sharedApplication 15.2 s -> 0.1 s; offsetsnowm.m fails without the change and passes with it; under wmaker and openbox the _GNUSTEP_FRAME_OFFSETS stored are identical with and without it.",
+   "order": "0017 in the combined series"
   }
  ]
 }
