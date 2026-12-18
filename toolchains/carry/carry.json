@@ -1857,6 +1857,31 @@
    "owner": "gnustep-cli-new",
    "verified_by": "Local, on a private Xvfb with the v0.1.15-dev layer: +sharedApplication 15.2 s -> 0.1 s; offsetsnowm.m fails without the change and passes with it; under wmaker and openbox the _GNUSTEP_FRAME_OFFSETS stored are identical with and without it.",
    "order": "0017 in the combined series"
+  },
+  {
+   "id": "x11-cairo-finish-before-termwindow-linux",
+   "library": "libs-back",
+   "base": "linux-bf3b3ced",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-back/linux-bf3b3ced/0018-x11-cairo-finish-the-window-s-cairo-surface-before-d.patch",
+   "sha256": "e9bc8a67b4d48b58f93968e828f3f7720b209bcccdd6053f653f5e5125ae3f7f",
+   "summary": "x11/cairo: finish the window's cairo surface before -termwindow: destroys the X window (RenderBadPicture, request 139, at exit and when closing windows, with depth-24 windows); adds Tests/x11/closesurface.m",
+   "source": "adwaita's csd 0018 (~/handoff/adwaita-audit/paste139, 2026-12-18, msg 5736635), unchanged code, with gnustep-cli-new's test",
+   "upstream": "not proposed yet",
+   "defaults": [],
+   "abi": "unchanged (method bodies; one new method on XGCairoModernSurface)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "adwaita",
+   "verified_by": "Local, Xvfb, v0.1.15-dev layer: closesurface.m 4 RENDER errors without, 0 with (3 runs); adwaita: bigpaste under Adwaita with XSynchronize 10/12 runs erred before, 0/10 after.",
+   "order": "0018 in the combined series"
   }
  ]
 }
