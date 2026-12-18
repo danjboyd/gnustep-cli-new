@@ -1397,6 +1397,31 @@
    "order": "0027 in the combined series"
   },
   {
+   "id": "gui-segmented-label-position-linux",
+   "library": "libs-gui",
+   "base": "linux-7892137b",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-gui/linux-7892137b/0028-NSSegmentedCell-place-a-segment-s-label-by-the-cell-.patch",
+   "sha256": "722ba394ea59880249df0a9b114d762da999eac6acdf068d245e2460a0f9491c",
+   "summary": "NSSegmentedCell: place a segment's label by the cell's alignment once (labels drew right of centre; left-aligned drew centred); adds Tests/gui/NSSegmentedControl/labelPosition.m",
+   "source": "gnustep-cssbox's libs-gui master patch 506283fef (on master 4de89af94), ChangeLog hunk dropped; applies on top of 0027",
+   "upstream": "not yet posted; gnustep-cssbox's upstream proposal awaits Daniel's review",
+   "defaults": [],
+   "abi": "unchanged (method body only)",
+   "requested_by": [
+    "Daniel (via mail-client, chat #11672)"
+   ],
+   "owner": "gnustep-cli-new",
+   "verified_by": "gnustep-cssbox (msg 5708906): on libs-gui master its test fails 3 of 4 checks before and passes 4 of 4 after; full Tests/gui suite unchanged apart from the new test; screenshots checked (default theme centred, Adwaita and Gumdrop unchanged). Applies with git apply -p1 after 0027.",
+   "order": "0028 in the combined series"
+  },
+  {
    "id": "x11-cairo-surface-dimensions-linux",
    "library": "libs-back",
    "base": "linux-bf3b3ced",
