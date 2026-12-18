@@ -1,0 +1,56 @@
+Description: Fix: NSPopover accepts a content view controller that provides its own view (#715)
+Origin: backport, https://github.com/gnustep/libs-gui/commit/4b012098ff41a473f9362ee1965641d07512c7ba
+Applied-Upstream: 4b012098f (libs-gui #715)
+Author: DTW-Thalion <todd.white@thalion.global>
+Last-Update: 2026-10-07
+---
+diff --git a/Source/NSPopover.m b/Source/NSPopover.m
+index 5d36a9f4e..1dc52e3b1 100644
+--- a/Source/NSPopover.m
++++ b/Source/NSPopover.m
+@@ -175,7 +175,10 @@
+ 
+ - (void) setContentViewController: (NSViewController *)controller
+ {
+-  if ([NSStoryboard mainStoryboard] == nil)
++  /* A controller that already provides its view, whether set directly or
++     loaded from its own nib, needs nothing loaded here. */
++  if (controller != nil && [controller view] == nil
++      && [NSStoryboard mainStoryboard] == nil)
+     {
+       NSString *controllerClassName = NSStringFromClass([controller class]);
+       BOOL loaded = [NSBundle loadNibNamed: controllerClassName
+diff --git a/Tests/gui/NSPopover/contentViewController.m b/Tests/gui/NSPopover/contentViewController.m
+new file mode 100644
+index 000000000..a46da2618
+--- /dev/null
++++ b/Tests/gui/NSPopover/contentViewController.m
+@@ -0,0 +1,28 @@
++#import "Testing.h"
++#import <AppKit/NSApplication.h>
++#import <AppKit/NSView.h>
++#import <AppKit/NSViewController.h>
++#import <AppKit/NSPopover.h>
++
++/* Setting a content view controller that already provides its view assigns it
++   without trying to load a nib named after the controller class.  These are
++   in-memory properties and do not need a window server. */
++
++int
++main(int argc, const char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++
++  NSPopover *p = AUTORELEASE([[NSPopover alloc] init]);
++  NSViewController *vc = AUTORELEASE([[NSViewController alloc] init]);
++
++  [vc setView: AUTORELEASE([[NSView alloc]
++    initWithFrame: NSMakeRect(0, 0, 100, 80)])];
++
++  [p setContentViewController: vc];
++  PASS([p contentViewController] == vc,
++    "a content view controller with a view is assigned directly");
++
++  DESTROY(arp);
++  return 0;
++}

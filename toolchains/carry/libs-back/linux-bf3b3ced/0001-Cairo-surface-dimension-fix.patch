@@ -1,0 +1,114 @@
+diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
+index a722168..ff10990 100644
+--- a/Source/cairo/XGCairoModernSurface.m
++++ b/Source/cairo/XGCairoModernSurface.m
+@@ -27,17 +27,33 @@
+ #include "x11/XGServerWindow.h"
+ #include "cairo/XGCairoModernSurface.h"
+ #include <cairo-xlib.h>
++#include <math.h>
+ 
+ #define GSWINDEVICE ((gswindow_device_t *)gsDevice)
+ 
++static inline int
++_surface_dimension(CGFloat value)
++{
++  if (value <= 0.0)
++    {
++      return 1;
++    }
++  return (int)ceil(value);
++}
++
+ @implementation XGCairoModernSurface
+ 
+ - (id) initWithDevice: (void *)device
+ {
+   cairo_surface_t *windowsurface;
++  int surfaceWidth;
++  int surfaceHeight;
+ 
+   gsDevice = device;
+ 
++  surfaceWidth = _surface_dimension(GSWINDEVICE->xframe.size.width);
++  surfaceHeight = _surface_dimension(GSWINDEVICE->xframe.size.height);
++
+   // Create a cairo xlib surface for the window
+   {
+     Display *dpy = GSWINDEVICE->display;
+@@ -56,8 +72,8 @@
+     windowsurface = cairo_xlib_surface_create(GSWINDEVICE->display,
+ 					      GSWINDEVICE->ident,
+ 					      visual,
+-					      GSWINDEVICE->xframe.size.width,
+-					      GSWINDEVICE->xframe.size.height);
++					      surfaceWidth,
++					      surfaceHeight);
+   }
+ 
+ 
+@@ -81,8 +97,8 @@
+       _windowSurface = windowsurface;
+       _surface = cairo_surface_create_similar(windowsurface,
+ 					      CAIRO_CONTENT_COLOR_ALPHA,
+-					      GSWINDEVICE->xframe.size.width,
+-					      GSWINDEVICE->xframe.size.height);
++					      surfaceWidth,
++					      surfaceHeight);
+ 
+       /*NSLog(@"Window surface type %d, back buffer type %d, w %d h %d",
+ 	(int) cairo_surface_get_type(_windowSurface),
+@@ -145,4 +161,3 @@
+ }
+ 
+ @end
+-
+diff --git a/Source/cairo/XGCairoSurface.m b/Source/cairo/XGCairoSurface.m
+index d722a19..c61bee6 100644
+--- a/Source/cairo/XGCairoSurface.m
++++ b/Source/cairo/XGCairoSurface.m
+@@ -28,9 +28,20 @@
+ #include "x11/XGServerWindow.h"
+ #include "cairo/XGCairoSurface.h"
+ #include <cairo-xlib.h>
++#include <math.h>
+ 
+ #define GSWINDEVICE ((gswindow_device_t *)gsDevice)
+ 
++static inline int
++_surface_dimension(CGFloat value)
++{
++  if (value <= 0.0)
++    {
++      return 1;
++    }
++  return (int)ceil(value);
++}
++
+ @implementation XGCairoSurface
+ 
+ - (id) initWithDevice: (void *)device
+@@ -39,8 +50,12 @@
+   Drawable drawable;
+   Visual* visual;
+   XWindowAttributes attributes;
++  int surfaceWidth;
++  int surfaceHeight;
+ 
+   gsDevice = device;
++  surfaceWidth = _surface_dimension(GSWINDEVICE->xframe.size.width);
++  surfaceHeight = _surface_dimension(GSWINDEVICE->xframe.size.height);
+ 
+   dpy = GSWINDEVICE->display;
+   if (GSWINDEVICE->type != NSBackingStoreNonretained)
+@@ -74,8 +89,8 @@
+   _surface = cairo_xlib_surface_create(dpy,
+ 			       drawable,
+ 			       visual,
+-			       GSWINDEVICE->xframe.size.width,
+-			       GSWINDEVICE->xframe.size.height);
++			       surfaceWidth,
++			       surfaceHeight);
+   
+   return self;
+ }

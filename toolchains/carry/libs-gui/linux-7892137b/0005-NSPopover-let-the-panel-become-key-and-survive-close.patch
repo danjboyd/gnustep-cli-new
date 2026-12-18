@@ -1,0 +1,103 @@
+Description: NSPopover: let the panel become key, and survive being closed
+ GSPopoverPanel returned NO from -canBecomeKeyWindow, so the
+ -makeKeyAndOrderFront: in -showRelativeToRect:ofView:preferredEdge: did
+ nothing, and a text field in a popover could be clicked but typing went
+ to the window behind it. Let the panel become key when it is shown, as
+ on macOS, and give key status back to the window it was shown from when
+ it closes, if that window still exists.
+ .
+ The panel is released when it closes, but NSPopover kept its pointer,
+ so showing the popover again used a freed window. Forget the panel in
+ -windowWillClose: and make a new one on the next show.
+Origin: other, written for ScreenshotTool #67
+Bug: https://github.com/gnustep/libs-gui/issues/988
+Forwarded: no
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Last-Update: 2026-10-07
+---
+diff --git a/Source/NSPopover.m b/Source/NSPopover.m
+index 680e7fd97..c2f41f403 100644
+--- a/Source/NSPopover.m
++++ b/Source/NSPopover.m
+@@ -31,6 +31,7 @@
+ #import <Foundation/NSKeyedArchiver.h>
+ #import <Foundation/NSNotification.h>
+ 
++#import "AppKit/NSApplication.h"
+ #import "AppKit/NSPopover.h"
+ #import "AppKit/NSViewController.h"
+ #import "AppKit/NSView.h"
+@@ -65,6 +66,10 @@
+ @end
+ 
+ @interface GSPopoverPanel : NSPanel
++{
++  NSWindow *_popoverParent;
++}
++- (void) setPopoverParent: (NSWindow *)window;
+ @end
+ 
+ @implementation GSPopoverPanel
+@@ -87,15 +92,36 @@
+   return self;
+ }
+ 
++/* The window the popover was shown from, which gets key status back
++ * when the popover closes.  Not retained, and nothing closes the popover
++ * when that window closes, so -orderOut: checks it still exists.
++ */
++- (void) setPopoverParent: (NSWindow *)window
++{
++  _popoverParent = window;
++}
++
+ - (void) orderOut: (id)sender
+ {
++  BOOL wasKey = [self isKeyWindow];
++  NSWindow *parent = _popoverParent;
++
+   [super orderOut: sender];
++  if (wasKey && parent != nil
++      && [[NSApp windows] indexOfObjectIdenticalTo: parent] != NSNotFound
++      && [parent isVisible] && [parent canBecomeKeyWindow])
++    {
++      [parent makeKeyWindow];
++    }
+   [self close];
+ }
+ 
++/* A popover's controls (text fields, sliders) need keyboard input, so the
++ * panel becomes key when it is shown, as on macOS.
++ */
+ - (BOOL) canBecomeKeyWindow
+ {
+-  return NO;
++  return YES;
+ }
+ 
+ - (BOOL) canBecomeMainWindow
+@@ -265,6 +291,7 @@
+       [_realPanel setDelegate: self];
+       [_realPanel setContentView: view];
+     }
++  [(GSPopoverPanel *)_realPanel setPopoverParent: [positioningView window]];
+ 
+   screenRect = [[positioningView window] convertRectToScreen:positioningRect];
+   windowFrame = [_realPanel frame];
+@@ -313,6 +340,16 @@
+   [[NSNotificationCenter defaultCenter] postNotificationName:NSPopoverWillCloseNotification
+ 						      object:self
+ 						    userInfo:nil];
++  /* The panel is released when it closes: forget it, and take the content
++   * view out of it, so the next -showRelativeToRect:... makes a new one.
++   */
++  if ([notification object] == _realPanel)
++    {
++      [[_contentViewController view] removeFromSuperview];
++      [_realPanel setDelegate: nil];
++      _realPanel = nil;
++      _shown = NO;
++    }
+ }
+ 
+ - (id) initWithCoder: (NSCoder *)coder

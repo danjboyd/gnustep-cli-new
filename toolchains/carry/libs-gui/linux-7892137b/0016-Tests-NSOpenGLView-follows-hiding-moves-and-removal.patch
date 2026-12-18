@@ -1,4 +1,4 @@
-From 56a373a46337641a0991a6abc52778a32f211492 Mon Sep 17 00:00:00 2001
+From 47937a3e322329f99b26cd46b79b3de157533427 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 10:04:58 -0600
 Subject: [PATCH 6/6] Tests: NSOpenGLView follows hiding, moves and removal
@@ -330,3 +330,6 @@ index 000000000..af53b1290
 +  DESTROY(arp);
 +  return 0;
 +}
+-- 
+2.47.3
+

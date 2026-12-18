@@ -1,7 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <34109234+danjboyd@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 14:36:12 -0600
-Subject: [PATCH] NSCell: cache the paragraph styles used for typing attributes
+Subject: [PATCH 23/27] NSCell: cache the paragraph styles used for typing
+ attributes
 
 -_nonAutoreleasedTypingAttributes builds a new NSMutableParagraphStyle
 (a mutable copy of the default style with the cell's line break mode,
@@ -65,7 +66,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 Tests/gui/NSCell/typingAttributes.m
 
 diff --git a/Source/NSCell.m b/Source/NSCell.m
-index ede3e2da9..28502cc28 100644
+index ede3e2d..28502cc 100644
 --- a/Source/NSCell.m
 +++ b/Source/NSCell.m
 @@ -2936,6 +2936,60 @@ static NSColor *dtxtCol;
@@ -150,7 +151,7 @@ index ede3e2da9..28502cc28 100644
                                 _font, NSFontAttributeName,
 diff --git a/Tests/gui/NSCell/typingAttributes.m b/Tests/gui/NSCell/typingAttributes.m
 new file mode 100644
-index 000000000..689b5c762
+index 0000000..689b5c7
 --- /dev/null
 +++ b/Tests/gui/NSCell/typingAttributes.m
 @@ -0,0 +1,134 @@

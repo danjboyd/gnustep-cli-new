@@ -1,7 +1,7 @@
-From 543628d9984789f8eeac4b1298874887db9a5f96 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 3 Nov 2026 18:43:36 +0000
-Subject: [PATCH] Parse and match the Command modifier in key bindings
+Subject: [PATCH 21/27] Parse and match the Command modifier in key bindings
 
 A key binding could not name Command: -parseKey:intoCharacter:andModifiers:
 rejected "Command-LeftArrow" as an unknown modifier, and
@@ -30,7 +30,7 @@ Claude-Session: https://claude.ai/code/session_01GzSMSWX8J7ZC2bjkLBo7Kw
  create mode 100644 Tests/gui/NSInputManager/commandBindings.m
 
 diff --git a/Source/NSInputManager.m b/Source/NSInputManager.m
-index a79fb695..57705535 100644
+index a79fb69..5770553 100644
 --- a/Source/NSInputManager.m
 +++ b/Source/NSInputManager.m
 @@ -167,7 +167,12 @@ static NSInputManager *currentInputManager = nil;
@@ -81,10 +81,10 @@ index a79fb695..57705535 100644
              {
 diff --git a/Tests/gui/NSInputManager/TestInfo b/Tests/gui/NSInputManager/TestInfo
 new file mode 100644
-index 00000000..e69de29b
+index 0000000..e69de29
 diff --git a/Tests/gui/NSInputManager/commandBindings.m b/Tests/gui/NSInputManager/commandBindings.m
 new file mode 100644
-index 00000000..ab747c27
+index 0000000..ab747c2
 --- /dev/null
 +++ b/Tests/gui/NSInputManager/commandBindings.m
 @@ -0,0 +1,152 @@
@@ -240,3 +240,6 @@ index 00000000..ab747c27
 +  [pool release];
 +  return 0;
 +}
+-- 
+2.47.3
+

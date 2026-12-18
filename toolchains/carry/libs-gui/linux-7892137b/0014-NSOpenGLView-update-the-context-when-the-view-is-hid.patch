@@ -1,4 +1,4 @@
-From e8f2b7081e618d085633408f2d8032f8f3e6253e Mon Sep 17 00:00:00 2001
+From bf9059be2b4be56f376f587a61685528a42d140d Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 07:21:36 -0600
 Subject: [PATCH 4/6] NSOpenGLView: update the context when the view is hidden
@@ -119,3 +119,6 @@ index e1d83c4d8..847b87dcb 100644
                      }
                  }
              }
+-- 
+2.47.3
+

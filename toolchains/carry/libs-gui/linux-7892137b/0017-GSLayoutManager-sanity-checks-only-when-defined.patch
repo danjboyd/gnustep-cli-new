@@ -1,16 +1,17 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 6b5348f54a1896189f6e85e02f1c8c8b81c4e142 Mon Sep 17 00:00:00 2001
 From: Fred Kiefer <fredkiefer@gmx.de>
 Date: Sun, 15 Nov 2026 21:28:51 +0100
-Subject: [PATCH 7/8] * Source/GSLayoutManager.m: Only execute _sanityChecks
- when GSLAYOUTMANAGER_SANITY_CHECKS is defined. Idea by Daniel Boyd
- <danieljboyd@icloud.com>.
+Subject: [PATCH] GSLayoutManager: run _sanityChecks only when
+ GSLAYOUTMANAGER_SANITY_CHECKS is defined
 
+Backport of gnustep/libs-gui 1b4e125 (Fred Kiefer, 2026-11-15), source
+change only; the ChangeLog entry is left out.
 ---
  Source/GSLayoutManager.m | 10 ++++++++--
  1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/Source/GSLayoutManager.m b/Source/GSLayoutManager.m
-index 5e79dfa2..d17280e7 100644
+index 5e79dfa25..d17280e76 100644
 --- a/Source/GSLayoutManager.m
 +++ b/Source/GSLayoutManager.m
 @@ -622,7 +622,9 @@ Private method used internally by GSLayoutManager for sanity checking.

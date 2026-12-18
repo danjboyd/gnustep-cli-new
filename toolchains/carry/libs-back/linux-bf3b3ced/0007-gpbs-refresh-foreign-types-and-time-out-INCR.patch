@@ -1,0 +1,247 @@
+Description: gpbs: refresh the pasteboard types when another X client takes
+ the selection, and time out a stalled INCR transfer
+ Backport of upstream libs-back master commits, unchanged:
+  04aebae Refresh pasteboard types when another application takes the
+          selection (#173)
+  ba9c56e gpbs: timeout INCR transfer receive to stop pasteboard hangs
+  24b484b gpbs: add forward declaration for xErrorHandler
+  a8b0889 Increase timeout to 20 seconds
+  5db2ae7 restore lost call to set error handler (for debug logging)
+ (merged in PR #231, 23fbe39). Without 04aebae, when one X client's
+ selection replaced another's, gpbs kept the old types: the general
+ pasteboard went on offering PNG while the X CLIPBOARD held text, and a
+ paste in a GNUstep app read nothing.
+Author: Todd White, probonopd (upstream); backport by Daniel Boyd
+Origin: upstream, https://github.com/gnustep/libs-back/commit/04aebae38cf5f4e723e90f5815a8a97900334552
+Applied-Upstream: master (after 0.32.0)
+Last-Update: 2026-11-12
+---
+diff --git a/Tools/xpbs.m b/Tools/xpbs.m
+index 48bae2d..0986e13 100644
+--- a/Tools/xpbs.m
++++ b/Tools/xpbs.m
+@@ -40,6 +40,9 @@
+ #if HAVE_XFIXES
+ #include <X11/extensions/Xfixes.h>
+ #endif
++#include <sys/types.h>
++#include <sys/select.h>
++#include <sys/time.h>
+ 
+ /*
+  *	Non-predefined atoms that are used in the X selection mechanism
+@@ -254,6 +257,7 @@ NSPasteboardTypeFromAtom(Atom type)
+   Time		_timeOfLastAppend;
+   Time		_timeOfSetSelectionOwner;
+   BOOL		_ownedByOpenStep;
++  BOOL		_updatingForeignTypes;
+ }
+ 
+ + (XPbOwner*) ownerByXPb: (Atom)p;
+@@ -277,6 +281,7 @@ NSPasteboardTypeFromAtom(Atom type)
+ - (NSPasteboard*) osPb;
+ - (void) pasteboardChangedOwner: (NSPasteboard*)sender;
+ - (void) pasteboard: (NSPasteboard*)pb provideDataForType: (NSString*)type;
++- (void) refreshForeignTypes;
+ - (void) setData: (NSData*)obj;
+ - (void) setOwnedByOpenStep: (BOOL)flag;
+ - (void) setTimeOfLastAppend: (Time)when;
+@@ -319,6 +324,7 @@ static NSString		*xWaitMode = @"XPasteboardWaitMode";
+ #if HAVE_XFIXES
+ static int              xFixesEventBase;
+ #endif
++static int xErrorHandler(Display *d, XErrorEvent *e);
+ 
+ @implementation	XPbOwner
+ 
+@@ -342,6 +348,12 @@ static int              xFixesEventBase;
+       return NO;
+     }
+ 
++  /* Direct synchronous X errors (e.g. from an over-eager XChangeProperty) to
++   * our handler so they are captured rather than terminating the server via
++   * the default Xlib error handler.
++   */
++  XSetErrorHandler(xErrorHandler);
++
+   /*
+    * Set up atoms for use in X selection mechanism.
+    */
+@@ -662,7 +674,16 @@ static int              xFixesEventBase;
+       if (xEvent->owner != (Window)xAppWin)
+        {
+          NSDebugLLog(@"Pbs", @"Notified that selection %@ changed", [[o osPb] name]);
+-	 // FIXME: Invalidate the cached types in the pasteboard since they are no longer valid
++	 /* The types cached for this pasteboard are now stale.  Refresh them
++	  * from the new owner once this notification has been handled: reading
++	  * the new owner's types needs its own selection round trip, which
++	  * cannot run from inside this callback. */
++	 [NSObject cancelPreviousPerformRequestsWithTarget: o
++	   selector: @selector(refreshForeignTypes)
++	   object: nil];
++	 [o performSelector: @selector(refreshForeignTypes)
++	        withObject: nil
++	        afterDelay: 0.0];
+        }
+       else
+        {
+@@ -752,12 +773,15 @@ static int              xFixesEventBase;
+    *	To conform to ICCCM we need to specify an up-to-date timestamp.
+    */
+ 
+-  // FIXME: See note in -xSelectionClear:. This method is called by
+-  // -[NSPasteboard declareTypes:owner:], but we might not want
+-  // GNUstep to take ownership. (e.g. suppose selection ownership changes from
+-  // gnome-terminal to OpenOffice.org. But, we will still need to update the
+-  // types available on the pasteboard in case a GNUstep app wants to read from
+-  // the pasteboard.)
++  // When we are only refreshing the types to match a foreign selection
++  // owner (see -refreshForeignTypes) we must not grab the X selection,
++  // otherwise we would take it away from the application that owns it and
++  // still need to read from.  We only update the pasteboard types in that
++  // case.
++  if (_updatingForeignTypes)
++    {
++      return;
++    }
+ 
+   _timeOfSetSelectionOwner = [self xTimeByAppending];
+   XSetSelectionOwner(xDisplay, _xPb, xAppWin, _timeOfSetSelectionOwner);
+@@ -1088,6 +1112,29 @@ xErrorHandler(Display *d, XErrorEvent *e)
+   [self setOwnedByOpenStep: NO];
+ }
+ 
++- (void) refreshForeignTypes
++{
++  /* Another application has taken the X selection, so the types cached for
++   * this pasteboard are stale.  Re-read the new owner's types and update the
++   * pasteboard, so a GNUstep app reading from it sees the current contents.
++   * The -_updatingForeignTypes flag stops -pasteboardChangedOwner: from
++   * grabbing the X selection back from the owner we are reading.  This runs
++   * deferred (not from the XFixes callback) because -availableTypes needs its
++   * own selection round trip. */
++  _updatingForeignTypes = YES;
++  NS_DURING
++    {
++      [_pb declareTypes: [self availableTypes] owner: self];
++    }
++  NS_HANDLER
++    {
++      NSLog(@"Failed to refresh pasteboard types: %@", [localException reason]);
++    }
++  NS_ENDHANDLER
++  _updatingForeignTypes = NO;
++  [self setOwnedByOpenStep: NO];
++}
++
+ - (long) getSelectionData: (XSelectionEvent*)xEvent
+ 		     type: (Atom*)type
+ 		     size: (long)max
+@@ -1248,24 +1295,62 @@ xErrorHandler(Display *d, XErrorEvent *e)
+ 	    {
+ 	      [md setCapacity: size * 10];
+ 	    }
+-          while (wait)
+-            {
+-              XNextEvent(xDisplay, &event);
+-
+-              if (event.type == PropertyNotify
+-	        && event.xproperty.state == PropertyNewValue)
+-                {
++	  {
++	    /* The X selection owner may die or stall mid-transfer.  Without
++	     * a timeout, XNextEvent below would block forever and gpbs would
++	     * stop answering pasteboard requests, forcing it to be killed.
++	     * So wait on the X connection descriptor for the next chunk with
++	     * a deadline and abandon the transfer if nothing arrives.
++	     */
++	    NSDate	*limit = [NSDate dateWithTimeIntervalSinceNow: 20.0];
++	    int		xfd = XConnectionNumber(xDisplay);
++	    BOOL	timedOut = NO;
++
++	    while (wait)
++	      {
++		if (XQLength(xDisplay) == 0)
++		  {
++		    fd_set		rfds;
++		    struct timeval	tv;
++		    NSTimeInterval	remain = [limit timeIntervalSinceNow];
++
++		    if (remain <= 0.0)
++		      {
++			NSDebugLLog(@"Pbs",
++			  @"Timed out waiting for INCR data for %@", _name);
++			timedOut = YES;
++			break;	/* Timeout */
++		      }
++		    FD_ZERO(&rfds);
++		    FD_SET(xfd, &rfds);
++		    tv.tv_sec = (long)remain;
++		    tv.tv_usec = (long)((remain - (NSTimeInterval)tv.tv_sec)
++		      * 1000000.0);
++		    if (select(xfd + 1, &rfds, NULL, NULL, &tv) <= 0)
++		      {
++			NSDebugLLog(@"Pbs",
++			  @"Timed out waiting for INCR data for %@", _name);
++			timedOut = YES;
++			break;	/* Timeout or error */
++		      }
++		  }
++
++		XNextEvent(xDisplay, &event);
++
++		if (event.type == PropertyNotify
++		  && event.xproperty.state == PropertyNewValue)
++		{
+ 		  long	length;
+ 
+ 		  /* Getting the property data also deletes the property,
+ 		   * telling the other end to send the next chunk.
+ 		   * An empty chunk indicates end of transfer.
+ 		   */
+-                  if ((length = [self getSelectionData: xEvent
++		  if ((length = [self getSelectionData: xEvent
+ 						  type: &actual_type
+ 						  size: size
+ 						  into: md]) > 0)
+-                    {
++		    {
+ 		      if (GSDebugSet(@"INCR"))
+ 			{
+ 			  char *name = XGetAtomName(xDisplay, actual_type);
+@@ -1274,13 +1359,20 @@ xErrorHandler(Display *d, XErrorEvent *e)
+ 			  XFree(name);
+ 			}
+ 		      count++;
+-                    }
+-                  else
+-                    {
+-                      wait = NO;
+-                    }
+-                }
+-            }
++		    }
++		  else
++		    {
++		      wait = NO;
++		    }
++		}
++	      }
++	    if (timedOut)
++	      {
++		/* Discard the partial data so a truncated transfer is not
++		 * presented as complete pasteboard contents. */
++		[md setLength: 0];
++	      }
++	  }
+ 	  if ([md length] == 0)
+ 	    {
+ 	      md = nil;
+@@ -2164,6 +2256,7 @@ static DndClass dnd;
+       xdnd_init(&dnd, xDisplay);
+       p = [NSPasteboard pasteboardWithName: NSDragPboard];
+       [[XDragPbOwner alloc] initWithXPb: dnd.XdndSelection osPb: p];
++XSetErrorHandler(xErrorHandler);
+     }
+ }
+ 

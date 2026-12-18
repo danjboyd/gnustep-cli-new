@@ -1,0 +1,42 @@
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index 9839269..d10ef02 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -721,7 +721,8 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+   XID event_data[2];
+   NSDate *limit;
+ 
+-  if (![self _checkWMSupports: generic._NET_REQUEST_FRAME_EXTENTS_ATOM])
++  if ([[NSUserDefaults standardUserDefaults] boolForKey: @"GSBackChecksOffsetsWithoutNetRequests"]
++      || ![self _checkWMSupports: generic._NET_REQUEST_FRAME_EXTENTS_ATOM])
+     {
+       return NO;
+     }
+@@ -1018,7 +1019,14 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+         }
+     }
+ 
+-  extents = [self _getExtents: window->ident];
++  if ([[NSUserDefaults standardUserDefaults] boolForKey: @"GSBackChecksOffsetsWithoutNetRequests"])
++    {
++      extents = 0;
++    }
++  else
++    {
++      extents = [self _getExtents: window->ident];
++    }
+   if (extents != 0)
+     {
+       o->l = extents[0];
+@@ -2254,7 +2262,10 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+     }
+ 
+   /* First check _NET_FRAME_EXTENTS */
+-  if (win  && ((generic.wm & XGWM_EWMH) != 0))
++  if (win
++      && ((generic.wm & XGWM_EWMH) != 0)
++      && [[NSUserDefaults standardUserDefaults] boolForKey:
++            @"GSBackChecksOffsetsWithoutNetRequests"] == NO)
+     {
+       unsigned long *extents = [self _getExtents: win];
+ 

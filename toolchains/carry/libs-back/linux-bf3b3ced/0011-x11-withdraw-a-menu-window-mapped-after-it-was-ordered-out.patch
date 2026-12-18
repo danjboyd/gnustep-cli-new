@@ -1,0 +1,295 @@
+From c647cbd4d4ecc8cf675ea2ee4b2c63917a617806 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Wed, 2 Dec 2026 12:04:24 -0600
+Subject: [PATCH] x11: withdraw a menu window the window manager maps after it
+ was ordered out
+
+The backend shows a window by asking the window manager to map it and
+hides it with XWithdrawWindow. When a menu opens and closes quickly, as
+submenus do while the pointer sweeps down a menu, the window manager can
+handle the map request after the withdraw. The window then stays on
+screen although GNUstep has closed it. GNOME Shell does this: a fast
+sweep over a menu of submenus left a stale submenu in about 1 sweep in 5.
+
+On MapNotify, a menu level window that GNUstep has ordered out is
+withdrawn again. Windows at other levels are left alone.
+
+Tests/x11/menuMappedLate.m plays the window manager: it holds a menu
+window's map request, has GNUstep order the window out, then maps it. It
+fails without the change and passes with it. It also checks that a menu
+window still ordered in stays mapped.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/x11/XGServerEvent.m |  17 +++
+ Tests/x11/menuMappedLate.m | 230 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 247 insertions(+)
+ create mode 100644 Tests/x11/menuMappedLate.m
+
+diff --git a/Source/x11/XGServerEvent.m b/Source/x11/XGServerEvent.m
+index 30cf3f1..0295253 100644
+--- a/Source/x11/XGServerEvent.m
++++ b/Source/x11/XGServerEvent.m
+@@ -1495,6 +1495,23 @@ posixFileDescriptor: (NSPosixFileDescriptor*)fileDescriptor
+         if (cWin != 0)
+           {
+             cWin->map_state = IsViewable;
++            /*
++             * A menu ordered out before the window manager mapped it (the
++             * manager handled our map request after the withdraw, as GNOME
++             * Shell can when menus open and close quickly) would stay on
++             * screen, closed for GNUstep: withdraw it again.
++             */
++            nswin = GSWindowWithNumber(cWin->number);
++            if (nswin != nil && [nswin isVisible] == NO
++              && (cWin->win_attrs.window_level == NSSubmenuWindowLevel
++                || cWin->win_attrs.window_level == NSTornOffMenuWindowLevel
++                || cWin->win_attrs.window_level == NSPopUpMenuWindowLevel))
++              {
++                NSDebugLLog(@"NSEvent", @"%lu mapped after it was ordered out\n",
++                            xEvent.xmap.window);
++                XWithdrawWindow(dpy, cWin->ident, cWin->screen_id);
++                break;
++              }
+             /*
+              * if the window that was just mapped wants the input
+              * focus, re-do the request.
+diff --git a/Tests/x11/menuMappedLate.m b/Tests/x11/menuMappedLate.m
+new file mode 100644
+index 0000000..9c8586e
+--- /dev/null
++++ b/Tests/x11/menuMappedLate.m
+@@ -0,0 +1,230 @@
++/* A menu window that the window manager maps after GNUstep has ordered it
++ * out (Source/x11/XGServerEvent.m, MapNotify).
++ *
++ * The backend maps a window by asking the window manager (a MapRequest) and
++ * orders it out with XWithdrawWindow.  When a menu opens and closes quickly,
++ * as a submenu does while the pointer sweeps down a menu, the window manager
++ * can handle the map request after the withdraw: the window is then on screen
++ * although GNUstep closed it, and stays there.  GNOME Shell does this.
++ *
++ * Here the test is the window manager.  It holds the map request of a menu
++ * level window, has GNUstep order the window out, then maps it, and checks
++ * that the backend withdraws it again.  A menu window that is still ordered
++ * in when the late map comes must stay mapped.
++ */
++#import <Foundation/Foundation.h>
++#import "Testing.h"
++#include "config.h"
++
++#if defined(BUILD_SERVER) && defined(SERVER_x11) \
++  && BUILD_SERVER == SERVER_x11
++
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSDisplayServer.h>
++#include <X11/Xlib.h>
++
++static int
++ignoreError(Display *d, XErrorEvent *e)
++{
++  return 0;
++}
++
++static void
++setDefault(id value, NSString *key)
++{
++  NSUserDefaults	*defs = [NSUserDefaults standardUserDefaults];
++  NSMutableDictionary	*args;
++
++  args = [[defs volatileDomainForName: NSArgumentDomain] mutableCopy];
++  if (args == nil)
++    {
++      args = [NSMutableDictionary new];
++    }
++  [args setObject: value forKey: key];
++  [defs removeVolatileDomainForName: NSArgumentDomain];
++  [defs setVolatileDomain: args forName: NSArgumentDomain];
++  RELEASE(args);
++}
++
++static Window
++xWindowOf(NSWindow *window)
++{
++  return (Window)[GSCurrentServer() windowDevice: [window windowNumber]];
++}
++
++static void
++syncBackend(void)
++{
++  XSync((Display *)[GSCurrentServer() serverDevice], False);
++}
++
++/* Lets the backend read and handle what the X server sent it.  */
++static void
++spin(NSTimeInterval seconds)
++{
++  NSDate	*end = [NSDate dateWithTimeIntervalSinceNow: seconds];
++
++  while ([end timeIntervalSinceNow] > 0)
++    {
++      NSEvent	*e = [NSApp nextEventMatchingMask: NSAnyEventMask
++				untilDate: [NSDate dateWithTimeIntervalSinceNow: 0.02]
++				   inMode: NSDefaultRunLoopMode
++				  dequeue: YES];
++      if (e != nil)
++	{
++	  [NSApp sendEvent: e];
++	}
++    }
++}
++
++/* Waits for the map request of W on the window manager's connection.  */
++static BOOL
++awaitMapRequest(Display *wm, Window w)
++{
++  int	i;
++
++  for (i = 0; i < 200; i++)
++    {
++      while (XPending(wm))
++	{
++	  XEvent	e;
++
++	  XNextEvent(wm, &e);
++	  if (e.type == MapRequest && e.xmaprequest.window == w)
++	    {
++	      return YES;
++	    }
++	}
++      spin(0.01);
++    }
++  return NO;
++}
++
++static int
++mapState(Display *wm, Window w)
++{
++  XWindowAttributes	wa;
++
++  XSync(wm, False);
++  if (XGetWindowAttributes(wm, w, &wa) == 0)
++    {
++      return -1;
++    }
++  return wa.map_state;
++}
++
++static NSPanel *
++menuLevelPanel(NSRect frame)
++{
++  NSPanel	*p = [[NSPanel alloc] initWithContentRect: frame
++					styleMask: NSBorderlessWindowMask
++					  backing: NSBackingStoreBuffered
++					    defer: NO];
++  [p setLevel: NSPopUpMenuWindowLevel];
++  return p;
++}
++
++int
++main(int argc, char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++  Display	*wm;
++  Window	root;
++
++  START_SET("x11 menu window mapped after it was ordered out")
++
++  if (getenv("DISPLAY") == NULL || *getenv("DISPLAY") == '\0')
++    {
++      SKIP("no window server available")
++    }
++  wm = XOpenDisplay(NULL);
++  if (wm == NULL)
++    {
++      SKIP("no window server available")
++    }
++  XSetErrorHandler(ignoreError);
++  if (XGetSelectionOwner(wm, XInternAtom(wm, "WM_S0", False)) != None)
++    {
++      SKIP("the display has a window manager of its own")
++    }
++  /* Taking the redirect makes the test the window manager.  */
++  root = DefaultRootWindow(wm);
++  XSelectInput(wm, root, SubstructureRedirectMask);
++  XSync(wm, False);
++
++  if (getenv("TEST_GSBACKEND") != NULL)
++    {
++      setDefault([NSString stringWithUTF8String: getenv("TEST_GSBACKEND")],
++		 @"GSBackend");
++    }
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqualToString: @"SkipSet"])
++      [localException raise];
++    else
++      {
++	SKIP("The GNUstep backend could not start")
++      }
++  NS_ENDHANDLER
++
++  {
++    NSPanel	*closed = menuLevelPanel(NSMakeRect(100, 100, 160, 120));
++    NSPanel	*open = menuLevelPanel(NSMakeRect(300, 100, 160, 120));
++    Window	w;
++    BOOL	requested;
++
++    /* Ordered out before the window manager maps it.  */
++    [closed orderFrontRegardless];
++    syncBackend();
++    w = xWindowOf(closed);
++    requested = awaitMapRequest(wm, w);
++    PASS(requested, "ordering a menu window in asks the window manager to map it");
++    [closed orderOut: nil];
++    syncBackend();
++    PASS([closed isVisible] == NO, "the menu window is ordered out");
++    XMapWindow(wm, w);
++    XSync(wm, False);
++    spin(0.5);
++    PASS(mapState(wm, w) == IsUnmapped,
++      "a menu window mapped after it was ordered out is withdrawn again");
++
++    /* Still ordered in when the late map comes.  */
++    [open orderFrontRegardless];
++    syncBackend();
++    w = xWindowOf(open);
++    requested = awaitMapRequest(wm, w);
++    PASS(requested, "a second menu window asks to be mapped");
++    spin(0.1);
++    XMapWindow(wm, w);
++    XSync(wm, False);
++    spin(0.5);
++    PASS(mapState(wm, w) == IsViewable && [open isVisible],
++      "a menu window that is still ordered in stays mapped");
++
++    [open orderOut: nil];
++    syncBackend();
++    spin(0.2);
++    PASS(mapState(wm, w) == IsUnmapped,
++      "ordering out a mapped menu window still unmaps it");
++  }
++
++  END_SET("x11 menu window mapped after it was ordered out")
++
++  XCloseDisplay(wm);
++  DESTROY(arp);
++  return 0;
++}
++
++#else
++
++int
++main(int argc, char **argv)
++{
++  START_SET("x11 menu window mapped after it was ordered out")
++    SKIP("the x11 backend is not being built")
++  END_SET("x11 menu window mapped after it was ordered out")
++  return 0;
++}
++
++#endif
+-- 
+2.47.3
+

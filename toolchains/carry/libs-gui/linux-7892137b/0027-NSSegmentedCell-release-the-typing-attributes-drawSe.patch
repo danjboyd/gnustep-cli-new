@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: rfm <richardfrithmacdonald@gmail.com>
+Date: Sun, 26 Jul 2026 16:37:13 +0100
+Subject: [PATCH 27/27] NSSegmentedCell: release the typing attributes
+ drawSegment uses
+
+Hunk 1 of upstream libs-gui 0664f51d3 ("fix a couple of leaks"). Hunk 2
+releases attributes in cellSize code that is not at this pin (7892137b).
+---
+ Source/NSSegmentedCell.m | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/Source/NSSegmentedCell.m b/Source/NSSegmentedCell.m
+index 0220203..c8a0108 100644
+--- a/Source/NSSegmentedCell.m
++++ b/Source/NSSegmentedCell.m
+@@ -576,10 +576,16 @@
+                                    roundedRight: roundedRight];
+    if (label)
+      {
+-       NSSize textSize = [label sizeWithAttributes: [self _nonAutoreleasedTypingAttributes]];
+-       NSRect textFrame = frame;
+-       CGFloat x_offset = (frame.size.width - textSize.width) / 2;
+-
++       NSDictionary	*attrs;
++       NSSize		textSize;
++       NSRect		textFrame;
++       CGFloat		x_offset;
++
++       attrs = [self _nonAutoreleasedTypingAttributes];
++       textSize = [label sizeWithAttributes: attrs];
++       RELEASE(attrs);
++       textFrame = frame;
++       x_offset = (frame.size.width - textSize.width) / 2;
+        textFrame.origin.x += x_offset;
+        textFrame.size.width -= x_offset;
+        [self _drawText: label inFrame: textFrame];
+-- 
+2.47.3
+

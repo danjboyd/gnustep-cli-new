@@ -1,0 +1,13 @@
+diff --git a/Tools/GNUmakefile b/Tools/GNUmakefile
+index 29b1be1..c0b7a3a 100644
+--- a/Tools/GNUmakefile
++++ b/Tools/GNUmakefile
+@@ -46,7 +46,7 @@ MAN1_PAGES += font_cacher.1
+ endif
+ endif
+ 
+-ifeq ($(BUILD_SERVER),x11)
++ifneq ($(filter $(BUILD_SERVER),x11 wayland),)
+ gpbs_OBJC_FILES += xpbs.m 
+ ifeq ($(BACKEND_BUNDLE),yes)
+ font_cacher_OBJC_FILES += XGCommonFont.m
