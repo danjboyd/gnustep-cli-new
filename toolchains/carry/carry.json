@@ -1795,9 +1795,9 @@
     "linux-ubuntu2604-amd64-clang"
    ],
    "path": "libs-back/linux-bf3b3ced/0016-x11-don-t-write-_NET_WM_USER_TIME-0-when-there-is-no.patch",
-   "sha256": "e91e6b3e491c679c8a06851db6f4c102d90111eadeb4c79f6eca5da7ab5adea6",
-   "summary": "x11: don't write _NET_WM_USER_TIME 0 when there is no user time",
-   "source": "danjboyd/libs-back ba995123 (branch ai-policy/x11-user-time on master d378734), ChangeLog hunk dropped",
+   "sha256": "3aceeb0c1cfe48f7dc7184d5520148f207bf307471d986ea2e11e7f2e80a10ca",
+   "summary": "x11: don't write _NET_WM_USER_TIME 0 when there is no user time (EWMH reads 0 as 'don't focus on map', so Mutter stacked an app's first window below others); adds Tests/x11/usertime.m and its Tests/x11/FakeWindowManager.h helper",
+   "source": "danjboyd/libs-back ba995123 (branch ai-policy/x11-user-time on master d378734), ChangeLog hunk dropped; also adds Tests/x11/FakeWindowManager.h unchanged from upstream libs-back master (the test's fake EWMH window manager, newer than the pin; test-only)",
    "upstream": "not_sent (Daniel reviews upstream posts)",
    "defaults": [],
    "abi": "unchanged (method bodies only)",
