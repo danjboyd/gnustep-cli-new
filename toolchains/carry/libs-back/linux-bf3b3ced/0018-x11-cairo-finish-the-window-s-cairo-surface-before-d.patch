@@ -15,6 +15,10 @@ that close windows with large images, after the window is gone.
 
 termwindow now tells a backing gdriver -windowWillTerminate first, and
 the surface finishes its window surface while the window still exists.
+As the window now messages its gdriver, a surface that goes away before
+its window (a cached image's window, whose surface is released first)
+takes itself back out of window->gdriver in -dealloc, found by the
+window's number; otherwise termwindow messaged a freed object.
 
 Seen with the build without wraster (depth-24 windows); the fix is
 adwaita's (its csd 0018).
@@ -22,7 +26,11 @@ adwaita's (its csd 0018).
 Testing: Tests/x11/closesurface.m draws into four windows on a
 synchronous display connection, closes and releases them, and counts
 the X errors.  Without this change each window gives one RENDER error
-(4); with it, none, in three runs.  adwaita's bigpaste run under Adwaita
+(4); with it, none, in three runs.  Tests/gui/NSCell/typingAttributesLeaks.m
+(libs-gui carry) crashed at exit in -termwindow: on Ubuntu 26.04 with the
+first version of this change, and on every run with MALLOC_PERTURB_=165
+on Debian 13; with the -dealloc part it passes 6 runs of 6 so, as do
+closesurface.m and offsetsnowm.m.  adwaita's bigpaste run under Adwaita
 on Xvfb with --GNU-Debug=XSynchronize erred in 10 of 12 runs before and
 0 of 10 after.
 
@@ -31,17 +39,40 @@ with Claude (Anthropic's Claude Code).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- Source/cairo/XGCairoModernSurface.m |  14 ++++
- Source/x11/XGServerWindow.m         |  12 +++
- Tests/x11/closesurface.m            | 121 ++++++++++++++++++++++++++++
- 3 files changed, 147 insertions(+)
+ Headers/cairo/XGCairoModernSurface.h |   3 +
+ Source/cairo/XGCairoModernSurface.m  |  25 ++++++
+ Source/x11/XGServerWindow.m          |  12 +++
+ Tests/x11/closesurface.m             | 121 +++++++++++++++++++++++++++
+ 4 files changed, 161 insertions(+)
  create mode 100644 Tests/x11/closesurface.m
 
+diff --git a/Headers/cairo/XGCairoModernSurface.h b/Headers/cairo/XGCairoModernSurface.h
+index 670d441..09b0ee6 100644
+--- a/Headers/cairo/XGCairoModernSurface.h
++++ b/Headers/cairo/XGCairoModernSurface.h
+@@ -37,6 +37,9 @@
+     /* The window's body_inset the shadow was made for. */
+     int _shadowInset[4];
+     BOOL _shadowInactive;
++    /* The window's number, to find whether the window still exists when
++       the surface goes away. */
++    int _windowNumber;
+ }
+ @end
+ 
 diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
-index 92b6e74..a1ac234 100644
+index 92b6e74..52b2c04 100644
 --- a/Source/cairo/XGCairoModernSurface.m
 +++ b/Source/cairo/XGCairoModernSurface.m
-@@ -468,6 +468,20 @@ has_body_inset(gswindow_device_t *device)
+@@ -402,6 +402,7 @@ has_body_inset(gswindow_device_t *device)
+   int surfaceHeight;
+ 
+   gsDevice = device;
++  _windowNumber = GSWINDEVICE->number;
+ 
+   surfaceWidth = _surface_dimension(GSWINDEVICE->xframe.size.width);
+   surfaceHeight = _surface_dimension(GSWINDEVICE->xframe.size.height);
+@@ -468,8 +469,32 @@ has_body_inset(gswindow_device_t *device)
    return self;
  }
  
@@ -61,7 +92,19 @@ index 92b6e74..a1ac234 100644
 +
  - (void) dealloc
  {
++  gswindow_device_t	*window = [XGServer _windowWithTag: _windowNumber];
++
++  /* The window keeps a pointer to its backing driver and messages it when
++     it is destroyed (-windowWillTerminate), so take it back if the window
++     outlives the surface (a cached image's window, say). */
++  if (window != NULL && window == GSWINDEVICE && window->gdriver == self)
++    {
++      window->gdriver = NULL;
++      window->gdriverProtocol &= ~(GDriverHandlesExpose | GDriverHandlesBacking);
++    }
    if (_windowSurface != NULL)
+     {
+       cairo_surface_destroy(_windowSurface);
 diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
 index a121cb4..fc8b107 100644
 --- a/Source/x11/XGServerWindow.m

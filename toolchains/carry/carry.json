@@ -1870,9 +1870,9 @@
     "linux-ubuntu2604-amd64-clang"
    ],
    "path": "libs-back/linux-bf3b3ced/0018-x11-cairo-finish-the-window-s-cairo-surface-before-d.patch",
-   "sha256": "e9bc8a67b4d48b58f93968e828f3f7720b209bcccdd6053f653f5e5125ae3f7f",
+   "sha256": "1ac37ea1108234a0f7a74074948db1c0fd8d43163b08fb211dab8413680b8e33",
    "summary": "x11/cairo: finish the window's cairo surface before -termwindow: destroys the X window (RenderBadPicture, request 139, at exit and when closing windows, with depth-24 windows); adds Tests/x11/closesurface.m",
-   "source": "adwaita's csd 0018 (~/handoff/adwaita-audit/paste139, 2026-12-18, msg 5736635), unchanged code, with gnustep-cli-new's test",
+   "source": "adwaita's csd 0018 (~/handoff/adwaita-audit/paste139, 2026-12-18, msg 5736635), plus gnustep-cli-new's -dealloc fix (the surface takes itself out of window->gdriver) and test",
    "upstream": "not proposed yet",
    "defaults": [],
    "abi": "unchanged (method bodies; one new method on XGCairoModernSurface)",
@@ -1880,7 +1880,7 @@
     "Adwaita"
    ],
    "owner": "adwaita",
-   "verified_by": "Local, Xvfb, v0.1.15-dev layer: closesurface.m 4 RENDER errors without, 0 with (3 runs); adwaita: bigpaste under Adwaita with XSynchronize 10/12 runs erred before, 0/10 after.",
+   "verified_by": "Local, Xvfb, v0.1.15-dev layer: closesurface.m 4 RENDER errors without, 0 with (3 runs); adwaita: bigpaste under Adwaita with XSynchronize 10/12 runs erred before, 0/10 after. A first version without the -dealloc part crashed typingAttributesLeaks at exit on Ubuntu 26.04 (run 50414084847, use-after-free in -termwindow:); with it, 6/6 runs under MALLOC_PERTURB_=165 pass typingAttributesLeaks, closesurface and offsetsnowm.",
    "order": "0018 in the combined series"
   }
  ]
