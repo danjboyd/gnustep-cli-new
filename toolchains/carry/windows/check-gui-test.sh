@@ -60,9 +60,12 @@ esac
 objc_flags=$(gnustep-config --objc-flags)
 gui_libs=$(gnustep-config --gui-libs)
 # shellcheck disable=SC2086
-clang $objc_flags -DHAVE_MODE_T=1 -I. -I"$(dirname "$testing_h")" -o "$name.exe" "$name.m" $gui_libs
+# A build failure must never count as the stock root "failing" the test (exit 2 in both modes).
+if ! clang $objc_flags -DHAVE_MODE_T=1 -I. -I"$(dirname "$testing_h")" -o "$name.exe" "$name.m" $gui_libs; then
+  echo "$name: the test did not build; this is not a test result" >&2; exit 2
+fi
 set +e
-"./$name.exe" > out.txt 2>&1
+timeout 180 "./$name.exe" > out.txt 2>&1
 code=$?
 set -e
 cat out.txt
@@ -75,8 +78,20 @@ if [ "$expect" = pass ]; then
     echo "$name: expected every test to pass" >&2; exit 1
   fi
 else
+  # The stock root must fail on the test's own assertions (a "Failed test" line) or crash
+  # inside the test (non-zero exit after the set started), never by a skip or a timeout.
+  if [ "$code" -eq 124 ]; then
+    echo "$name: timed out on the stock root; not a valid negative control" >&2; exit 2
+  fi
+  if grep -q -E '^Skipped set' out.txt; then
+    echo "$name: skipped on the stock root; not a valid negative control" >&2; exit 2
+  fi
+  if ! grep -q -E '^Start set' out.txt && [ "$failed" -eq 0 ]; then
+    echo "$name: the stock root failed before the test started; not a valid negative control" >&2; exit 2
+  fi
   if [ "$failed" -eq 0 ] && [ "$code" -eq 0 ]; then
     echo "$name: expected the stock root to fail the test" >&2; exit 1
   fi
+  grep -E '^(Failed test|Dashed hope)' out.txt | sed "s/^/$name stock failure: /" || echo "$name stock failure: exit $code inside the set (crash)"
 fi
 echo "$name ($expect expected): ok"
