@@ -66,7 +66,10 @@ class CheckGuiTestScript(unittest.TestCase):
             EOF
             chmod +x "$out"
             """)
-        _exe(bin_ / "fakegdb", 'printf \'%b\' "${SIM_GDB:-}"\n')
+        _exe(bin_ / "fakegdb", """\
+            printf '%b' "${SIM_GDB:-}"
+            if [ -n "${SIM_GDB_SLEEP:-}" ]; then trap '' TERM; sleep "$SIM_GDB_SLEEP"; fi
+            """)
         self.root = root
         self.env = dict(os.environ, PATH=os.environ["PATH"])
 
@@ -181,9 +184,10 @@ class CheckGuiTestScript(unittest.TestCase):
         return self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=code,
                               GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=gdb_out)
 
-    def test_ordinary_nonzero_exit_inside_the_set_is_not_the_crash(self):
-        # The frames appear (e.g. printed by the test), but gdb saw a normal exit, no fault.
-        proc = self._gdb_case(1, self._frames(50) + "[Inferior 1 (process 42) exited with code 01]\\n")
+    def test_replay_without_a_fault_is_not_the_crash(self):
+        # A fault status on the first run, but on replay gdb sees a normal exit, no fault,
+        # even though the frames appear (e.g. printed by the test).
+        proc = self._gdb_case(139, self._frames(50) + "[Inferior 1 (process 42) exited with code 01]\\n")
         self.assertEqual(proc.returncode, 1)
         self.assertIn("did not fault", proc.stderr)
 
@@ -200,6 +204,28 @@ class CheckGuiTestScript(unittest.TestCase):
     def test_windows_stack_overflow_exception_qualifies(self):
         out = ("Thread 1 received exception 0xc00000fd (EXCEPTION_STACK_OVERFLOW)\\n" + self._frames(30))
         self.assertEqual(self._gdb_case(253, out).returncode, 0)
+
+    def test_ordinary_exit_1_then_a_qualifying_fault_on_replay_fails(self):
+        out = "Program received signal SIGSEGV, Segmentation fault.\\n" + self._frames(50)
+        proc = self._gdb_case(1, out)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("ordinary exit", proc.stderr)
+
+    def test_ambiguous_status_then_a_qualifying_fault_stays_unverified(self):
+        out = "Program received signal SIGSEGV, Segmentation fault.\\n" + self._frames(50)
+        for code in (5, 3, 255):
+            proc = self._gdb_case(code, out)
+            self.assertEqual(proc.returncode, 2, code)
+            self.assertIn("unverified", proc.stderr)
+
+    def test_debugger_timeout_after_qualifying_frames_is_unverified(self):
+        out = "Program received signal SIGSEGV, Segmentation fault.\\n" + self._frames(50)
+        proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139,
+                              GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=out,
+                              SIM_GDB_SLEEP=60, CHECK_GUI_GDB_TIMEOUT=2)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("gdb replay timed out", proc.stderr)
+        self.assertLess(proc.elapsed, 30)
 
     def test_crash_without_a_debugger_is_not_verified(self):
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139)

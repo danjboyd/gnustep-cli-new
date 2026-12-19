@@ -103,12 +103,26 @@ else
       if [ "$failed" -ne 0 ] || [ "$code" -eq 0 ] || grep -q -E '^End set' out.txt; then
         echo "$name: expected a crash inside the set and no failed assertion" >&2; exit 1
       fi
+      # The original run's own status must be a fault, independently of the gdb replay:
+      # 139 SIGSEGV or 134 SIGABRT (signal exits), or 253, the low byte MSYS2 bash reports
+      # for a native STATUS_STACK_OVERFLOW (0xC00000FD). 1 is an ordinary failure exit;
+      # anything else is ambiguous on Windows and stays unverified.
+      case "$code" in
+        134|139|253) ;;
+        1) echo "$name: the stock run exited 1 inside the set, an ordinary exit, not a crash" >&2; exit 1 ;;
+        *) echo "$name: the stock run's exit $code is not a known fault status; unverified" >&2; exit 2 ;;
+      esac
       if [ -z "${GDB:-}" ] || ! command -v "$GDB" > /dev/null; then
         echo "$name: crashed (exit $code), but no GDB to show the recursion path; not verified" >&2; exit 2
       fi
       set +e
-      timeout -k 10 300 "$GDB" -batch -ex run -ex 'bt 400' "./$name.exe" > gdb.txt 2>&1
+      timeout -k 10 "${CHECK_GUI_GDB_TIMEOUT:-300}" "$GDB" -batch -ex run -ex 'bt 400' "./$name.exe" > gdb.txt 2>&1
+      gdb_code=$?
       set -e
+      if [ "$gdb_code" -eq 124 ] || [ "$gdb_code" -eq 137 ]; then
+        tail -n 60 gdb.txt
+        echo "$name: the gdb replay timed out; a partial trace is not evidence (unverified)" >&2; exit 2
+      fi
       # The backtrace must come from a fault in this same binary under gdb: gdb has to report
       # a signal or exception (an ordinary exit, "exited with code", or gdb's own timeout
       # never qualifies), and only then is the backtrace counted.
