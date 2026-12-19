@@ -104,11 +104,15 @@ else
         echo "$name: expected a crash inside the set and no failed assertion" >&2; exit 1
       fi
       # The original run's own status must be a fault, independently of the gdb replay:
-      # 139 SIGSEGV or 134 SIGABRT (signal exits), or 253, the low byte MSYS2 bash reports
-      # for a native STATUS_STACK_OVERFLOW (0xC00000FD). 1 is an ordinary failure exit;
+      # 139 SIGSEGV or 134 SIGABRT (signal exits). 253 is the low byte MSYS2 bash is predicted
+      # (not observed) to report for a native STATUS_STACK_OVERFLOW (0xC00000FD). 1 is an ordinary failure exit;
       # anything else is ambiguous on Windows and stays unverified.
+      # 253 can't be told apart from an ordinary exit 253, so until the native fault is
+      # confirmed another way it stays unverified even when the replay qualifies.
+      status_verified=yes
       case "$code" in
-        134|139|253) ;;
+        134|139) ;;
+        253) status_verified=no ;;
         1) echo "$name: the stock run exited 1 inside the set, an ordinary exit, not a crash" >&2; exit 1 ;;
         *) echo "$name: the stock run's exit $code is not a known fault status; unverified" >&2; exit 2 ;;
       esac
@@ -135,6 +139,9 @@ else
       if [ "$count" -lt "$min" ]; then
         tail -n 60 gdb.txt
         echo "$name: the crash is not the expected recursion ($frame seen $count times, need $min)" >&2; exit 1
+      fi
+      if [ "$status_verified" != yes ]; then
+        echo "$name: the gdb replay shows the expected recursion ($frame in $count frames), but the original run's exit $code is not an unambiguous fault status; unverified" >&2; exit 2
       fi
       echo "$name stock failure: crash, exit $code; $frame in $count frames of the backtrace"
     else

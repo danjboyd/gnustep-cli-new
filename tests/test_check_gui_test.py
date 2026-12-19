@@ -201,9 +201,17 @@ class CheckGuiTestScript(unittest.TestCase):
             self.assertEqual(proc.returncode, 2, code)
             self.assertIn("timed out", proc.stderr)
 
-    def test_windows_stack_overflow_exception_qualifies(self):
+    def test_status_253_stays_unverified_even_when_the_replay_qualifies(self):
+        # 253 is only the predicted low byte of STATUS_STACK_OVERFLOW; an ordinary exit 253
+        # looks the same, so it never passes on its own (simulated status, not observed).
         out = ("Thread 1 received exception 0xc00000fd (EXCEPTION_STACK_OVERFLOW)\\n" + self._frames(30))
-        self.assertEqual(self._gdb_case(253, out).returncode, 0)
+        proc = self._gdb_case(253, out)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("unverified", proc.stderr)
+
+    def test_stack_overflow_exception_on_replay_with_a_signal_status_qualifies(self):
+        out = ("Thread 1 received exception 0xc00000fd (EXCEPTION_STACK_OVERFLOW)\\n" + self._frames(30))
+        self.assertEqual(self._gdb_case(139, out).returncode, 0)
 
     def test_ordinary_exit_1_then_a_qualifying_fault_on_replay_fails(self):
         out = "Program received signal SIGSEGV, Segmentation fault.\\n" + self._frames(50)
