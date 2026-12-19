@@ -1,0 +1,19 @@
+GNUSTEP_MAKEFILES=/home/gsqual/.local/share/gnustep-cli/System/Library/Makefiles
+include present: include $(GNUSTEP_MAKEFILES)/../../../packages/org.gnustep.tools-xctest/share/gnustep-make/Auxiliary/xctest.make
+make-check exit 0
+2026-12-19 16:04:51.580 xctest[8887:8887] XCTest:   SampleTests: 2 tests PASSED
+2026-12-19 16:04:51.580 xctest[8887:8887] XCTest: 1 tests PASSED
+make-check-explicit exit 0
+2026-12-19 16:04:51.859 xctest[8954:8954] XCTest:   SampleTests: 2 tests PASSED
+2026-12-19 16:04:51.859 xctest[8954:8954] XCTest: 1 tests PASSED
+make-check-failing exit 2
+2026-12-19 16:04:52.138 xctest[9021:9021] XCTest:     testDeliberateFailure...
+2026-12-19 16:04:52.138 xctest[9021:9021] XCTest:     testDeliberateFailure FAILED
+2026-12-19 16:04:52.138 xctest[9021:9021] XCTest:   SampleTests: 1/3 tests FAILED
+2026-12-19 16:04:52.138 xctest[9021:9021] XCTest:   SampleTests.testDeliberateFailure: SampleTests.m:23: ((1 + 1) equal to (3)) failed: ("2") is not equal to ("3")
+shared-library exit 0
+xctest-bundle exit 0
+xctest-bundle-run exit 0
+2026-12-19 16:04:52.384 xctest[9064:9064] XCTest:   SampleTests: 2 tests PASSED
+2026-12-19 16:04:52.384 xctest[9064:9064] XCTest: 1 tests PASSED
+checks done
