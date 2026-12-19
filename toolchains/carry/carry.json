@@ -1422,6 +1422,56 @@
    "order": "0028 in the combined series"
   },
   {
+   "id": "gui-convertrect-mixed-window-linux",
+   "library": "libs-gui",
+   "base": "linux-7892137b",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-gui/linux-7892137b/0029-NSView-return-a-rect-unchanged-between-a-view-in-a-w.patch",
+   "sha256": "5a3fa598cd0b040521cc20efb676a723f46b7be96267e5c41e995b4525493789",
+   "summary": "NSView: -convertRect:fromView:/toView: return the rect unchanged when exactly one of the views is in a window (0026 made them raise; AIManager showed an exception panel); adds Tests/gui/NSView/convertRectMixedWindow.m",
+   "source": "gnustep-cli-new, 2026-12-18, for the regression adwaita found in 0026 (msg 5767863)",
+   "upstream": "not proposed yet (upstream master has the same regression)",
+   "defaults": [],
+   "abi": "unchanged (method bodies only)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "gnustep-cli-new",
+   "verified_by": "Local, Xvfb: convertRectMixedWindow.m fails 4/4 (raises) on the v0.1.15-dev layer with 0026, passes 4/4 with this change and on stock; convertRectNoWindow.m still passes.",
+   "order": "0029 in the combined series"
+  },
+  {
+   "id": "gui-autohide-overlay-scrollers-linux",
+   "library": "libs-gui",
+   "base": "linux-7892137b",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-gui/linux-7892137b/0030-NSScrollView-overlay-scrollers-take-no-space-when-de.patch",
+   "sha256": "087e63b683534abef84a7f695d48b95e4688beb3fbb0c66822b9ba7d8f07cab9",
+   "summary": "NSScrollView: -_autohideScrollers counts no scroller footprint for NSScrollerStyleOverlay scrollers (0025 overestimated the area under overlay themes such as Adwaita and recursed); adds Tests/gui/NSScrollView/autohidesOverlayScrollers.m",
+   "source": "gnustep-cli-new, 2026-12-18, for the regression adwaita found in 0025 (msg 5767863); Adwaita reports NSScrollerStyleOverlay from its scrollers (adwaita, msg 5768788)",
+   "upstream": "not proposed yet (upstream master has the same regression)",
+   "defaults": [],
+   "abi": "unchanged (method bodies only)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "gnustep-cli-new",
+   "verified_by": "Local, Xvfb: autohidesOverlayScrollers.m segfaults (recursion) on the v0.1.15-dev layer with 0025, passes 3/3 with this change and on stock; autohidesScrollers.m still passes.",
+   "order": "0030 in the combined series"
+  },
+  {
    "id": "x11-cairo-surface-dimensions-linux",
    "library": "libs-back",
    "base": "linux-bf3b3ced",

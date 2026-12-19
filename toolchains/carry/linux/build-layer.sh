@@ -157,7 +157,11 @@ if [ -d "$work/src/libs-gui" ]; then
     "libs-gui/Tests/gui/TextSystem/sanityChecksOff.m|fail"
     "libs-gui/Tests/gui/NSCell/typingAttributes.m|fail"
     "libs-gui/Tests/gui/NSCell/typingAttributesLeaks.m|fail"
-    "libs-gui/Tests/gui/NSSegmentedControl/labelPosition.m|fail")
+    "libs-gui/Tests/gui/NSSegmentedControl/labelPosition.m|fail"
+    "libs-gui/Tests/gui/NSScrollView/autohidesScrollers.m|fail"
+    "libs-gui/Tests/gui/NSView/convertRectNoWindow.m|fail"
+    "libs-gui/Tests/gui/NSView/convertRectMixedWindow.m|full"
+    "libs-gui/Tests/gui/NSScrollView/autohidesOverlayScrollers.m|full")
 fi
 if [ -d "$work/src/libs-back" ]; then
   for t in "$work"/src/libs-back/Tests/x11/*.m; do

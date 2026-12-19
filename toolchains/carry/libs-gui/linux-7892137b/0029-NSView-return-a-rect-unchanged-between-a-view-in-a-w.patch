@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Fri, 18 Dec 2026 19:13:45 -0600
+Subject: [PATCH 29/30] NSView: return a rect unchanged between a view in a
+ window and one in none
+
+-convertRect:fromView: and -convertRect:toView: returned the rect
+unchanged when either view had no window.  Converting between two views
+in no window now applies their hierarchy (as -convertPoint: does), but
+when exactly one of the views is in a window the methods reached
+NSAssert(_window == [aView window]) and raised, where they had returned
+the rect.  Apps relied on that: AIManager raised inside
+-_handleAutodisplay: (a pane converting against a tab view not yet in a
+window) and showed an exception panel.
+
+Return the rect unchanged when exactly one of the views is in a window;
+two views in no window, or in the same window, convert through their
+hierarchy as before, and views in two different windows still fail the
+assertion.
+
+Testing: Tests/gui/NSView/convertRectMixedWindow.m converts (1 2 3 4)
+from and to a loose view, from a view in a window and the other way
+round, and checks that nothing raises and the rect comes back
+unchanged.  Without this change all four checks fail (they raise);
+with it they pass.  Tests/gui/NSView/convertRectNoWindow.m still
+passes.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/NSView.m                           |  10 ++-
+ Tests/gui/NSView/convertRectMixedWindow.m | 102 ++++++++++++++++++++++
+ 2 files changed, 110 insertions(+), 2 deletions(-)
+ create mode 100644 Tests/gui/NSView/convertRectMixedWindow.m
+
+diff --git a/Source/NSView.m b/Source/NSView.m
+index faf42b8..50c94dd 100644
+--- a/Source/NSView.m
++++ b/Source/NSView.m
+@@ -1806,7 +1806,11 @@ convert_rect_using_matrices(NSRect aRect, NSAffineTransform *matrix1,
+ {
+   NSAffineTransform *matrix1, *matrix2;
+ 
+-  if (aView == self)
++  /* A view in a window and a view in none share no coordinate system;
++     the rect is returned unchanged, as it always was, rather than
++     failing the assertion below. */
++  if (aView == self
++    || (aView != nil && (_window == nil) != ([aView window] == nil)))
+     {
+       return aRect;
+     }
+@@ -1838,7 +1842,9 @@ convert_rect_using_matrices(NSRect aRect, NSAffineTransform *matrix1,
+ {
+   NSAffineTransform *matrix1, *matrix2;
+ 
+-  if (aView == self)
++  /* See -convertRect:fromView:. */
++  if (aView == self
++    || (aView != nil && (_window == nil) != ([aView window] == nil)))
+     {
+       return aRect;
+     }
+diff --git a/Tests/gui/NSView/convertRectMixedWindow.m b/Tests/gui/NSView/convertRectMixedWindow.m
+new file mode 100644
+index 0000000..017f1ef
+--- /dev/null
++++ b/Tests/gui/NSView/convertRectMixedWindow.m
+@@ -0,0 +1,102 @@
++#include "Testing.h"
++
++#include <math.h>
++
++#include <Foundation/NSAutoreleasePool.h>
++#include <AppKit/NSApplication.h>
++#include <AppKit/NSView.h>
++#include <AppKit/NSWindow.h>
++
++/* Converting a rect between a view in a window and a view in no window
++   returns the rect unchanged (as 0.32 did) instead of raising: the views
++   share no coordinate system.  Converting between two views in no window
++   still applies their hierarchy (convertRectNoWindow.m). */
++
++static BOOL
++same(NSRect r, NSRect s)
++{
++  return fabs(r.origin.x - s.origin.x) < 0.001
++    && fabs(r.origin.y - s.origin.y) < 0.001
++    && fabs(r.size.width - s.size.width) < 0.001
++    && fabs(r.size.height - s.size.height) < 0.001;
++}
++
++int main(int argc, char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++  NSWindow	*window;
++  NSView	*inWindow;
++  NSView	*loose;
++  NSRect	in = NSMakeRect(1, 2, 3, 4);
++  NSRect	r;
++  BOOL		raised;
++
++  START_SET("NSView convertRect between a window and no window")
++
++  NS_DURING
++    {
++      [NSApplication sharedApplication];
++    }
++  NS_HANDLER
++    {
++      if ([[localException name]
++	isEqualToString: NSInternalInconsistencyException])
++	SKIP("It looks like GNUstep backend is not yet installed")
++    }
++  NS_ENDHANDLER
++
++  window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 200, 200)
++				       styleMask: NSTitledWindowMask
++					 backing: NSBackingStoreBuffered
++					   defer: YES];
++  inWindow = AUTORELEASE([[NSView alloc]
++    initWithFrame: NSMakeRect(20, 30, 100, 100)]);
++  [[window contentView] addSubview: inWindow];
++  loose = AUTORELEASE([[NSView alloc]
++    initWithFrame: NSMakeRect(50, 60, 100, 100)]);
++
++  raised = NO;
++  r = NSZeroRect;
++  NS_DURING
++    r = [inWindow convertRect: in fromView: loose];
++  NS_HANDLER
++    raised = YES;
++  NS_ENDHANDLER
++  PASS(!raised && same(r, in),
++    "a view in a window converts a rect from a view in none unchanged");
++
++  raised = NO;
++  r = NSZeroRect;
++  NS_DURING
++    r = [inWindow convertRect: in toView: loose];
++  NS_HANDLER
++    raised = YES;
++  NS_ENDHANDLER
++  PASS(!raised && same(r, in),
++    "a view in a window converts a rect to a view in none unchanged");
++
++  raised = NO;
++  r = NSZeroRect;
++  NS_DURING
++    r = [loose convertRect: in fromView: inWindow];
++  NS_HANDLER
++    raised = YES;
++  NS_ENDHANDLER
++  PASS(!raised && same(r, in),
++    "a view in no window converts a rect from a view in one unchanged");
++
++  raised = NO;
++  r = NSZeroRect;
++  NS_DURING
++    r = [loose convertRect: in toView: inWindow];
++  NS_HANDLER
++    raised = YES;
++  NS_ENDHANDLER
++  PASS(!raised && same(r, in),
++    "a view in no window converts a rect to a view in one unchanged");
++
++  [window release];
++  END_SET("NSView convertRect between a window and no window")
++  DESTROY(arp);
++  return 0;
++}
+-- 
+2.47.3
+
