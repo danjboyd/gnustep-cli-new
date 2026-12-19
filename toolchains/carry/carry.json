@@ -1472,6 +1472,31 @@
    "order": "0030 in the combined series"
   },
   {
+   "id": "gui-font-substitute-astral-linux",
+   "library": "libs-gui",
+   "base": "linux-7892137b",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-gui/linux-7892137b/0031-NSAttributedString-substitute-fonts-for-characters-o.patch",
+   "sha256": "99068db8cbf52d1452bdd7201d22730a9e578afdd7dab3007bef9ab762e41fc8",
+   "summary": "NSAttributedString: -fixFontAttributeInRange: substitutes fonts for characters outside the BMP (emoji, surrogate pairs) by whole code point, with longCharacterIsMember:; adds Tests/gui/TextSystem/fixFontSurrogates.m (needs an emoji font; the layer build installs fonts-noto-color-emoji)",
+   "source": "aimanager-colleague-agent's fe11ad70c (2026-12-18, for Workforce chat emoji), reviewed by gnustep-cli-new; rebased onto 0030 (context of 0020 font-by-name only, changed lines identical)",
+   "upstream": "not proposed yet",
+   "defaults": [],
+   "abi": "unchanged (method bodies only)",
+   "requested_by": [
+    "Workforce"
+   ],
+   "owner": "aimanager-colleague-agent",
+   "verified_by": "Local, Xvfb, gnustep-cli v0.1.15 install (fresh-0115) with Noto Color Emoji: fixFontSurrogates.m fails 1/4 ('the pair's first unit gets a font that covers U+1F9E0') on stock and on the v0.1.15 patched layer, passes 4/4 with the v0.1.15 gui + 0031 (3 runs each, MALLOC_PERTURB_=165). Author's run on iep-dale (0.1.13): stock fails, patched 4/4.",
+   "order": "0031 in the combined series"
+  },
+  {
    "id": "x11-cairo-surface-dimensions-linux",
    "library": "libs-back",
    "base": "linux-bf3b3ced",
@@ -1932,6 +1957,81 @@
    "owner": "adwaita",
    "verified_by": "Local, Xvfb, v0.1.15-dev layer: closesurface.m 4 RENDER errors without, 0 with (3 runs); adwaita: bigpaste under Adwaita with XSynchronize 10/12 runs erred before, 0/10 after. A first version without the -dealloc part crashed typingAttributesLeaks at exit on Ubuntu 26.04 (run 50414084847, use-after-free in -termwindow:); with it, 6/6 runs under MALLOC_PERTURB_=165 pass typingAttributesLeaks, closesurface and offsetsnowm.",
    "order": "0018 in the combined series"
+  },
+  {
+   "id": "x11-cairo-finish-nonretained-before-termwindow-linux",
+   "library": "libs-back",
+   "base": "linux-bf3b3ced",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-back/linux-bf3b3ced/0019-x11-cairo-finish-a-non-retained-window-s-surface-bef.patch",
+   "sha256": "bc577926094d8130365d063f905dba53bbb5f27da4a9854cf14409191743bf24",
+   "summary": "x11/cairo: finish a non-retained window's cairo surface before -termwindow: destroys the X window too (RenderBadPicture, request 139, on close)",
+   "source": "adwaita's 0019 (~/handoff/adwaita-audit/paste139, 2026-12-18)",
+   "upstream": "not proposed yet",
+   "defaults": [],
+   "abi": "unchanged (method bodies)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "adwaita",
+   "verified_by": "With 0020: see x11-closesurfaces-test-linux.",
+   "order": "0019 in the combined series (needs 0018)"
+  },
+  {
+   "id": "x11-cairo-finish-all-surfaces-before-termwindow-linux",
+   "library": "libs-back",
+   "base": "linux-bf3b3ced",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-back/linux-bf3b3ced/0020-x11-cairo-finish-every-surface-on-a-window-before-de.patch",
+   "sha256": "7a7434d75217fd99bfafa560fd551daf36293beda993bb461ba74b9008fdf208",
+   "summary": "x11/cairo: XGCairoModernSurface keeps an unretained table of its instances; -termwindow: finishes every surface still on the window (older ones from before a resize) before XDestroyWindow",
+   "source": "adwaita's 0020 (~/handoff/adwaita-audit/paste139, 2026-12-18)",
+   "upstream": "not proposed yet",
+   "defaults": [],
+   "abi": "unchanged (one class method and a static table on XGCairoModernSurface)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "adwaita",
+   "verified_by": "With 0019: see x11-closesurfaces-test-linux. 0020 alone (earlier local run): 3/12/0/0 errors, so non-retained windows need 0019.",
+   "order": "0020 in the combined series (needs 0018 and 0019)"
+  },
+  {
+   "id": "x11-closesurfaces-test-linux",
+   "library": "libs-back",
+   "base": "linux-bf3b3ced",
+   "platforms": [
+    "linux-amd64-clang",
+    "linux-arm64-clang",
+    "linux-ubuntu2404-amd64-clang",
+    "linux-ubuntu2404-arm64-clang",
+    "linux-ubuntu2604-amd64-clang"
+   ],
+   "path": "libs-back/linux-bf3b3ced/0021-Tests-x11-closesurfaces-every-backing-type-closed-pl.patch",
+   "sha256": "348b99bfdb8c8d9bbe3fe78f40fbd64e358334206ac455e92685fd78d3fcc372",
+   "summary": "Tests/x11/closesurfaces.m: windows of every backing type closed plain and after two resizes, counting RENDER errors per case",
+   "source": "gnustep-cli-new, 2026-12-19, the test for 0019 and 0020",
+   "upstream": "not proposed yet",
+   "defaults": [],
+   "abi": "none (test only)",
+   "requested_by": [
+    "Adwaita"
+   ],
+   "owner": "gnustep-cli-new",
+   "verified_by": "Local, Xvfb, v0.1.15 back (bf3b3ced + 0001-0018, source checked identical) vs + 0019 + 0020, same v0.1.15 root: closesurfaces.m 3 passed / 4 failed (RENDER errors per case: non-retained 3, non-retained resized 12, retained resized 9, buffered resized 9) without; 7/7 with (3 runs each, MALLOC_PERTURB_=165). adwaita: no RenderBadPicture in 9/9 runs under Adwaita.",
+   "order": "0021 in the combined series"
   }
  ]
 }

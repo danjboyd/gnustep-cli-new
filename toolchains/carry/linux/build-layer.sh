@@ -40,8 +40,10 @@ apt-get update -qq
 # stock is built without it, so its backend has no OpenGL. It is only a build
 # dependency: the layer's backend loads libGL at run time (x11-load-libgl-linux).
 # libgl1-mesa-dri and libglx-mesa0: Mesa's llvmpipe, for GLX on Xvfb in the OpenGL tests.
+# fonts-noto-color-emoji: fixFontSurrogates.m (gui 0031) needs a font with emoji; without
+# one it skips on stock and patched alike and the fail-on-stock check cannot hold.
 apt-get install -y -qq --no-install-recommends binutils xvfb xauth libxfixes-dev \
-  libgl-dev libgl1-mesa-dri libglx-mesa0 >/dev/null
+  libgl-dev libgl1-mesa-dri libglx-mesa0 fonts-noto-color-emoji >/dev/null
 
 rm -rf "$work" "$prefix"
 mkdir -p "$work/stock" "$work/pkg" "$work/home" "$prefix" "$out"
@@ -161,11 +163,17 @@ if [ -d "$work/src/libs-gui" ]; then
     "libs-gui/Tests/gui/NSScrollView/autohidesScrollers.m|fail"
     "libs-gui/Tests/gui/NSView/convertRectNoWindow.m|fail"
     "libs-gui/Tests/gui/NSView/convertRectMixedWindow.m|full"
-    "libs-gui/Tests/gui/NSScrollView/autohidesOverlayScrollers.m|full")
+    "libs-gui/Tests/gui/NSScrollView/autohidesOverlayScrollers.m|full"
+    "libs-gui/Tests/gui/TextSystem/fixFontSurrogates.m|fail")
 fi
 if [ -d "$work/src/libs-back" ]; then
   for t in "$work"/src/libs-back/Tests/x11/*.m; do
-    tests+=("libs-back/Tests/x11/$(basename "$t")|record")
+    case "$(basename "$t")" in
+      # back 0019-0021: every backing type must close without a RENDER error, and the
+      # set must not skip with the layer (Xvfb has RENDER).
+      closesurfaces.m) tests+=("libs-back/Tests/x11/closesurfaces.m|full") ;;
+      *) tests+=("libs-back/Tests/x11/$(basename "$t")|record") ;;
+    esac
   done
 fi
 mkdir -p "$work/tests"

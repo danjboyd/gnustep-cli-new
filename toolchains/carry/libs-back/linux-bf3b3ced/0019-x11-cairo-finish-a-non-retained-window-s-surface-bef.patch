@@ -1,0 +1,82 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Sat, 19 Dec 2026 08:30:23 -0600
+Subject: [PATCH] x11/cairo: finish a non-retained window's surface before
+ destroying it too
+
+0018 finishes the double-buffered surface's front buffer before
+-[XGServer termwindow:] destroys the X window, but only for a gdriver
+with GDriverHandlesBacking. A window with NSBackingStoreNonretained has
+no back buffer: XGCairoModernSurface draws straight into the xlib
+surface on the window, never registered as the window's gdriver, and
+freed it after the window was gone, so RENDER still failed with
+RenderBadPicture (request 139) for those windows.
+
+The non-retained surface now registers as the window's gdriver without
+the Expose/Backing protocol bits (gdriver is only used together with
+them elsewhere), termwindow tells any gdriver -windowWillTerminate, and
+the surface finishes whichever surface is on the window. -dealloc's
+clearing from 0018 covers it unchanged.
+
+Testing: four windows of each backing type drawn half-transparent,
+closed and released, on a synchronous connection under Adwaita with
+MALLOC_PERTURB_=165: with 0018 alone, non-retained windows still raise
+(an uncaught NSWindowServerCommunicationException); with this, 0 errors
+for non-retained, retained and buffered, 3 runs each.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/cairo/XGCairoModernSurface.m | 10 ++++++++++
+ Source/x11/XGServerWindow.m         |  5 +++--
+ 2 files changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
+index 52b2c04..715d572 100644
+--- a/Source/cairo/XGCairoModernSurface.m
++++ b/Source/cairo/XGCairoModernSurface.m
+@@ -436,6 +436,10 @@ has_body_inset(gswindow_device_t *device)
+       // use the window surface as the drawing destination.
+ 
+       _surface = windowsurface;
++      /* No backing to handle, but the window still has to tell this
++         surface before it goes (-windowWillTerminate): the surface is
++         on the window itself. */
++      GSWINDEVICE->gdriver = self;
+     }
+   else
+     {
+@@ -481,6 +485,12 @@ has_body_inset(gswindow_device_t *device)
+     {
+       cairo_surface_finish(_windowSurface);
+     }
++  else if (_surface != NULL)
++    {
++      /* Not double-buffered (NSBackingStoreNonretained): the drawing
++         surface is the window's own. */
++      cairo_surface_finish(_surface);
++    }
+ }
+ 
+ - (void) dealloc
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index fc8b107..433bfc8 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -2910,8 +2910,9 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+     }
+   if (window->ident)
+     {
+-      if (window->gdriver != NULL
+-        && (window->gdriverProtocol & GDriverHandlesBacking))
++      /* Any gdriver that has a surface on the window: a non-retained
++         window's surface registers without the backing flags. */
++      if (window->gdriver != NULL)
+         {
+           id driver = (id)window->gdriver;
+ 
+-- 
+2.47.3
+
