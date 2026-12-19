@@ -109,7 +109,15 @@ else
       set +e
       timeout -k 10 300 "$GDB" -batch -ex run -ex 'bt 400' "./$name.exe" > gdb.txt 2>&1
       set -e
-      count=$(grep -c -E "$frame" gdb.txt || true)
+      # The backtrace must come from a fault in this same binary under gdb: gdb has to report
+      # a signal or exception (an ordinary exit, "exited with code", or gdb's own timeout
+      # never qualifies), and only then is the backtrace counted.
+      if ! grep -q -E 'received signal SIG|exception 0xc00000fd|EXCEPTION_STACK_OVERFLOW' gdb.txt \
+         || grep -q -E '\[Inferior [0-9]+ \(process [0-9]+\) exited' gdb.txt; then
+        tail -n 60 gdb.txt
+        echo "$name: under gdb the test did not fault (no signal or exception); not the expected crash" >&2; exit 1
+      fi
+      count=$(sed -n '/received signal\|exception 0xc00000fd\|EXCEPTION_STACK_OVERFLOW/,$p' gdb.txt | grep -c -E "$frame" || true)
       if [ "$count" -lt "$min" ]; then
         tail -n 60 gdb.txt
         echo "$name: the crash is not the expected recursion ($frame seen $count times, need $min)" >&2; exit 1

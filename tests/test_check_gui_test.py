@@ -160,19 +160,46 @@ class CheckGuiTestScript(unittest.TestCase):
         return "Start set:  NSScrollView autohidesScrollers with overlay scrollers\\n"
 
     def test_expected_recursion_crash_is_accepted(self):
-        bt = "".join(f"#{i} 0x0 in -[NSScrollView _autohideScrollers] ()\\n#{i}b in -[NSScrollView tile] ()\\n"
-                     for i in range(50))
+        bt = "Thread 1 received signal SIGSEGV, Segmentation fault.\\n" + self._frames(50)
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139,
                               GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=bt)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("_autohideScrollers in 50 frames", proc.stdout)
 
     def test_wrong_crash_is_rejected(self):
-        bt = "#0 0x0 in objc_msgSend ()\\n#1 0x0 in -[NSView display] ()\\n"
+        bt = "Program received signal SIGSEGV, Segmentation fault.\\n#0 0x0 in objc_msgSend ()\\n#1 0x0 in -[NSView display] ()\\n"
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139,
                               GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=bt)
         self.assertEqual(proc.returncode, 1)
         self.assertIn("not the expected recursion", proc.stderr)
+
+    def _frames(self, n):
+        return "".join(f"#{i} 0x0 in -[NSScrollView _autohideScrollers] ()\\n#{i}b in -[NSScrollView tile] ()\\n"
+                       for i in range(n))
+
+    def _gdb_case(self, code, gdb_out):
+        return self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=code,
+                              GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=gdb_out)
+
+    def test_ordinary_nonzero_exit_inside_the_set_is_not_the_crash(self):
+        # The frames appear (e.g. printed by the test), but gdb saw a normal exit, no fault.
+        proc = self._gdb_case(1, self._frames(50) + "[Inferior 1 (process 42) exited with code 01]\\n")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("did not fault", proc.stderr)
+
+    def test_frames_before_the_fault_do_not_count(self):
+        out = self._frames(50) + "Program received signal SIGSEGV, Segmentation fault.\\n#0 0x0 in objc_msgSend ()\\n"
+        self.assertEqual(self._gdb_case(139, out).returncode, 1)
+
+    def test_timeout_inside_the_set_is_not_the_crash(self):
+        for code in (124, 137):
+            proc = self._gdb_case(code, "Program received signal SIGSEGV\\n" + self._frames(50))
+            self.assertEqual(proc.returncode, 2, code)
+            self.assertIn("timed out", proc.stderr)
+
+    def test_windows_stack_overflow_exception_qualifies(self):
+        out = ("Thread 1 received exception 0xc00000fd (EXCEPTION_STACK_OVERFLOW)\\n" + self._frames(30))
+        self.assertEqual(self._gdb_case(253, out).returncode, 0)
 
     def test_crash_without_a_debugger_is_not_verified(self):
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139)
