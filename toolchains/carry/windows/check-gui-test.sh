@@ -65,7 +65,7 @@ if ! clang $objc_flags -DHAVE_MODE_T=1 -I. -I"$(dirname "$testing_h")" -o "$name
   echo "$name: the test did not build; this is not a test result" >&2; exit 2
 fi
 set +e
-timeout 180 "./$name.exe" > out.txt 2>&1
+timeout -k 10 "${CHECK_GUI_TIMEOUT:-180}" "./$name.exe" > out.txt 2>&1
 code=$?
 set -e
 cat out.txt
@@ -80,18 +80,61 @@ if [ "$expect" = pass ]; then
 else
   # The stock root must fail on the test's own assertions (a "Failed test" line) or crash
   # inside the test (non-zero exit after the set started), never by a skip or a timeout.
-  if [ "$code" -eq 124 ]; then
+  if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
     echo "$name: timed out on the stock root; not a valid negative control" >&2; exit 2
   fi
   if grep -q -E '^Skipped set' out.txt; then
     echo "$name: skipped on the stock root; not a valid negative control" >&2; exit 2
   fi
-  if ! grep -q -E '^Start set' out.txt && [ "$failed" -eq 0 ]; then
+  if ! grep -q -E '^Start set' out.txt; then
     echo "$name: the stock root failed before the test started; not a valid negative control" >&2; exit 2
   fi
   if [ "$failed" -eq 0 ] && [ "$code" -eq 0 ]; then
     echo "$name: expected the stock root to fail the test" >&2; exit 1
   fi
-  grep -E '^(Failed test|Dashed hope)' out.txt | sed "s/^/$name stock failure: /" || echo "$name stock failure: exit $code inside the set (crash)"
+  expectations="$here/stock-expectations/$name.txt"
+  if [ -f "$expectations" ]; then
+    # The documented negative control: exactly these assertions fail ("assert: <text>",
+    # matched against the start of the description), or the test overflows its stack
+    # through the named frames ("crash: <frame regex> <min count>", needs $GDB).
+    tr -d '\r' < "$expectations" > expected.txt
+    if grep -q '^crash: ' expected.txt; then
+      read -r _ frame min < <(grep -m1 '^crash: ' expected.txt)
+      if [ "$failed" -ne 0 ] || [ "$code" -eq 0 ] || grep -q -E '^End set' out.txt; then
+        echo "$name: expected a crash inside the set and no failed assertion" >&2; exit 1
+      fi
+      if [ -z "${GDB:-}" ] || ! command -v "$GDB" > /dev/null; then
+        echo "$name: crashed (exit $code), but no GDB to show the recursion path; not verified" >&2; exit 2
+      fi
+      set +e
+      timeout -k 10 300 "$GDB" -batch -ex run -ex 'bt 400' "./$name.exe" > gdb.txt 2>&1
+      set -e
+      count=$(grep -c -E "$frame" gdb.txt || true)
+      if [ "$count" -lt "$min" ]; then
+        tail -n 60 gdb.txt
+        echo "$name: the crash is not the expected recursion ($frame seen $count times, need $min)" >&2; exit 1
+      fi
+      echo "$name stock failure: crash, exit $code; $frame in $count frames of the backtrace"
+    else
+      sed -n 's/^\(Failed test\|Dashed hope\):.*\.\.\. //p' out.txt > got.txt
+      sed -n 's/^assert: //p' expected.txt > want.txt
+      if [ "$code" -ne 0 ]; then
+        echo "$name: expected assertion failures, but the test exited $code" >&2; exit 1
+      fi
+      while IFS= read -r line; do
+        ok=no
+        while IFS= read -r w; do case "$line" in "$w"*) ok=yes; break ;; esac; done < want.txt
+        [ "$ok" = yes ] || { echo "$name: unexpected failure on the stock root: $line" >&2; exit 1; }
+      done < got.txt
+      while IFS= read -r w; do
+        grep -q -F -- "$w" got.txt || { echo "$name: the expected failure did not happen: $w" >&2; exit 1; }
+      done < want.txt
+      sed "s/^/$name stock failure: /" got.txt
+    fi
+  else
+    # No expectation file (carries 0002, 0006 and the libs-back test): any failed
+    # assertion or crash inside the set counts, as before.
+    grep -E '^(Failed test|Dashed hope)' out.txt | sed "s/^/$name stock failure: /" || echo "$name stock failure: exit $code inside the set (crash)"
+  fi
 fi
 echo "$name ($expect expected): ok"

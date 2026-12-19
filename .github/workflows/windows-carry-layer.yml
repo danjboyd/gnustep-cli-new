@@ -239,9 +239,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
+          # 0010's stock control must show the -_autohideScrollers recursion in a backtrace,
+          # not just a crash: gdb goes into the build root only now, after the layer is built,
+          # so its dependencies can't change what the layer was built against.
+          $build = "$env:RUNNER_TEMP\msys-root"
+          & "$build\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed mingw-w64-clang-x86_64-gdb"
+          if ($LASTEXITCODE -ne 0) { throw "gdb install failed: $LASTEXITCODE" }
+          $env:GDB = (& "$build\usr\bin\cygpath.exe" -u "$build\clang64\bin\gdb.exe")
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          # Stock gui 0.33.0 already has the upstream changes these tests expose (8f902928f's
-          # leak is not in it; 3f5efad1b and 008bce5c8 are), so each must fail on stock.
+          # Each must fail on stock exactly as toolchains/carry/windows/stock-expectations/ says:
+          # 0007/0008 (bugs stock 0.33.0 still has) and 0009 (008bce5c8, in 0.33.0) on named
+          # assertions, 0010 (3f5efad1b, in 0.33.0) by the recursion. Exit 2 is never accepted.
           $tests = @(
             '0007-Release-the-typing-attributes-cells-draw-text-with.patch Tests/gui/NSCell/typingAttributesLeaks.m',
             '0008-NSSegmentedCell-place-a-segment-s-label-by-the-cell-.patch Tests/gui/NSSegmentedControl/labelPosition.m',

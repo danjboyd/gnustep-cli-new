@@ -1,0 +1,208 @@
+"""End-to-end checks of toolchains/carry/windows/check-gui-test.sh with simulated tests.
+
+A fake toolchain root supplies clang, gnustep-config, taskkill, Testing.h and gdb. The fake
+clang "builds" each test into a shell script whose output and exit status come from the
+SIM_* environment, so every result the workflow can see is reproduced on Linux.
+"""
+
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+import textwrap
+import time
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / "toolchains/carry/windows/check-gui-test.sh"
+EXPECT = REPO / "toolchains/carry/windows/stock-expectations"
+GUI = "0007-Release-the-typing-attributes-cells-draw-text-with.patch"
+GUI_TEST = "Tests/gui/NSCell/typingAttributesLeaks.m"
+SEG = "0008-NSSegmentedCell-place-a-segment-s-label-by-the-cell-.patch"
+SEG_TEST = "Tests/gui/NSSegmentedControl/labelPosition.m"
+SCROLL = "0010-NSScrollView-overlay-scrollers-take-no-space-when-de.patch"
+SCROLL_TEST = "Tests/gui/NSScrollView/autohidesOverlayScrollers.m"
+LIVE = "0002-GSTheme-capture-override-originals-at-activation.patch"
+
+
+def _exe(path, body):
+    path.write_text("#!/usr/bin/env bash\n" + textwrap.dedent(body))
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+
+
+def _fail(desc):
+    return f"Failed test:     (2026-12-19 00:00:00.000 +0000) x.m:1 ... {desc}"
+
+
+def _pass(desc):
+    return f"Passed test:     (2026-12-19 00:00:00.000 +0000) x.m:1 ... {desc}"
+
+
+class CheckGuiTestScript(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        root = self.tmp / "root"
+        bin_ = root / "clang64/bin"
+        bin_.mkdir(parents=True)
+        (root / "usr/bin").mkdir(parents=True)
+        tf = root / "clang64/share/GNUstep/Makefiles/TestFramework"
+        tf.mkdir(parents=True)
+        (tf / "Testing.h").write_text("")
+        _exe(bin_ / "gnustep-config", "echo ''\n")
+        _exe(bin_ / "taskkill", "exit 0\n")
+        # The fake compiler: SIM_BUILD=fail fails; otherwise the "binary" prints SIM_OUT
+        # (with \n escapes), optionally sleeps SIM_SLEEP ignoring SIGTERM, exits SIM_CODE.
+        _exe(bin_ / "clang", """\
+            out=
+            while [ $# -gt 0 ]; do [ "$1" = -o ] && { out=$2; shift; }; shift; done
+            [ "${SIM_BUILD:-ok}" = fail ] && { echo "error: simulated" >&2; exit 1; }
+            cat > "$out" <<'EOF'
+            #!/usr/bin/env bash
+            printf '%b' "${SIM_OUT:-}"
+            if [ -n "${SIM_SLEEP:-}" ]; then trap '' TERM; sleep "$SIM_SLEEP"; fi
+            exit "${SIM_CODE:-0}"
+            EOF
+            chmod +x "$out"
+            """)
+        _exe(bin_ / "fakegdb", 'printf \'%b\' "${SIM_GDB:-}"\n')
+        self.root = root
+        self.env = dict(os.environ, PATH=os.environ["PATH"])
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_check(self, expect, patch, test, out="", code=0, **extra):
+        env = dict(self.env, SIM_OUT=out, SIM_CODE=str(code))
+        env.update({k: str(v) for k, v in extra.items()})
+        start = time.monotonic()
+        proc = subprocess.run(
+            ["bash", str(SCRIPT), str(self.root), expect, patch, test],
+            env=env, capture_output=True, text=True, timeout=120)
+        proc.elapsed = time.monotonic() - start
+        return proc
+
+    def _typing(self, fail_truncated=True, fail_placeholder=True, extra=""):
+        lines = ["Start set:  NSCell typing attributes leaks"]
+        t = "truncated text drawing frees its attributes (20 more styles)"
+        p = "text field placeholder drawing frees its attributes (10 more styles)"
+        lines.append(_fail(t) if fail_truncated else _pass(t.replace("20", "0")))
+        lines.append(_fail(p) if fail_placeholder else _pass(p.replace("10", "0")))
+        lines.append(_pass("secure text field drawing frees its attributes (0 more styles)"))
+        if extra:
+            lines.append(extra)
+        lines.append("End set:    NSCell typing attributes leaks")
+        return "\\n".join(lines) + "\\n"
+
+    # --- the documented negative control is the only stock result accepted -------------
+
+    def test_valid_expected_failure_is_accepted(self):
+        proc = self.run_check("fail", GUI, GUI_TEST, self._typing())
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("typingAttributesLeaks stock failure: truncated text drawing", proc.stdout)
+
+    def test_build_failure_is_not_a_result(self):
+        for expect in ("pass", "fail"):
+            proc = self.run_check(expect, GUI, GUI_TEST, SIM_BUILD="fail")
+            self.assertEqual(proc.returncode, 2, (expect, proc.stderr))
+            self.assertIn("did not build", proc.stderr)
+
+    def test_skipped_set_is_rejected(self):
+        out = "Start set:  NSCell typing attributes leaks\\nSkipped set: NSCell typing attributes leaks\\n"
+        self.assertEqual(self.run_check("fail", GUI, GUI_TEST, out).returncode, 2)
+        self.assertEqual(self.run_check("pass", GUI, GUI_TEST, out).returncode, 1)
+
+    def test_timeout_is_bounded_and_rejected_even_if_the_child_ignores_sigterm(self):
+        proc = self.run_check("fail", GUI, GUI_TEST, "Start set:  x\\n",
+                              SIM_SLEEP=60, CHECK_GUI_TIMEOUT=2)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("timed out", proc.stderr)
+        self.assertLess(proc.elapsed, 30)
+
+    def test_unrelated_assertion_is_rejected(self):
+        out = self._typing(extra=_fail("something else entirely"))
+        proc = self.run_check("fail", GUI, GUI_TEST, out)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("unexpected failure", proc.stderr)
+
+    def test_missing_expected_assertion_is_rejected(self):
+        proc = self.run_check("fail", GUI, GUI_TEST, self._typing(fail_placeholder=False))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("did not happen", proc.stderr)
+
+    def test_assertions_plus_a_crash_are_rejected(self):
+        proc = self.run_check("fail", GUI, GUI_TEST, self._typing(), code=139)
+        self.assertEqual(proc.returncode, 1)
+
+    def test_arbitrary_nonzero_before_the_set_is_rejected(self):
+        for code in (1, 2, 127, 139):
+            proc = self.run_check("fail", GUI, GUI_TEST, "loader error\\n", code=code)
+            self.assertEqual(proc.returncode, 2, (code, proc.stderr))
+
+    def test_no_failure_on_stock_is_rejected(self):
+        out = "Start set:  x\\n" + _pass("a") + "\\nEnd set:    x\\n"
+        self.assertEqual(self.run_check("fail", GUI, GUI_TEST, out).returncode, 1)
+
+    def test_segmented_label_expectation_matches_observed_stock(self):
+        lines = ["Start set:  NSSegmentedControl label position",
+                 _fail("a short label is centred in its segment (ink 141-152, centre 100.0)"),
+                 _fail("a long label is centred in its segment (ink 72-175, centre 100.0)"),
+                 _fail("with NSLeftTextAlignment the label sits at the left (ink 94-105)"),
+                 _pass("with NSRightTextAlignment the label sits at the right, inside the segment"),
+                 "End set:    NSSegmentedControl label position"]
+        proc = self.run_check("fail", SEG, SEG_TEST, "\\n".join(lines) + "\\n")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    # --- 0010: a crash counts only with the recursion in the backtrace ------------------
+
+    def _scroll_crash(self):
+        return "Start set:  NSScrollView autohidesScrollers with overlay scrollers\\n"
+
+    def test_expected_recursion_crash_is_accepted(self):
+        bt = "".join(f"#{i} 0x0 in -[NSScrollView _autohideScrollers] ()\\n#{i}b in -[NSScrollView tile] ()\\n"
+                     for i in range(50))
+        proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139,
+                              GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=bt)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("_autohideScrollers in 50 frames", proc.stdout)
+
+    def test_wrong_crash_is_rejected(self):
+        bt = "#0 0x0 in objc_msgSend ()\\n#1 0x0 in -[NSView display] ()\\n"
+        proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139,
+                              GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=bt)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("not the expected recursion", proc.stderr)
+
+    def test_crash_without_a_debugger_is_not_verified(self):
+        proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139)
+        self.assertEqual(proc.returncode, 2)
+
+    def test_assertion_failure_where_a_crash_is_expected_is_rejected(self):
+        out = self._scroll_crash() + _fail("a taller document shows only the vertical overlay scroller") + "\\n"
+        proc = self.run_check("fail", SCROLL, SCROLL_TEST, out, code=0,
+                              GDB=self.root / "clang64/bin/fakegdb")
+        self.assertEqual(proc.returncode, 1)
+
+    # --- pass mode and the carries without expectation files ----------------------------
+
+    def test_pass_mode(self):
+        ok = "Start set:  x\\n" + _pass("a") + "\\nEnd set:    x\\n"
+        self.assertEqual(self.run_check("pass", GUI, GUI_TEST, ok).returncode, 0)
+        self.assertEqual(self.run_check("pass", GUI, GUI_TEST, ok, code=139).returncode, 1)
+        self.assertEqual(self.run_check("pass", GUI, GUI_TEST, self._typing()).returncode, 1)
+
+    def test_carry_without_expectations_keeps_the_old_rule(self):
+        self.assertFalse((EXPECT / "liveSwitch.txt").exists())
+        out = "Start set:  x\\n" + _fail("anything") + "\\n"
+        proc = self.run_check("fail", LIVE, "Tests/gui/GSTheme/liveSwitch.m", out)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_every_new_windows_carry_has_an_expectation_file(self):
+        for name in ("typingAttributesLeaks", "labelPosition", "convertRectMixedWindow",
+                     "autohidesOverlayScrollers"):
+            self.assertTrue((EXPECT / f"{name}.txt").is_file(), name)
+
+
+if __name__ == "__main__":
+    unittest.main()
