@@ -1,0 +1,236 @@
+Description: x11, cairo: a lighter, shorter shadow while a window isn't key
+ GNOME's backdrop windows and Aqua's inactive ones keep the same margin but
+ draw less shadow in it. -setinputstate:: records whether a window with a
+ shadow margin is key and exposes only the margin when that changes;
+ XGCairoModernSurface rebuilds the shadow from a third template fitted to
+ libadwaita 1.7's backdrop windows. Also declares -_placeResizeBandOf:band:
+ (0006 called it before its definition; GCC warned).
+Author: Daniel Boyd
+Forwarded: not yet (to be folded into the window-shadows series)
+Last-Update: 2026-11-12
+---
+diff --git a/Headers/cairo/XGCairoModernSurface.h b/Headers/cairo/XGCairoModernSurface.h
+index f5f18e0..670d441 100644
+--- a/Headers/cairo/XGCairoModernSurface.h
++++ b/Headers/cairo/XGCairoModernSurface.h
+@@ -36,6 +36,7 @@
+     cairo_surface_t *_shadowSurface;
+     /* The window's body_inset the shadow was made for. */
+     int _shadowInset[4];
++    BOOL _shadowInactive;
+ }
+ @end
+ 
+diff --git a/Headers/x11/XGServerWindow.h b/Headers/x11/XGServerWindow.h
+index db41084..edf894e 100644
+--- a/Headers/x11/XGServerWindow.h
++++ b/Headers/x11/XGServerWindow.h
+@@ -115,6 +115,10 @@ typedef struct _gswindow_device_t {
+ 					  the visible part, for resizing */
+   BOOL                  shadow_popover; /* A popover's (a menu's) smaller
+ 					  margin and shadow, not a window's */
++  BOOL                  shadow_inactive; /* Not the key window: a lighter,
++					  shorter shadow in the same
++					  margin, as GNOME's and Aqua's
++					  inactive windows have */
+   int                   body_inset[4]; /* A popover with an arrow: its body
+ 					  inset this far from the frame,
+ 					  left, right, top, bottom, in
+@@ -183,6 +187,9 @@ typedef struct _gswindow_device_t {
+ 		     event: (XButtonEvent *)event;
+ - (void) _shadowSettled: (NSNumber *)windowNumber;
+ - (void) _exposeWholeWindow: (gswindow_device_t *)win;
++- (void) _placeResizeBandOf: (gswindow_device_t *)win
++		       band: (const int *)band;
++- (void) _exposeShadowMargin: (gswindow_device_t *)win;
+ - (BOOL) _compositorRuns;
+ - (void) _compositorChanged;
+ - (void) _processExposedRectangles: (int)win;
+diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
+index 511f4b0..92b6e74 100644
+--- a/Source/cairo/XGCairoModernSurface.m
++++ b/Source/cairo/XGCairoModernSurface.m
+@@ -88,6 +88,42 @@ shadow_alpha(double px, double py, double x0, double x1, double y0, double y1,
+   return side;
+ }
+ 
++/*
++ * The shadow of a window that isn't the key window, in the same margin:
++ * lighter at the edge and falling off about twice as fast, gone some 30
++ * pixels out rather than 55 (libadwaita 1.7's backdrop windows, measured
++ * under Mutter: 0.15, 0.05 and 0.003 at 0, 5 and 30 pixels at the sides;
++ * 0.165, 0.07 and 0.003 below). Above, as much lighter than the key
++ * window's as measured there.
++ */
++static double
++inactive_shadow_alpha(double px, double py, double x0, double x1, double y0,
++		      double y1, double radius, double scale)
++{
++  double dx, dy, corner, d, vertical, side;
++
++  dx = MAX(MAX(x0 + radius - px, px - (x1 - radius)), 0.0);
++  dy = MAX(MAX(y0 + radius - py, py - (y1 - radius)), 0.0);
++  corner = sqrt(dx * dx + dy * dy);
++  if (corner <= radius && px > x0 && px < x1 && py > y0 && py < y1)
++    {
++      return 0.0;
++    }
++  d = MAX(corner - radius, 0.0) / scale;
++  vertical = corner > 0.0 ? dy / corner : 0.0;
++  side = 0.095 * exp(-d / 3.5) + 0.055 * exp(-d / 11.0);
++  if (py < y0 + radius)
++    {
++      return (1.0 - vertical) * side + vertical * 0.09 * exp(-d / 2.2);
++    }
++  if (py > y1 - radius)
++    {
++      return (1.0 - vertical) * side
++	+ vertical * (0.09 * exp(-d / 4.5) + 0.075 * exp(-d / 9.0));
++    }
++  return side;
++}
++
+ /*
+  * One layer of a CSS box-shadow round a rounded box: the box grown by
+  * `spread` (its corner radius too) and moved down by `offset`, blurred by
+@@ -158,11 +194,11 @@ typedef struct {
+ 
+ static cairo_surface_t *
+ shadow_template(cairo_surface_t *similar, const int *margin, int radius,
+-		double scale, BOOL popover)
++		double scale, BOOL popover, BOOL inactive)
+ {
+-  /* One for windows, one for popovers. */
+-  static shadow_cache caches[2];
+-  shadow_cache *cache = &caches[popover ? 1 : 0];
++  /* One for key windows, one for popovers, one for other windows. */
++  static shadow_cache caches[3];
++  shadow_cache *cache = &caches[popover ? 1 : (inactive ? 2 : 0)];
+   int width = margin[0] + 2 * radius + SHADOW_TILE + margin[1];
+   int height = margin[2] + 2 * radius + SHADOW_TILE + margin[3];
+   double x0 = margin[0], x1 = width - margin[1];
+@@ -196,6 +232,8 @@ shadow_template(cairo_surface_t *similar, const int *margin, int radius,
+ 	{
+ 	  row[x] = shadow_pixel(popover
+ 	    ? popover_shadow_alpha(x + 0.5, y + 0.5, x0, x1, y0, y1, radius, scale)
++	    : inactive
++	    ? inactive_shadow_alpha(x + 0.5, y + 0.5, x0, x1, y0, y1, radius, scale)
+ 	    : shadow_alpha(x + 0.5, y + 0.5, x0, x1, y0, y1, radius, scale));
+ 	}
+     }
+@@ -246,7 +284,8 @@ shadow_copy(cairo_t *cr, cairo_surface_t *template, double sx, double sy,
+  */
+ static cairo_surface_t *
+ create_shadow(cairo_surface_t *similar, int width, int height,
+-	      const int *margin, int radius, double scale, BOOL popover)
++	      const int *margin, int radius, double scale, BOOL popover,
++	      BOOL inactive)
+ {
+   int l = margin[0], r = margin[1], t = margin[2], b = margin[3];
+   cairo_surface_t *template, *shadow;
+@@ -258,7 +297,8 @@ create_shadow(cairo_surface_t *similar, int width, int height,
+     {
+       return NULL;
+     }
+-  template = shadow_template(similar, margin, radius, scale, popover);
++  template = shadow_template(similar, margin, radius, scale, popover,
++			     inactive);
+   if (template == NULL)
+     {
+       return NULL;
+@@ -344,13 +384,15 @@ has_body_inset(gswindow_device_t *device)
+     }
+   visible_margin(GSWINDEVICE, margin);
+   memcpy(_shadowInset, GSWINDEVICE->body_inset, sizeof(_shadowInset));
++  _shadowInactive = GSWINDEVICE->shadow_inactive && !GSWINDEVICE->shadow_popover;
+   _shadowSurface = create_shadow(_windowSurface,
+ 				 _surface_dimension(GSWINDEVICE->xframe.size.width),
+ 				 _surface_dimension(GSWINDEVICE->xframe.size.height),
+ 				 margin,
+ 				 GSWINDEVICE->corner_radius,
+ 				 GSWINDEVICE->shadow_scale,
+-				 GSWINDEVICE->shadow_popover);
++				 GSWINDEVICE->shadow_popover,
++				 _shadowInactive);
+ }
+ 
+ - (id) initWithDevice: (void *)device
+@@ -464,7 +506,9 @@ has_body_inset(gswindow_device_t *device)
+   cairo_clip(windowCtx);
+   cairo_set_operator(windowCtx, CAIRO_OPERATOR_SOURCE);
+   if (_shadowSurface != NULL
+-    && memcmp(_shadowInset, GSWINDEVICE->body_inset, sizeof(_shadowInset)) != 0)
++    && (memcmp(_shadowInset, GSWINDEVICE->body_inset, sizeof(_shadowInset)) != 0
++      || _shadowInactive != (GSWINDEVICE->shadow_inactive
++			     && !GSWINDEVICE->shadow_popover)))
+     {
+       [self _makeShadow];
+     }
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index aa6db47..ccc66a1 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -4686,6 +4686,24 @@ swapColors(unsigned char *image_data, NSBitmapImageRep *rep)
+  */
+ - (void) setinputstate: (int)st : (int)win
+ {
++  {
++    gswindow_device_t *window = WINDOW_WITH_TAG(win);
++    BOOL inactive = (st != GSTitleBarKey);
++
++    /* A window with a shadow margin draws a lighter shadow while it isn't
++       the key window. Only the margin changes: expose it, not the
++       contents. */
++    if (win != 0 && window != 0 && window->shadow_inactive != inactive)
++      {
++	window->shadow_inactive = inactive;
++	if (window->shadow_popover == NO
++	  && (window->shadow[0] || window->shadow[1]
++	    || window->shadow[2] || window->shadow[3]))
++	  {
++	    [self _exposeShadowMargin: window];
++	  }
++      }
++  }
+   if (!handlesWindowDecorations)
+     return;
+ 
+@@ -5823,6 +5841,38 @@ _workAreas(Display *dpy, Window root)
+  * is transparent, and the window would vanish until the exposures were
+  * handled. XClearArea with a background of None only sends the exposures.
+  */
++- (void) _exposeShadowMargin: (gswindow_device_t *)win
++{
++  int w = (int)win->xframe.size.width, h = (int)win->xframe.size.height;
++  int l = win->shadow[0], r = win->shadow[1];
++  int t = win->shadow[2], b = win->shadow[3];
++  int c = win->corner_radius;
++  XRectangle rects[8] = {
++    { 0, 0, w, t }, { 0, h - b, w, b },
++    { 0, t, l, h - t - b }, { w - r, t, r, h - t - b },
++    /* The rounded corners show the shadow too. */
++    { l, t, c, c }, { w - r - c, t, c, c },
++    { l, h - b - c, c, c }, { w - r - c, h - b - c, c, c } };
++  int i, n = c > 0 ? 8 : 4;
++
++  if (win->depth == 32)
++    {
++      XSetWindowBackgroundPixmap(dpy, win->ident, None);
++    }
++  for (i = 0; i < n; i++)
++    {
++      if (rects[i].width > 0 && rects[i].height > 0)
++	{
++	  XClearArea(dpy, win->ident, rects[i].x, rects[i].y,
++		     rects[i].width, rects[i].height, True);
++	}
++    }
++  if (win->depth == 32)
++    {
++      XSetWindowBackground(dpy, win->ident, win->xwn_attrs.background_pixel);
++    }
++}
++
+ - (void) _exposeWholeWindow: (gswindow_device_t *)win
+ {
+   if (win->depth == 32)

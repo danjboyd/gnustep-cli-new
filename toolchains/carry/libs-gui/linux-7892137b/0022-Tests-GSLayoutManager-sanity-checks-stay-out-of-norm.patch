@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Tue, 1 Dec 2026 11:19:54 -0600
-Subject: [PATCH 8/8] Tests: GSLayoutManager sanity checks stay out of normal
+Subject: [PATCH 22/27] Tests: GSLayoutManager sanity checks stay out of normal
  builds
 
 TextSystem/sanityChecksOff.m counts calls to -[GSLayoutManager
@@ -21,7 +21,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 
 diff --git a/Tests/gui/TextSystem/sanityChecksOff.m b/Tests/gui/TextSystem/sanityChecksOff.m
 new file mode 100644
-index 00000000..faa69929
+index 0000000..faa6992
 --- /dev/null
 +++ b/Tests/gui/TextSystem/sanityChecksOff.m
 @@ -0,0 +1,102 @@

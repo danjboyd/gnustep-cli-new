@@ -1,0 +1,89 @@
+Description: NSPopover: draw the panel through the theme
+ GSPopoverView drew a fixed dark grey panel with a bevel, and the panel's
+ background colour was hard-coded, so a theme couldn't style popovers.
+ Add -[GSTheme drawPopoverBackground:view:], whose default keeps the old
+ look, and draw the panel through it.
+Origin: other, written for ScreenshotTool #67
+Bug: https://github.com/gnustep/libs-gui/issues/988
+Forwarded: no
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Last-Update: 2026-10-07
+---
+diff --git a/Headers/Additions/GNUstepGUI/GSTheme.h b/Headers/Additions/GNUstepGUI/GSTheme.h
+index 643617cac..30c2d6013 100644
+--- a/Headers/Additions/GNUstepGUI/GSTheme.h
++++ b/Headers/Additions/GNUstepGUI/GSTheme.h
+@@ -840,6 +840,14 @@ APPKIT_EXPORT_CLASS
+  */
+ - (void) drawWindowBackground: (NSRect)frame view: (NSView*)view;
+ 
++/**
++ * Draws the background of an NSPopover's panel into frame, the bounds of
++ * the popover's background view.  The default fills frame with dark grey
++ * and draws a light and dark bevel around it.  A theme overrides this to
++ * draw popovers in its own style.
++ */
++- (void) drawPopoverBackground: (NSRect)frame view: (NSView*)view;
++
+ /**
+  * Draw a border of the specified border type.
+  */
+diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
+index ab420059c..a72c11ec1 100644
+--- a/Source/GSThemeDrawing.m
++++ b/Source/GSThemeDrawing.m
+@@ -340,6 +340,18 @@
+   NSRectFill (frame);
+ }
+ 
++- (void) drawPopoverBackground: (NSRect)frame view: (NSView*)view
++{
++  NSRectEdge sides[] = {NSMinXEdge, NSMaxYEdge, NSMaxXEdge, NSMinYEdge};
++  NSColor *black = [NSColor blackColor];
++  NSColor *white = [NSColor whiteColor];
++  NSColor *colors[] = {white, white, black, black};
++
++  [[NSColor darkGrayColor] set];
++  NSRectFill (frame);
++  NSDrawColorTiledRects(frame, frame, sides, colors, 4);
++}
++
+ - (void) drawBorderType: (NSBorderType)aType 
+                   frame: (NSRect)frame 
+                    view: (NSView*)view
+diff --git a/Source/NSPopover.m b/Source/NSPopover.m
+index 1dc52e3b1..680e7fd97 100644
+--- a/Source/NSPopover.m
++++ b/Source/NSPopover.m
+@@ -38,6 +38,7 @@
+ #import "AppKit/NSNibLoading.h"
+ #import "AppKit/NSStoryboard.h"
+ #import "AppKit/NSGraphics.h"
++#import "GNUstepGUI/GSTheme.h"
+ 
+ // Popover private classes
+ 
+@@ -58,14 +59,7 @@
+ 
+ - (void) drawRect: (NSRect)dirtyRect
+ {
+-  NSRectEdge sides[] = {NSMinXEdge, NSMaxYEdge, NSMaxXEdge, NSMinYEdge};
+-  NSColor *black = [NSColor blackColor];
+-  NSColor *white = [NSColor whiteColor];
+-  NSColor *colors[] = {white, white, black, black};
+-  NSRect bounds = [self bounds];
+-
+-  [super drawRect: dirtyRect];
+-  NSDrawColorTiledRects(bounds, bounds, sides, colors, 4);
++  [[GSTheme theme] drawPopoverBackground: [self bounds] view: self];
+ }
+ 
+ @end
+@@ -264,7 +258,6 @@
+ 							backing: NSBackingStoreRetained
+ 							  defer: NO];
+ 
+-      [_realPanel setBackgroundColor: [NSColor darkGrayColor]];
+       [_realPanel setReleasedWhenClosed: YES];
+       [_realPanel setExcludedFromWindowsMenu: YES];
+       [_realPanel setLevel: NSPopUpMenuWindowLevel];

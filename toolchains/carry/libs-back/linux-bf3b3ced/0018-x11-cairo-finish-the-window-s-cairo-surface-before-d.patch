@@ -1,0 +1,260 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Fri, 18 Dec 2026 17:55:11 -0600
+Subject: [PATCH] x11/cairo: finish the window's cairo surface before
+ destroying the window
+
+XGCairoModernSurface keeps an xlib surface on the X window (the front
+buffer of its double buffer).  Once cairo has composited onto it, the
+surface holds a RENDER Picture for the window.  -[XGServer termwindow:]
+destroys the window, which frees that Picture in the server, and the
+surface's -dealloc later calls cairo_surface_destroy, whose
+XRenderFreePicture then raises RenderBadPicture (request 139).  It shows
+up mostly at the autorelease pool drain as an app exits, and in apps
+that close windows with large images, after the window is gone.
+
+termwindow now tells a backing gdriver -windowWillTerminate first, and
+the surface finishes its window surface while the window still exists.
+As the window now messages its gdriver, a surface that goes away before
+its window (a cached image's window, whose surface is released first)
+takes itself back out of window->gdriver in -dealloc, found by the
+window's number; otherwise termwindow messaged a freed object.
+
+Seen with the build without wraster (depth-24 windows); the fix is
+adwaita's (its csd 0018).
+
+Testing: Tests/x11/closesurface.m draws into four windows on a
+synchronous display connection, closes and releases them, and counts
+the X errors.  Without this change each window gives one RENDER error
+(4); with it, none, in three runs.  Tests/gui/NSCell/typingAttributesLeaks.m
+(libs-gui carry) crashed at exit in -termwindow: on Ubuntu 26.04 with the
+first version of this change, and on every run with MALLOC_PERTURB_=165
+on Debian 13; with the -dealloc part it passes 6 runs of 6 so, as do
+closesurface.m and offsetsnowm.m.  adwaita's bigpaste run under Adwaita
+on Xvfb with --GNU-Debug=XSynchronize erred in 10 of 12 runs before and
+0 of 10 after.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Headers/cairo/XGCairoModernSurface.h |   3 +
+ Source/cairo/XGCairoModernSurface.m  |  25 ++++++
+ Source/x11/XGServerWindow.m          |  12 +++
+ Tests/x11/closesurface.m             | 121 +++++++++++++++++++++++++++
+ 4 files changed, 161 insertions(+)
+ create mode 100644 Tests/x11/closesurface.m
+
+diff --git a/Headers/cairo/XGCairoModernSurface.h b/Headers/cairo/XGCairoModernSurface.h
+index 670d441..09b0ee6 100644
+--- a/Headers/cairo/XGCairoModernSurface.h
++++ b/Headers/cairo/XGCairoModernSurface.h
+@@ -37,6 +37,9 @@
+     /* The window's body_inset the shadow was made for. */
+     int _shadowInset[4];
+     BOOL _shadowInactive;
++    /* The window's number, to find whether the window still exists when
++       the surface goes away. */
++    int _windowNumber;
+ }
+ @end
+ 
+diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
+index 92b6e74..52b2c04 100644
+--- a/Source/cairo/XGCairoModernSurface.m
++++ b/Source/cairo/XGCairoModernSurface.m
+@@ -402,6 +402,7 @@ has_body_inset(gswindow_device_t *device)
+   int surfaceHeight;
+ 
+   gsDevice = device;
++  _windowNumber = GSWINDEVICE->number;
+ 
+   surfaceWidth = _surface_dimension(GSWINDEVICE->xframe.size.width);
+   surfaceHeight = _surface_dimension(GSWINDEVICE->xframe.size.height);
+@@ -468,8 +469,32 @@ has_body_inset(gswindow_device_t *device)
+   return self;
+ }
+ 
++/* Called by -[XGServer termwindow:] just before the X window is
++   destroyed. The xlib surface on the window holds a RENDER Picture
++   for it; destroying the window frees that Picture in the server, so
++   cairo freeing it later (in -dealloc, often at the autorelease pool
++   drain as the app exits) raises RenderBadPicture. Finish the surface
++   while the window still exists. */
++- (void) windowWillTerminate
++{
++  if (_windowSurface != NULL)
++    {
++      cairo_surface_finish(_windowSurface);
++    }
++}
++
+ - (void) dealloc
+ {
++  gswindow_device_t	*window = [XGServer _windowWithTag: _windowNumber];
++
++  /* The window keeps a pointer to its backing driver and messages it when
++     it is destroyed (-windowWillTerminate), so take it back if the window
++     outlives the surface (a cached image's window, say). */
++  if (window != NULL && window == GSWINDEVICE && window->gdriver == self)
++    {
++      window->gdriver = NULL;
++      window->gdriverProtocol &= ~(GDriverHandlesExpose | GDriverHandlesBacking);
++    }
+   if (_windowSurface != NULL)
+     {
+       cairo_surface_destroy(_windowSurface);
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index a121cb4..fc8b107 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -2910,6 +2910,18 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+     }
+   if (window->ident)
+     {
++      if (window->gdriver != NULL
++        && (window->gdriverProtocol & GDriverHandlesBacking))
++        {
++          id driver = (id)window->gdriver;
++
++          if ([driver respondsToSelector: @selector(windowWillTerminate)])
++            {
++              [driver performSelector: @selector(windowWillTerminate)];
++            }
++          window->gdriver = NULL;
++          window->gdriverProtocol = 0;
++        }
+       XDestroyWindow(dpy, window->ident);
+       if (window->gc)
+ 	XFreeGC (dpy, window->gc);
+diff --git a/Tests/x11/closesurface.m b/Tests/x11/closesurface.m
+new file mode 100644
+index 0000000..5fd5806
+--- /dev/null
++++ b/Tests/x11/closesurface.m
+@@ -0,0 +1,121 @@
++/* Closing a window whose cairo surface has drawn to it.
++ *
++ * The modern cairo surface keeps an xlib surface on the X window (the
++ * front buffer of its double buffer).  Once cairo has composited onto it,
++ * that surface holds a RENDER Picture for the window.  -termwindow:
++ * destroyed the window first, which frees the Picture in the server, and
++ * the surface freed it again when it was deallocated (often at the
++ * autorelease pool drain as an app exits): a RenderBadPicture error.
++ *
++ * The test draws into a few windows on a synchronous display connection,
++ * closes and releases them, drains the pool and counts the X errors.
++ */
++#import <Foundation/Foundation.h>
++#import "Testing.h"
++#include "config.h"
++
++#if defined(BUILD_SERVER) && defined(SERVER_x11) && BUILD_SERVER == SERVER_x11
++
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSDisplayServer.h>
++#include <X11/Xlib.h>
++
++static int	renderErrors = 0;
++static int	otherErrors = 0;
++static int	renderOpcode = -1;
++
++static int
++countErrors(Display *d, XErrorEvent *e)
++{
++  if (renderOpcode >= 0 && e->request_code == renderOpcode)
++    {
++      renderErrors++;
++    }
++  else
++    {
++      otherErrors++;
++    }
++  return 0;
++}
++
++@interface FilledView : NSView
++@end
++@implementation FilledView
++- (void) drawRect: (NSRect)r
++{
++  [[NSColor colorWithCalibratedRed: 0.2 green: 0.4 blue: 0.8 alpha: 0.5] set];
++  NSRectFillUsingOperation([self bounds], NSCompositeSourceOver);
++}
++@end
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("closing a window that cairo has drawn to")
++
++  Display	*dpy;
++  int		event;
++  int		error;
++  int		i;
++
++  if (getenv("DISPLAY") == NULL || *getenv("DISPLAY") == '\0')
++    {
++      SKIP("no window server available")
++    }
++
++  [NSApplication sharedApplication];
++  dpy = (Display *)[GSCurrentServer() serverDevice];
++  if (!XQueryExtension(dpy, "RENDER", &renderOpcode, &event, &error))
++    {
++      SKIP("the display has no RENDER extension")
++    }
++  XSynchronize(dpy, True);
++  XSetErrorHandler(countErrors);
++
++  for (i = 0; i < 4; i++)
++    {
++      NSAutoreleasePool	*pool = [NSAutoreleasePool new];
++      NSWindow		*window;
++
++      window = [[NSWindow alloc]
++	initWithContentRect: NSMakeRect(100 + 20 * i, 100, 300, 200)
++		  styleMask: NSTitledWindowMask | NSClosableWindowMask
++		    backing: NSBackingStoreBuffered
++		      defer: NO];
++      [window setReleasedWhenClosed: NO];
++      [window setContentView:
++	[[[FilledView alloc] initWithFrame: NSMakeRect(0, 0, 300, 200)]
++	  autorelease]];
++      [window orderFront: nil];
++      [window display];
++      [window flushWindow];
++      [[NSRunLoop currentRunLoop]
++	runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.1]];
++      [window close];
++      [window release];
++      [pool release];
++    }
++  [[NSRunLoop currentRunLoop]
++    runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.2]];
++  XSync(dpy, False);
++
++  PASS(renderErrors == 0,
++    "closing windows cairo drew to gives no RENDER error (%d)", renderErrors);
++  PASS(otherErrors == 0, "nor any other X error (%d)", otherErrors);
++
++  END_SET("closing a window that cairo has drawn to")
++  return 0;
++}
++
++#else
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("closing a window that cairo has drawn to")
++  SKIP("x11 backend only")
++  END_SET("closing a window that cairo has drawn to")
++  return 0;
++}
++
++#endif
+-- 
+2.47.3
+

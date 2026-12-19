@@ -1,0 +1,158 @@
+Description: Retain cell text colour while drawing a selected table row
+ A cell may be the only owner of its original text colour. Keep that colour
+ alive while the selected-row colour temporarily replaces it, then restore
+ and release it. Includes a deterministic GNUstep lifetime regression.
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Forwarded: not-yet
+Last-Update: 2026-11-12
+Comment: Written with Codex (OpenAI). Local carry; no upstream approval implied.
+---
+diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
+index 08e1764fb..44b2e59cb 100644
+--- a/Source/GSThemeDrawing.m
++++ b/Source/GSThemeDrawing.m
+@@ -3521,7 +3521,7 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+       if (cellSelected && (selectedTextColor != nil)
+ 	  && [cell isKindOfClass: [NSTextFieldCell class]])
+ 	{
+-	  tempColor = [cell textColor];
++	  tempColor = RETAIN([cell textColor]);
+ 	  [(NSTextFieldCell *)cell setTextColor: selectedTextColor];
+ 	}
+ 
+@@ -3532,6 +3532,7 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+ 	{
+ 	  // Restore the cell's text color if we changed it
+ 	  [(NSTextFieldCell *)cell setTextColor: tempColor];
++	  RELEASE(tempColor);
+ 	}
+ 
+       if (i == editedColumn && rowIndex == editedRow)
+diff --git a/Tests/gui/GSTheme/tableRowTextColor.m b/Tests/gui/GSTheme/tableRowTextColor.m
+new file mode 100644
+index 000000000..c81083c3e
+--- /dev/null
++++ b/Tests/gui/GSTheme/tableRowTextColor.m
+@@ -0,0 +1,116 @@
++/* A selected row must keep its cell's original colour alive while drawing.
++ * Written with Codex (OpenAI).
++ */
++#import "Testing.h"
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSTheme.h>
++
++static BOOL colorDeallocated;
++static BOOL drewHighlight;
++
++@interface RowColor : NSColor
++@end
++@implementation RowColor
++- (void) dealloc
++{
++  colorDeallocated = YES;
++  [super dealloc];
++}
++@end
++
++@interface RowCell : NSTextFieldCell
++@end
++@implementation RowCell
++- (void) drawWithFrame: (NSRect)frame inView: (NSView *)view
++{
++  /* Check the lifetime before the theme tries to restore a freed pointer.
++   * Raising here makes the unpatched test fail without relying on a crash.
++   * No graphics context is needed for this lifetime regression.
++   */
++  if (colorDeallocated)
++    [NSException raise: @"RowColorReleased"
++                format: @"The original text colour was released during drawing"];
++  drewHighlight = [[self textColor] isEqual: [NSColor whiteColor]];
++}
++@end
++
++@interface RowTheme : GSTheme
++@end
++@implementation RowTheme
++- (NSColor *) colorNamed: (NSString *)name state: (GSThemeControlState)state
++{
++  if ([name isEqualToString: @"highlightedTableRowTextColor"])
++    return [NSColor whiteColor];
++  return [super colorNamed: name state: state];
++}
++@end
++
++@interface RowDataSource : NSObject
++@end
++@implementation RowDataSource
++- (NSInteger) numberOfRowsInTableView: (NSTableView *)table { return 1; }
++- (id) tableView: (NSTableView *)table
++  objectValueForTableColumn: (NSTableColumn *)column row: (NSInteger)row
++{
++  return @"row";
++}
++@end
++
++int main(void)
++{
++  START_SET("GSTheme table row text colour lifetime")
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqual: NSInternalInconsistencyException]
++      || [[localException name] isEqual: @"NSWindowServerCommunicationException"])
++      SKIP("No backend or display available")
++    else
++      [localException raise];
++  NS_ENDHANDLER
++
++  {
++    NSTableView *table = [[NSTableView alloc]
++      initWithFrame: NSMakeRect(0, 0, 100, 40)];
++    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier: @"a"];
++    RowDataSource *source = [RowDataSource new];
++    RowTheme *theme = [[RowTheme alloc] initWithBundle: nil];
++    RowCell *cell = [[RowCell alloc] initTextCell: @"row"];
++    RowColor *original = [RowColor new];
++    BOOL completed = NO;
++
++    [column setWidth: 100];
++    [column setDataCell: cell];
++    [table addTableColumn: column];
++    [table setDataSource: source];
++    [table reloadData];
++    [table selectRowIndexes: [NSIndexSet indexSetWithIndex: 0]
++      byExtendingSelection: NO];
++    [cell setTextColor: original];
++    RELEASE(original); /* The cell now has the only owning reference. */
++    colorDeallocated = NO;
++    NS_DURING
++      [theme drawTableViewRow: 0 clipRect: [table bounds] inView: table];
++      completed = YES;
++    NS_HANDLER
++      if (![[localException name] isEqual: @"RowColorReleased"])
++        [localException raise];
++    NS_ENDHANDLER
++
++    PASS(completed, "drawing keeps the original text colour alive");
++    PASS(drewHighlight, "the selected cell draws with the theme text colour");
++    PASS(completed && [cell textColor] == original,
++      "drawing restores the original cell text colour");
++    [cell setTextColor: nil];
++    PASS(colorDeallocated, "the original colour is released after use");
++
++    [table setDataSource: nil];
++    RELEASE(cell);
++    RELEASE(column);
++    RELEASE(table);
++    RELEASE(source);
++    RELEASE(theme);
++  }
++  END_SET("GSTheme table row text colour lifetime")
++  return 0;
++}
+diff --git a/Tests/gui/GSTheme/TestInfo b/Tests/gui/GSTheme/TestInfo
+new file mode 100644
+--- /dev/null
++++ b/Tests/gui/GSTheme/TestInfo
+@@ -0,0 +1 @@
++# GSTheme regression tests.

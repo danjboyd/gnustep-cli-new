@@ -1,0 +1,123 @@
+Description: x11: keep a window's contents while it is resized
+ ARGB windows (shadow margin, rounded corners) were created with a
+ transparent background and the default ForgetGravity, so on every step of
+ an interactive resize X discarded the contents and showed the window
+ transparent until the gui had drawn it at the new size. Use
+ NorthWestGravity; redraw the whole window after a margin change by sending
+ exposures without clearing to the background first; and show the whole
+ window at the first flush after a resize, so the margins don't keep the
+ old pixels where they shrank.
+Author: Daniel Boyd
+Forwarded: not yet (to be folded into the window-shadows series)
+Last-Update: 2026-11-11
+---
+diff --git a/Headers/x11/XGServerWindow.h b/Headers/x11/XGServerWindow.h
+index 5029774..16670f7 100644
+--- a/Headers/x11/XGServerWindow.h
++++ b/Headers/x11/XGServerWindow.h
+@@ -127,6 +127,12 @@ typedef struct _gswindow_device_t {
+ 					  window to it: the gui hears of
+ 					  the frame once it settles */
+   NSTimeInterval        shadow_settle_start;
++  NSSize                flushed_size;  /* The X window's size at the last
++					  flush: the first at a new size
++					  shows the whole window, as a
++					  resize keeps the old pixels
++					  (NorthWestGravity) and exposes
++					  nothing where it shrank */
+ 
+   unsigned int          buffer_width;  /* Size in pixels of the current buffers. */
+   unsigned int          buffer_height;
+@@ -169,6 +175,7 @@ typedef struct _gswindow_device_t {
+ - (BOOL) _updateShadowSizeOf: (gswindow_device_t *)win;
+ - (void) _shadowSizeChangedFor: (gswindow_device_t *)win;
+ - (void) _shadowSettled: (NSNumber *)windowNumber;
++- (void) _exposeWholeWindow: (gswindow_device_t *)win;
+ - (BOOL) _compositorRuns;
+ - (void) _compositorChanged;
+ - (void) _processExposedRectangles: (int)win;
+diff --git a/Source/x11/XGServerEvent.m b/Source/x11/XGServerEvent.m
+index 4be064c..c818f57 100644
+--- a/Source/x11/XGServerEvent.m
++++ b/Source/x11/XGServerEvent.m
+@@ -2762,7 +2762,7 @@ static const NSTimeInterval GSShadowSettleLimit = 0.3;
+   /* The window manager's configures, and their exposures, came before the
+      buffers had the margin: show the whole window again, shadow and all,
+      from the new ones. */
+-  XClearArea(dpy, win->ident, 0, 0, 0, 0, True);
++  [self _exposeWholeWindow: win];
+   if (!NSEqualPoints(n.origin, [window frame].origin))
+     {
+       e = [NSEvent otherEventWithType: NSAppKitDefined
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index e2db4e8..7494f59 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -2404,12 +2404,18 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+       window->xwn_attrs.colormap = cmap;
+       window->xwn_attrs.border_pixel = 0;
+       window->xwn_attrs.background_pixel = 0;
++      /* Keep the contents when the window is resized, until the gui has
++	 drawn it at the new size: with the default ForgetGravity, X would
++	 throw them away and show the transparent background, so the whole
++	 window vanished on every step of an interactive resize. Only what
++	 a resize adds starts transparent. */
++      window->xwn_attrs.bit_gravity = NorthWestGravity;
+       window->ident = XCreateWindow(dpy, window->root,
+ 				    NSMinX(frame), NSMinY(frame),
+ 				    NSWidth(frame), NSHeight(frame),
+ 				    0, 32, InputOutput, visual,
+ 				    (CWColormap | CWBorderPixel | CWBackPixel
+-				     | CWOverrideRedirect),
++				     | CWBitGravity | CWOverrideRedirect),
+ 				    &window->xwn_attrs);
+     }
+   else
+@@ -4304,6 +4310,18 @@ swapColors(unsigned char *image_data, NSBitmapImageRep *rep)
+   yi = rect.origin.y = NSHeight(window->xframe) + b - NSMaxY(rect);
+   width = NSWidth(rect);
+   height = NSHeight(rect);
++  if (window->depth == 32
++    && !NSEqualSizes(window->flushed_size, window->xframe.size))
++    {
++      /* The first flush since the window's size changed: the gui has drawn
++	 it at the new size, so show all of it, the margin's shadow too,
++	 where the old pixels were kept. */
++      window->flushed_size = window->xframe.size;
++      xi = yi = 0;
++      width = NSWidth(window->xframe);
++      height = NSHeight(window->xframe);
++      rect = NSMakeRect(0, 0, width, height);
++    }
+ 
+   if (width > 0 || height > 0)
+     {
+@@ -5605,7 +5623,27 @@ _workAreas(Display *dpy, Window root)
+   memcpy(window->body_inset, inset, sizeof(inset));
+   /* The shadow round the old body is in the margin, which the gui never
+      redraws: expose the whole window. */
+-  XClearArea(dpy, window->ident, 0, 0, 0, 0, True);
++  [self _exposeWholeWindow: window];
++}
++
++/*
++ * Has the whole window drawn again from the gui's buffers, without first
++ * clearing it to its background: for a window with an alpha channel that
++ * is transparent, and the window would vanish until the exposures were
++ * handled. XClearArea with a background of None only sends the exposures.
++ */
++- (void) _exposeWholeWindow: (gswindow_device_t *)win
++{
++  if (win->depth == 32)
++    {
++      XSetWindowBackgroundPixmap(dpy, win->ident, None);
++      XClearArea(dpy, win->ident, 0, 0, 0, 0, True);
++      XSetWindowBackground(dpy, win->ident, win->xwn_attrs.background_pixel);
++    }
++  else
++    {
++      XClearArea(dpy, win->ident, 0, 0, 0, 0, True);
++    }
+ }
+ 
+ - (void) setShadow: (BOOL)hasShadow : (int)win

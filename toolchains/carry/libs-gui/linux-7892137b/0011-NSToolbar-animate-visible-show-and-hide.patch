@@ -1,0 +1,511 @@
+Description: Animate visible toolbar show and hide while preserving content dimensions
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Forwarded: not-yet
+Last-Update: 2026-11-12
+Comment: Written with Codex (OpenAI). Local review carry only.
+ Master source commit 3231d70a8; code and tests preserved, ChangeLog omitted.
+---
+diff --git a/Source/GSWindowDecorationView.m b/Source/GSWindowDecorationView.m
+index 87b148739..8dd871d5a 100644
+--- a/Source/GSWindowDecorationView.m
++++ b/Source/GSWindowDecorationView.m
+@@ -26,6 +26,10 @@
+ 
+ #import <Foundation/NSEnumerator.h>
+ #import <Foundation/NSException.h>
++#import <Foundation/NSArray.h>
++#import <Foundation/NSDictionary.h>
++#import <Foundation/NSValue.h>
++#import <Foundation/NSMapTable.h>
+ 
+ #import <GNUstepGUI/GSWindowDecorationView.h>
+ #import "AppKit/NSColor.h"
+@@ -33,6 +37,7 @@
+ #import "AppKit/NSMenuView.h"
+ #import "AppKit/NSScreen.h"
+ #import "AppKit/NSWindow.h"
++#import "AppKit/NSAnimation.h"
+ #import "GNUstepGUI/GSDisplayServer.h"
+ #import "GNUstepGUI/GSTheme.h"
+ 
+@@ -42,6 +47,112 @@
+ - (void)_clearContentView;
+ @end
+ 
++@interface GSWindowDecorationView (ToolbarAnimation)
++- (NSViewAnimation *) _toolbarAnimation;
++- (void) _finishToolbarAnimation;
++- (void) _completeToolbarAnimation: (NSViewAnimation *)animation;
++- (void) _changeWindowHeight: (CGFloat)difference animate: (BOOL)animate;
++@end
++
++/* Window geometry is handled on the GUI thread. The map keeps private
++   animation state out of this exported class's fragile-runtime ivar layout.
++   An active animation retains its target window, which owns the key view. */
++static NSMapTable *toolbarAnimations;
++
++/* Keep animation ownership and temporary frame constraints local to the
++   toolbar resize, rather than starting uncancellable NSWindow animations. */
++@interface GSToolbarWindowAnimation : NSViewAnimation
++{
++  GSWindowDecorationView *_decorationView; /* owned by the target window */
++  NSWindow *_targetWindow; /* retained by the animation description */
++  NSSize _minimumSize;
++  NSSize _maximumSize;
++}
++- (id) initWithWindow: (NSWindow *)aWindow
++      decorationView: (GSWindowDecorationView *)view
++               frame: (NSRect)frame
++    heightDifference: (CGFloat)difference;
++- (void) restoreConstraints;
++@end
++
++@implementation GSToolbarWindowAnimation
++- (id) initWithWindow: (NSWindow *)aWindow
++      decorationView: (GSWindowDecorationView *)view
++               frame: (NSRect)frame
++    heightDifference: (CGFloat)difference
++{
++  NSDictionary *description = [NSDictionary dictionaryWithObjectsAndKeys:
++    aWindow, NSViewAnimationTargetKey,
++    [NSValue valueWithRect: [aWindow frame]], NSViewAnimationStartFrameKey,
++    [NSValue valueWithRect: frame], NSViewAnimationEndFrameKey, nil];
++
++  self = [super initWithViewAnimations:
++    [NSArray arrayWithObject: description]];
++  if (self != nil)
++    {
++      NSSize limit;
++
++      _decorationView = view;
++      _targetWindow = aWindow;
++      _minimumSize = [aWindow minSize];
++      _maximumSize = [aWindow maxSize];
++      if (!NSEqualSizes(_minimumSize, NSZeroSize))
++        {
++          _minimumSize.height += difference;
++          limit = [aWindow minSize];
++          limit.height = MIN(limit.height, _minimumSize.height);
++          [aWindow setMinSize: limit];
++        }
++      if (!NSEqualSizes(_maximumSize, NSZeroSize))
++        {
++          _maximumSize.height += difference;
++          limit = [aWindow maxSize];
++          limit.height = MAX(limit.height, _maximumSize.height);
++          [aWindow setMaxSize: limit];
++        }
++      [self setDuration: [aWindow animationResizeTime: frame]];
++      [self setAnimationBlockingMode: NSAnimationNonblocking];
++    }
++  return self;
++}
++
++- (void) restoreConstraints
++{
++  [_targetWindow setMinSize: _minimumSize];
++  [_targetWindow setMaxSize: _maximumSize];
++}
++
++- (void) setCurrentProgress: (NSAnimationProgress)progress
++{
++  if (_decorationView == nil)
++    {
++      [super setCurrentProgress: progress];
++      return;
++    }
++  /* Completion releases the view's ownership. Keep this animation alive
++     until the current animator callback has returned as well. */
++  if (progress >= 1.0)
++    AUTORELEASE(RETAIN(self));
++  [super setCurrentProgress: progress];
++  if (progress >= 1.0)
++    {
++      GSWindowDecorationView *view = _decorationView;
++
++      _decorationView = nil;
++      [view _completeToolbarAnimation: self];
++    }
++}
++
++- (void) dealloc
++{
++  /* NSAnimation's dealloc stops the animation and can call this subclass's
++     setCurrentProgress: again. It must not retain a deallocating animation
++     or call back to a window released by NSViewAnimation's dealloc. */
++  _decorationView = nil;
++  [super dealloc];
++}
++@end
++
+ @implementation NSWindow (GSWindowDecorationView)
+ /* This method prevents a recursion when removing the contet view of a window. 
+    The method [NSWindow -setContentView:] would again lead to a call to -willRemoveSubview:.
+@@ -340,18 +451,48 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
+       [self setBoundsSize: aRect.size];
+     }
+ 
+-  if ([windowContentView superview] == self)
++  if ([self _toolbarAnimation] == nil && [windowContentView superview] == self)
+     {
+       [windowContentView setFrame:contentViewFrame];
+     }
+ }
+ 
+ - (void) changeWindowHeight: (CGFloat)difference
++{
++  [self _finishToolbarAnimation];
++  [self _changeWindowHeight: difference animate: NO];
++}
++
++- (void) _changeWindowHeight: (CGFloat)difference animate: (BOOL)animate
+ {
+   NSRect orgWindowFrame;
+   NSRect windowFrame;
+   NSRect windowContentFrame;
+ 
++  if (animate && [window isVisible] && difference != 0)
++    {
++      NSRect targetContentRect = contentRect;
++      NSViewAnimation *animation;
++
++      targetContentRect.size.height += difference;
++      windowFrame = [object_getClass(self)
++        frameRectForContentRect: targetContentRect
++        styleMask: [window styleMask]];
++      orgWindowFrame = [window frame];
++      windowFrame.origin.x = orgWindowFrame.origin.x;
++      windowFrame.origin.y = NSMaxY(orgWindowFrame) - NSHeight(windowFrame);
++      animation = [[GSToolbarWindowAnimation alloc]
++        initWithWindow: window decorationView: self frame: windowFrame
++        heightDifference: difference];
++      if (toolbarAnimations == NULL)
++        toolbarAnimations = NSCreateMapTable(NSNonRetainedObjectMapKeyCallBacks,
++          NSObjectMapValueCallBacks, 0);
++      NSMapInsert(toolbarAnimations, self, animation);
++      [animation startAnimation];
++      RELEASE(animation);
++      return;
++    }
++
+   // FIXME: This is needed as long as NSWindow uses fraem limits not content frame limits
+   NSSize aSize = [window minSize];
+   if (!NSEqualSizes(aSize, NSZeroSize))
+@@ -404,8 +545,11 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
+                     styleMask: [window styleMask]];
+ 
+   // Safety Check.
+-  [cv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
+-  [cv resizeWithOldSuperviewSize: oldSize];
++  if ([self _toolbarAnimation] == nil)
++    {
++      [cv setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
++      [cv resizeWithOldSuperviewSize: oldSize];
++    }
+ 
+   [self layout];
+ }
+@@ -466,11 +610,41 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
+ 
+ @implementation GSWindowDecorationView (ToolbarPrivate)
+ 
++- (NSViewAnimation *) _toolbarAnimation
++{
++  return toolbarAnimations ? NSMapGet(toolbarAnimations, self) : nil;
++}
++
++- (void) _completeToolbarAnimation: (NSViewAnimation *)animation
++{
++  if (animation == [self _toolbarAnimation])
++    {
++      [(GSToolbarWindowAnimation *)animation restoreConstraints];
++      NSMapRemove(toolbarAnimations, self);
++      if (NSCountMapTable(toolbarAnimations) == 0)
++        {
++          NSFreeMapTable(toolbarAnimations);
++          toolbarAnimations = NULL;
++        }
++      [self layout];
++    }
++}
++
++- (void) _finishToolbarAnimation
++{
++  NSViewAnimation *animation = RETAIN([self _toolbarAnimation]);
++
++  [animation stopAnimation]; /* NSViewAnimation finishes at its end frame. */
++  RELEASE(animation);
++}
++
+ - (void) addToolbarView: (GSToolbarView*)toolbarView
+ {
+   CGFloat newToolbarViewHeight;
+   CGFloat contentYOrigin;
+ 
++  [self _finishToolbarAnimation];
++
+   hasToolbar = YES;
+   [toolbarView setFrameSize: NSMakeSize(contentRect.size.width, 100)];
+   // Will recalculate the layout
+@@ -493,26 +667,34 @@ static inline NSRect RectWithSizeScaledByFactor(NSRect aRect, CGFloat factor)
+           newToolbarViewHeight)];
+   [self addSubview: toolbarView];
+ 
+-  [self changeWindowHeight: newToolbarViewHeight];  
++  [self _changeWindowHeight: newToolbarViewHeight animate: YES];
+ }
+ 
+ - (void) removeToolbarView: (GSToolbarView *)toolbarView
+ {
+-  CGFloat toolbarViewHeight = [toolbarView frame].size.height;
++  CGFloat toolbarViewHeight;
++
++  [self _finishToolbarAnimation];
++  toolbarViewHeight = [toolbarView frame].size.height;
+ 
+   // Unplug the toolbar view
+   hasToolbar = NO;
+   [toolbarView removeFromSuperviewWithoutNeedingDisplay];
+ 
+-  [self changeWindowHeight: -toolbarViewHeight];  
++  [self _changeWindowHeight: -toolbarViewHeight animate: YES];
+ }
+ 
+ - (void) adjustToolbarView: (GSToolbarView *)toolbarView
+ {
+   // Frame and height
+-  NSRect toolbarViewFrame = [toolbarView frame];
+-  CGFloat toolbarViewHeight = toolbarViewFrame.size.height;
+-  CGFloat newToolbarViewHeight = [toolbarView _heightFromLayout];
++  NSRect toolbarViewFrame;
++  CGFloat toolbarViewHeight;
++  CGFloat newToolbarViewHeight;
++
++  [self _finishToolbarAnimation];
++  toolbarViewFrame = [toolbarView frame];
++  toolbarViewHeight = toolbarViewFrame.size.height;
++  newToolbarViewHeight = [toolbarView _heightFromLayout];
+   
+   if (toolbarViewHeight != newToolbarViewHeight)
+     {
+diff --git a/Tests/gui/NSToolbar/README b/Tests/gui/NSToolbar/README
+new file mode 100644
+index 000000000..eb3fd18bb
+--- /dev/null
++++ b/Tests/gui/NSToolbar/README
+@@ -0,0 +1,19 @@
++NSToolbar layout and visibility workstream
++========================================
++
++Preferred execution environment: Linux, with a private Xvfb display and a
++verified private GNUstep defaults root. The source uses GNUstep/GCC syntax.
++
++Item mode layout belongs to NSToolbar.m. modeLayout.m exercises unmodified
++standard items, size/display transitions, a round trip and hidden changes.
++It deliberately does not set an empty label to force separator invalidation.
++
++Window resize presentation belongs to GSWindowDecorationView.m. Its private
++animation owns the visible toolbar transition; the shared decoration-height
++entry point remains synchronous. Private map storage preserves the exported
++class layout. visibilityAnimation.m observes intermediate frames, fixed top
++and content dimensions, frame limits, rapid toggles and ordered-out windows.
++
++Native macOS/Windows behavior and theme-specific sheet presentation require
++separate validation. Ordinary GNUstep and GUI-drawn decorations are covered
++by the Linux test runs; Gumdrop compatibility so far is a source-only audit.
+diff --git a/Tests/gui/NSToolbar/visibilityAnimation.m b/Tests/gui/NSToolbar/visibilityAnimation.m
+new file mode 100644
+index 000000000..722d31668
+--- /dev/null
++++ b/Tests/gui/NSToolbar/visibilityAnimation.m
+@@ -0,0 +1,190 @@
++/* Check real frame updates during toolbar visibility changes.
++ * Written with Codex (OpenAI). Preferred execution environment: Linux/Xvfb.
++ */
++#import "Testing.h"
++#import <AppKit/AppKit.h>
++#include <math.h>
++
++@interface VisibilityWindow : NSWindow
++{
++  NSMutableArray *frames;
++  NSSize contentSize;
++  CGFloat top;
++  BOOL recording;
++  BOOL changedContentSize;
++  BOOL changedTop;
++}
++- (void) beginRecording;
++- (BOOL) hasIntermediateFrameBetween: (CGFloat)a and: (CGFloat)b;
++- (BOOL) keptContentSize;
++- (BOOL) keptTop;
++@end
++
++@implementation VisibilityWindow
++- (NSTimeInterval) animationResizeTime: (NSRect)frame { return 0.18; }
++- (void) beginRecording
++{
++  DESTROY(frames);
++  frames = [NSMutableArray new];
++  contentSize = [[self contentView] frame].size;
++  top = NSMaxY([self frame]);
++  changedContentSize = changedTop = NO;
++  recording = YES;
++}
++- (void) setFrame: (NSRect)frame display: (BOOL)display
++{
++  [super setFrame: frame display: display];
++  if (recording)
++    {
++      [frames addObject: [NSValue valueWithRect: frame]];
++      if (fabs(NSMaxY(frame) - top) > 0.01)
++        changedTop = YES;
++      if (!NSEqualSizes(contentSize, [[self contentView] frame].size))
++        changedContentSize = YES;
++    }
++}
++- (BOOL) hasIntermediateFrameBetween: (CGFloat)a and: (CGFloat)b
++{
++  NSEnumerator *enumerator = [frames objectEnumerator];
++  NSValue *value;
++  while ((value = [enumerator nextObject]) != nil)
++    {
++      CGFloat h = NSHeight([value rectValue]);
++      if (h > MIN(a, b) + 0.01 && h < MAX(a, b) - 0.01)
++        return YES;
++    }
++  return NO;
++}
++- (BOOL) keptContentSize { return !changedContentSize; }
++- (BOOL) keptTop { return !changedTop; }
++- (void) dealloc
++{
++  recording = NO;
++  DESTROY(frames);
++  [super dealloc];
++}
++@end
++
++@interface VisibilityDelegate : NSObject
++@end
++@implementation VisibilityDelegate
++- (NSToolbarItem *) toolbar: (NSToolbar *)toolbar
++      itemForItemIdentifier: (NSString *)identifier
++  willBeInsertedIntoToolbar: (BOOL)inserted { return nil; }
++- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)toolbar
++{
++  return [NSArray arrayWithObject: NSToolbarFlexibleSpaceItemIdentifier];
++}
++- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)toolbar
++{
++  return [self toolbarDefaultItemIdentifiers: toolbar];
++}
++@end
++
++static void settle(void)
++{
++  [[NSRunLoop currentRunLoop]
++    runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.35]];
++}
++
++int main(void)
++{
++  START_SET("NSToolbar visibility animation")
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqual: NSInternalInconsistencyException]
++      || [[localException name] isEqual: @"NSWindowServerCommunicationException"])
++      SKIP("No display or backend available")
++    else
++      [localException raise];
++  NS_ENDHANDLER
++
++  {
++    VisibilityWindow *window = [[VisibilityWindow alloc]
++      initWithContentRect: NSMakeRect(100, 100, 400, 250)
++      styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
++    NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier: @"visibility"];
++    VisibilityDelegate *delegate = [VisibilityDelegate new];
++    NSSize shownSize;
++    NSSize initialContentSize;
++    CGFloat shownHeight, hiddenHeight, initialTop, returnedHeight;
++
++    [window setReleasedWhenClosed: NO];
++    [toolbar setDelegate: delegate];
++    [window setToolbar: toolbar];
++    [window orderFront: nil];
++    settle();
++    shownSize = [window frame].size;
++    shownHeight = shownSize.height;
++    initialTop = NSMaxY([window frame]);
++    initialContentSize = [[window contentView] frame].size;
++    /* Exact limits exercise the temporary constraint range needed by an
++       animation, rather than letting its frames clamp to an endpoint. */
++    [window setMinSize: shownSize];
++    [window setMaxSize: shownSize];
++
++    [window beginRecording];
++    [toolbar setVisible: NO];
++    returnedHeight = NSHeight([window frame]);
++    settle();
++    hiddenHeight = NSHeight([window frame]);
++    PASS(returnedHeight > hiddenHeight,
++      "visible hide returns before reaching its end frame");
++    PASS(hiddenHeight < shownHeight, "hide reduces the final window height");
++    PASS([window hasIntermediateFrameBetween: shownHeight and: hiddenHeight],
++      "hide produces intermediate window frames");
++    PASS([window keptTop] && fabs(NSMaxY([window frame]) - initialTop) < 1,
++      "hide keeps the window top fixed");
++    PASS([window keptContentSize]
++      && NSEqualSizes([[window contentView] frame].size, initialContentSize),
++      "hide preserves content dimensions throughout the resize");
++    PASS([window minSize].height == hiddenHeight
++      && [window maxSize].height == hiddenHeight,
++      "hide updates the final frame constraints");
++
++    [window beginRecording];
++    [toolbar setVisible: YES];
++    PASS(NSHeight([window frame]) < shownHeight,
++      "visible show returns before reaching its end frame");
++    settle();
++    PASS(NSHeight([window frame]) == shownHeight,
++      "show restores the original window height");
++    PASS([window hasIntermediateFrameBetween: hiddenHeight and: shownHeight],
++      "show produces intermediate window frames");
++    PASS([window keptTop] && fabs(NSMaxY([window frame]) - initialTop) < 1,
++      "show keeps the window top fixed");
++    PASS([window keptContentSize]
++      && NSEqualSizes([[window contentView] frame].size, initialContentSize),
++      "show preserves content dimensions throughout the resize");
++    PASS(NSEqualSizes([window minSize], shownSize)
++      && NSEqualSizes([window maxSize], shownSize),
++      "show restores the frame constraints");
++
++    [window beginRecording];
++    [toolbar setVisible: NO];
++    [toolbar setVisible: YES];
++    [toolbar setVisible: NO];
++    settle();
++    PASS(NSHeight([window frame]) == hiddenHeight
++      && [window minSize].height == hiddenHeight,
++      "rapid toggles finish at the requested geometry without stale resizes");
++    PASS([window keptContentSize] && [window keptTop],
++      "rapid toggles preserve content size and the top edge");
++
++    [window orderOut: nil];
++    [toolbar setVisible: YES];
++    PASS(NSHeight([window frame]) == shownHeight,
++      "an ordered-out window changes toolbar visibility synchronously");
++    settle();
++    PASS(NSHeight([window frame]) == shownHeight,
++      "no previous animation changes an ordered-out window later");
++    [window setToolbar: nil];
++    [toolbar setDelegate: nil];
++    RELEASE(toolbar);
++    RELEASE(delegate);
++    RELEASE(window);
++  }
++  END_SET("NSToolbar visibility animation")
++  return 0;
++}

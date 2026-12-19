@@ -1,7 +1,7 @@
-From 990cd16d7abeb92d9ab3f7d4b83205398ab5c47e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Todd White <todd.white@thalion.global>
 Date: Sun, 26 Jul 2026 19:19:38 -0400
-Subject: [PATCH 2/9] Add --enable-wraster configure option
+Subject: [PATCH 13/16] Add --enable-wraster configure option
 
 (cherry picked from commit db5c482dc1388dda4b66c4ae1abe531ab7c0315e)
 ---
@@ -38,7 +38,7 @@ index fc6e2e9..ad11565 100644
  WITH_GLITZ=@WITH_GLITZ@
  
 diff --git a/configure b/configure
-index 55ce041..c9a4e81 100755
+index 28084d5..1914bf0 100755
 --- a/configure
 +++ b/configure
 @@ -653,6 +653,7 @@ WARN_FLAGS
@@ -57,7 +57,7 @@ index 55ce041..c9a4e81 100755
  
  Optional Packages:
    --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
-@@ -7582,6 +7584,23 @@ fi
+@@ -7592,6 +7594,23 @@ fi
  #--------------------------------------------------------------------
  WITH_WRASTER=no
  
@@ -82,10 +82,10 @@ index 55ce041..c9a4e81 100755
  # Revert to previous flags (removing added GNUstep flags)
  CPPFLAGS=${GRAPHIC_CFLAGS}
 diff --git a/configure.ac b/configure.ac
-index 93b8ba1..586f7a6 100644
+index 19b1e67..ba62312 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -551,6 +551,25 @@ fi
+@@ -554,6 +554,25 @@ fi
  WITH_WRASTER=no
  AC_SUBST(WITH_WRASTER)
  
@@ -111,3 +111,6 @@ index 93b8ba1..586f7a6 100644
  # Revert to previous flags (removing added GNUstep flags)
  CPPFLAGS=${GRAPHIC_CFLAGS}
  LDFLAGS=${GRAPHIC_LFLAGS}
+-- 
+2.47.3
+

@@ -1,0 +1,480 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Fri, 6 Nov 2026 13:07:08 -0600
+Subject: [PATCH 16/16] x11: don't write _NET_WM_USER_TIME 0 when there is no
+ user time
+
+-setinputfocus: writes _NET_WM_USER_TIME from -lastTime.  -lastTime answers
+CurrentTime, which is 0, before the backend has seen an event and again
+once the last event is more than half a second old.  In this property 0
+means the window should not get the focus when it is mapped, so Mutter
+stacks the window below the focused one.  An application's first window
+opens behind whatever the user was looking at, and it can look as if the
+application didn't start.
+
+-setinputfocus: now writes the property only when -lastTime has a real
+time.  A window that had one keeps it.  XSetInputFocus is unchanged.
+
+Testing: Tests/x11/usertime.m starts the x11 tests' stand-in EWMH window
+manager, because the backend writes the property only under one, and reads
+_NET_WM_USER_TIME back after -setinputfocus:.  A window focused before any
+event, and one focused once the last event is out of date, must have no
+property.  A window focused just after an event must have that event's
+time, which guards against the write being lost altogether.  Focusing that
+window again later must leave its time alone.  It reads only the property,
+so that is enough to catch the 0 being written; what a window manager does
+with the property isn't tested there.  Without this change 3 of the 4 checks
+fail; with it all 4 pass.  The whole suite, with libs-gui 549f63913: 290
+passed, none failed; on master with the new test added, 287 passed and only
+those 3 failed.
+
+Under GNOME Shell 48.7 (X11, private Xvfb), with another application's
+window focused, a small program opened a window with -makeKeyAndOrderFront:
+when launching finished, 3 runs each:
+- master: the window has _NET_WM_USER_TIME 0 and stays below the other
+  application's window;
+- with this change: it has no property and comes up on top.
+
+The same runs opened a second window 3 seconds later, after the other
+application had been activated again.  On master it stays behind; with this
+change it comes up on top, because the choice is then left to the window
+manager's own rules.
+
+Not covered: a real Wayland session (XWayland), other window managers, and
+windows the gui decorates.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+Carry note: also adds Tests/x11/FakeWindowManager.h, the fake EWMH window
+manager the test uses, unchanged from upstream libs-back master (it is
+newer than the pin bf3b3ced). Test-only; nothing installed changes.
+---
+ Source/x11/XGServerWindow.m   |  14 ++-
+ Tests/x11/FakeWindowManager.h | 216 ++++++++++++++++++++++++++++++++++
+ Tests/x11/usertime.m          | 163 +++++++++++++++++++++++++
+ 3 files changed, 390 insertions(+), 3 deletions(-)
+ create mode 100644 Tests/x11/FakeWindowManager.h
+ create mode 100644 Tests/x11/usertime.m
+
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index 113dca3..011bf71 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -4674,9 +4674,17 @@ swapColors(unsigned char *image_data, NSBitmapImageRep *rep)
+     {
+       Time last = [self lastTime];
+ 
+-      NSDebugLLog(@"Focus", @"Setting user time for %lu to %lu", window->ident, last);
+-      XChangeProperty(dpy, window->ident, generic._NET_WM_USER_TIME_ATOM, XA_CARDINAL, 32,
+-                      PropModeReplace, (unsigned char *)&last, 1);
++      /* -lastTime answers CurrentTime (0) before the first event and once
++       * the last one is out of date.  That is no user time to report: in
++       * this property 0 asks the window manager not to focus the window
++       * when it is mapped, and Mutter then stacks it below the focused one.
++       */
++      if (last != CurrentTime)
++        {
++          NSDebugLLog(@"Focus", @"Setting user time for %lu to %lu", window->ident, last);
++          XChangeProperty(dpy, window->ident, generic._NET_WM_USER_TIME_ATOM, XA_CARDINAL, 32,
++                          PropModeReplace, (unsigned char *)&last, 1);
++        }
+     }
+ 
+   NSDebugLLog(@"Focus", @"Setting focus to %lu", window->number);
+diff --git a/Tests/x11/FakeWindowManager.h b/Tests/x11/FakeWindowManager.h
+new file mode 100644
+index 0000000..8b846d6
+--- /dev/null
++++ b/Tests/x11/FakeWindowManager.h
+@@ -0,0 +1,216 @@
++/* A window manager for the offsets tests, forked by the test that needs one.
++ *
++ * It announces itself the way an EWMH window manager does and advertises
++ * _NET_REQUEST_FRAME_EXTENTS.  What it does then depends on the mode:
++ *
++ * FakeWMDecorating answers that message with four zeros, which is what recent
++ * Mutter releases do, and publishes the real extents as the window is mapped.
++ *
++ * FakeWMReparenting answers with zeros as well, and puts the window inside a
++ * frame, publishing the real extents after the reparent, so a client reading
++ * the property as soon as it sees the ReparentNotify reads the earlier answer.
++ *
++ * FakeWMUndecorated maps windows and decorates nothing, which is how a
++ * rootless X server driving a native window manager can behave.
++ */
++#ifndef FAKE_WINDOW_MANAGER_H
++#define FAKE_WINDOW_MANAGER_H
++
++#include <X11/Xlib.h>
++#include <X11/Xatom.h>
++#include <stdlib.h>
++#include <unistd.h>
++#include <signal.h>
++
++/* The height of the window manager's title bar. */
++#define FAKE_WM_TOP 37
++
++enum
++{
++  /* Decorates, and publishes the extents as the window is mapped. */
++  FakeWMDecorating = 0,
++  /* Decorates by reparenting, and publishes the extents afterwards. */
++  FakeWMReparenting = 1,
++  /* Maps windows and decorates nothing at all. */
++  FakeWMUndecorated = 2
++};
++
++/* The windows being probed are destroyed as soon as they have been measured,
++ * so a request naming one can fail at any point.  Xlib's default handler
++ * exits, which would take the window manager down in the middle of a run.
++ */
++static int
++fakeWMIgnoreError(Display *d, XErrorEvent *e)
++{
++  return 0;
++}
++
++static void
++fakeWMSetExtents(Display *dpy, Window w, long top)
++{
++  Atom	extents = XInternAtom(dpy, "_NET_FRAME_EXTENTS", False);
++  long	v[4];
++
++  v[0] = 0; v[1] = 0; v[2] = top; v[3] = 0;
++  XChangeProperty(dpy, w, extents, XA_CARDINAL, 32, PropModeReplace,
++    (unsigned char *)v, 4);
++  XFlush(dpy);
++}
++
++/* Runs in the child and never returns. */
++static void
++fakeWMRun(int mode)
++{
++  Display	*dpy;
++  Window	root;
++  Window	check;
++  Atom		supported[4];
++  Atom		netCheck;
++  Atom		netRequest;
++
++  dpy = XOpenDisplay(NULL);
++  if (dpy == NULL)
++    {
++      _exit(1);
++    }
++  XSetErrorHandler(fakeWMIgnoreError);
++  root = DefaultRootWindow(dpy);
++  netCheck = XInternAtom(dpy, "_NET_SUPPORTING_WM_CHECK", False);
++  netRequest = XInternAtom(dpy, "_NET_REQUEST_FRAME_EXTENTS", False);
++
++  check = XCreateSimpleWindow(dpy, root, -100, -100, 1, 1, 0, 0, 0);
++  XChangeProperty(dpy, check, netCheck, XA_WINDOW, 32, PropModeReplace,
++    (unsigned char *)&check, 1);
++  XChangeProperty(dpy, check, XInternAtom(dpy, "_NET_WM_NAME", False),
++    XInternAtom(dpy, "UTF8_STRING", False), 8, PropModeReplace,
++    (unsigned char *)"testwm", 6);
++
++  supported[0] = netCheck;
++  supported[1] = netRequest;
++  supported[2] = XInternAtom(dpy, "_NET_FRAME_EXTENTS", False);
++  supported[3] = XInternAtom(dpy, "_NET_WM_NAME", False);
++  XChangeProperty(dpy, root, XInternAtom(dpy, "_NET_SUPPORTED", False),
++    XA_ATOM, 32, PropModeReplace, (unsigned char *)supported, 4);
++
++  XSelectInput(dpy, root, SubstructureRedirectMask | SubstructureNotifyMask);
++  /* Announced last, so a client that sees it finds the rest in place. */
++  XChangeProperty(dpy, root, netCheck, XA_WINDOW, 32, PropModeReplace,
++    (unsigned char *)&check, 1);
++  XFlush(dpy);
++
++  for (;;)
++    {
++      XEvent	e;
++
++      XNextEvent(dpy, &e);
++      if (e.type == ClientMessage && e.xclient.message_type == netRequest)
++	{
++	  /* One that decorates nothing has no extents to report. */
++	  if (mode != FakeWMUndecorated)
++	    {
++	      fakeWMSetExtents(dpy, e.xclient.window, 0);
++	    }
++	}
++      else if (e.type == MapRequest)
++	{
++	  if (mode == FakeWMUndecorated)
++	    {
++	      XMapWindow(dpy, e.xmaprequest.window);
++	      XFlush(dpy);
++	    }
++	  else if (mode == FakeWMReparenting)
++	    {
++	      XWindowAttributes	wa;
++	      Window		frame;
++
++	      XGetWindowAttributes(dpy, e.xmaprequest.window, &wa);
++	      frame = XCreateSimpleWindow(dpy, root, wa.x, wa.y,
++		wa.width, wa.height + FAKE_WM_TOP, 0, 0, 0);
++	      XReparentWindow(dpy, e.xmaprequest.window, frame,
++		0, FAKE_WM_TOP);
++	      XMapWindow(dpy, frame);
++	      XMapWindow(dpy, e.xmaprequest.window);
++	      XFlush(dpy);
++	      usleep(200000);
++	      fakeWMSetExtents(dpy, e.xmaprequest.window, FAKE_WM_TOP);
++	    }
++	  else
++	    {
++	      fakeWMSetExtents(dpy, e.xmaprequest.window, FAKE_WM_TOP);
++	      XMapWindow(dpy, e.xmaprequest.window);
++	      XFlush(dpy);
++	    }
++	}
++      else if (e.type == MapNotify && mode == FakeWMDecorating
++	&& e.xmap.window != check)
++	{
++	  fakeWMSetExtents(dpy, e.xmap.window, FAKE_WM_TOP);
++	}
++    }
++}
++
++/* Wait for the child to announce itself, so the backend finds a window
++ * manager when it starts.  Answers NO if it never appears.
++ */
++static BOOL
++fakeWMWait(void)
++{
++  Display	*dpy;
++  Atom		netCheck;
++  unsigned	i;
++
++  dpy = XOpenDisplay(NULL);
++  if (dpy == NULL)
++    {
++      return NO;
++    }
++  netCheck = XInternAtom(dpy, "_NET_SUPPORTING_WM_CHECK", False);
++  for (i = 0; i < 200; i++)
++    {
++      Atom		type;
++      int		format;
++      unsigned long	nitems;
++      unsigned long	after;
++      unsigned char	*data = NULL;
++
++      if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), netCheck, 0, 1,
++	    False, XA_WINDOW, &type, &format, &nitems, &after, &data)
++	  == Success && data != NULL)
++	{
++	  XFree(data);
++	  if (nitems == 1)
++	    {
++	      XCloseDisplay(dpy);
++	      return YES;
++	    }
++	}
++      usleep(50000);
++    }
++  XCloseDisplay(dpy);
++  return NO;
++}
++
++/* Answers the process id of the window manager, or -1. */
++static pid_t
++fakeWMStart(int mode)
++{
++  pid_t	wm = fork();
++
++  if (wm == 0)
++    {
++      fakeWMRun(mode);
++      _exit(0);
++    }
++  if (wm < 0)
++    {
++      return -1;
++    }
++  if (fakeWMWait() == NO)
++    {
++      kill(wm, SIGKILL);
++      return -1;
++    }
++  return wm;
++}
++
++#endif
+diff --git a/Tests/x11/usertime.m b/Tests/x11/usertime.m
+new file mode 100644
+index 0000000..89bbeb7
+--- /dev/null
++++ b/Tests/x11/usertime.m
+@@ -0,0 +1,163 @@
++/* _NET_WM_USER_TIME on a window given the input focus.  -lastTime answers
++ * CurrentTime (0) before the backend has seen an event, and again once the
++ * last one is out of date.  In this property 0 means the window should not
++ * get the focus when it is mapped, so the backend must not write it: Mutter
++ * stacks such a window below the focused one, and an application's first
++ * window opens behind whatever the user was looking at.  A real time must
++ * still be written, and must not be replaced by 0 later.
++ *
++ * Only the property the backend sets is read, so what a real window manager
++ * does with it is not tested here.  The stand-in window manager is there
++ * because the backend writes the property only under an EWMH window manager.
++ */
++#import <Foundation/Foundation.h>
++#import "Testing.h"
++#include "config.h"
++
++#if defined(BUILD_SERVER) && defined(SERVER_x11) && BUILD_SERVER == SERVER_x11
++
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSDisplayServer.h>
++#include "FakeWindowManager.h"
++
++/* -lastTime goes out of date after 0.5 seconds (XGServerEvent.m). */
++#define OUT_OF_DATE_WAIT 0.7
++/* Long enough for the window manager to map a window that was ordered in. */
++#define MAP_WAIT 0.2
++
++@interface GSDisplayServer (UserTimeTest)
++- (void) setLastTime: (Time)last;
++@end
++
++static NSWindow *
++orderedInWindow(void)
++{
++  NSWindow	*win;
++
++  win = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200)
++				    styleMask: NSTitledWindowMask
++				      backing: NSBackingStoreBuffered
++					defer: NO];
++  [win setReleasedWhenClosed: NO];
++  [win orderFront: nil];
++  XSync((Display *)[GSCurrentServer() serverDevice], False);
++  [NSThread sleepForTimeInterval: MAP_WAIT];
++  return win;
++}
++
++/* Gives the window the focus, then answers its _NET_WM_USER_TIME, or -1 when
++ * it has none.  The backend's own connection is flushed first: what it set
++ * may still be in its buffer.
++ */
++static long
++userTimeAfterFocus(Display *dpy, NSWindow *win)
++{
++  GSDisplayServer	*srv = GSCurrentServer();
++  Window		w = (Window)[srv windowDevice: [win windowNumber]];
++  Atom			atom = XInternAtom(dpy, "_NET_WM_USER_TIME", False);
++  Atom			type = None;
++  int			format = 0;
++  unsigned long		count = 0;
++  unsigned long		after = 0;
++  unsigned char		*data = NULL;
++  long			value = -1;
++
++  [srv setinputfocus: [win windowNumber]];
++  XSync((Display *)[srv serverDevice], False);
++
++  if (XGetWindowProperty(dpy, w, atom, 0, 1, False, XA_CARDINAL, &type,
++    &format, &count, &after, &data) == Success && data != NULL)
++    {
++      if (type == XA_CARDINAL && format == 32 && count == 1)
++	{
++	  value = *(long *)data;
++	}
++      XFree(data);
++    }
++  return value;
++}
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("_NET_WM_USER_TIME")
++
++  NSAutoreleasePool	*pool = [NSAutoreleasePool new];
++  Display		*dpy;
++  pid_t			wm;
++  BOOL			started = NO;
++  NSWindow		*first;
++  NSWindow		*withInput;
++  NSWindow		*late;
++
++  if (getenv("DISPLAY") == NULL || *getenv("DISPLAY") == '\0')
++    {
++      SKIP("no window server available")
++    }
++  dpy = XOpenDisplay(NULL);
++  if (dpy == NULL)
++    {
++      SKIP("no window server available")
++    }
++
++  wm = fakeWMStart(FakeWMDecorating);
++  if (wm < 0)
++    {
++      SKIP("the test window manager did not start")
++    }
++
++  NS_DURING
++    {
++      [NSApplication sharedApplication];
++      started = YES;
++    }
++  NS_HANDLER
++    {
++      NSLog(@"the application did not start: %@", localException);
++    }
++  NS_ENDHANDLER
++  if (started == NO || GSCurrentServer() == nil
++    || [GSCurrentServer() isMemberOfClass: [GSDisplayServer class]])
++    {
++      kill(wm, SIGKILL);
++      SKIP("It looks like the GNUstep backend is not installed")
++    }
++
++  first = orderedInWindow();
++  PASS(userTimeAfterFocus(dpy, first) == -1,
++    "a window focused before any event gets no user time, not 0");
++
++  withInput = orderedInWindow();
++  [GSCurrentServer() setLastTime: 5000];
++  PASS(userTimeAfterFocus(dpy, withInput) == 5000,
++    "a window focused just after an event gets that event's time");
++
++  [NSThread sleepForTimeInterval: OUT_OF_DATE_WAIT];
++  late = orderedInWindow();
++  PASS(userTimeAfterFocus(dpy, late) == -1,
++    "a window focused once the last event is out of date gets no user time");
++
++  PASS(userTimeAfterFocus(dpy, withInput) == 5000,
++    "focusing a window again later leaves the time it has");
++
++  kill(wm, SIGKILL);
++  XCloseDisplay(dpy);
++  [pool release];
++
++  END_SET("_NET_WM_USER_TIME")
++
++  return 0;
++}
++
++#else
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("_NET_WM_USER_TIME")
++    SKIP("back is not built with the x11 server")
++  END_SET("_NET_WM_USER_TIME")
++  return 0;
++}
++
++#endif
+-- 
+2.47.3
+

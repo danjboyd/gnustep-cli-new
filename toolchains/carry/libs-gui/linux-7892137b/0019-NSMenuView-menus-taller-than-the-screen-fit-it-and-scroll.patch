@@ -1,0 +1,1108 @@
+From defcc636bef895f08999e56b2f56626f80f97106 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Tue, 1 Dec 2026 17:07:50 -0600
+Subject: [PATCH] NSMenuView: menus taller than the screen fit it and scroll
+
+A menu taller than the visible part of its screen ran off its edge, and
+the only way to its other items was to hold the pointer on the screen's
+last pixel row while -shiftOnScreen moved it 18 points at a time.  The
+wheel did nothing.
+
+Now, as GTK 4 does with its popover menus, such a menu is cut to the
+visible part of the screen and its items scroll:
+ - pop-up lists keep their selected item over the button, pull-down
+   lists stay next to their button and show their first items, submenus
+   and context menus are moved onto the screen and keep their top in view
+   (-_setWindowFrame:onScreen:slide:);
+ - the wheel scrolls the menu under the pointer, while the menu tracks
+   the mouse or not (by the visible height to the power 2/3, as GTK);
+ - a scroller at the right edge shows the position; a press on it drags
+   its knob (from where the press puts it, off the knob), drawn by the
+   theme (-[GSTheme drawScrollerForMenuView:knob:track:highlighted:]);
+ - resting the pointer at the top or bottom edge of the items scrolls;
+ - a pop-up button's arrow keys scroll the highlighted item into view.
+Closing a cut menu gives its window back its whole height, so it is
+placed from scratch the next time.  Menus the user places (the main menu,
+torn-off menus) are not moved.
+
+Tests/gui/NSMenuView/scrolling.m checks, on a display: short pop-up
+lists and submenus are unchanged; a long pop-up list fits the screen,
+keeps its selected item over the button and shows it; the wheel scrolls
+it and stops at either end; hit testing follows; the knob follows the
+position; the arrow keys keep the highlighted item in view; a long
+pull-down list fits and stays by its button; a long submenu fits;
+closing restores the whole height.  22 checks pass; against the library
+without the change, 5 of the first 9 fail and the set stops at the first
+scroller call (the scrolling methods don't exist).  Not covered by it:
+dragging the scroller, the wheel and the edges while the mouse tracks,
+checked by hand with xdotool on Xvfb under the Adwaita theme.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Headers/Additions/GNUstepGUI/GSTheme.h |   9 +
+ Headers/AppKit/NSMenuView.h            |  33 ++
+ Source/GSThemeDrawing.m                |  32 ++
+ Source/NSMenu.m                        |  25 ++
+ Source/NSMenuView.m                    | 437 ++++++++++++++++++++++++-
+ Source/NSPopUpButton.m                 |   6 +-
+ Tests/gui/NSMenuView/TestInfo          |   0
+ Tests/gui/NSMenuView/scrolling.m       | 324 ++++++++++++++++++
+ 8 files changed, 862 insertions(+), 4 deletions(-)
+ create mode 100644 Tests/gui/NSMenuView/TestInfo
+ create mode 100644 Tests/gui/NSMenuView/scrolling.m
+
+diff --git a/Headers/Additions/GNUstepGUI/GSTheme.h b/Headers/Additions/GNUstepGUI/GSTheme.h
+index 30c2d6013..50157e64f 100644
+--- a/Headers/Additions/GNUstepGUI/GSTheme.h
++++ b/Headers/Additions/GNUstepGUI/GSTheme.h
+@@ -1315,6 +1315,15 @@ APPKIT_EXPORT_CLASS
+ 	 isHorizontal: (BOOL)horizontal
+ 	    itemCells: (NSArray *)itemCells;
+ 
++/** Draws the scroller of a menu that is too tall for its screen, over its
++    items: knob is the part showing which items are in view, inside track,
++    the strip at the menu's right edge that takes presses. highlighted is
++    YES while the pointer is over the strip or drags the knob. */
++- (void) drawScrollerForMenuView: (NSMenuView *)menuView
++			    knob: (NSRect)knob
++			   track: (NSRect)track
++		     highlighted: (BOOL)highlighted;
++
+ - (void) drawScrollViewRect: (NSRect)rect
+ 	             inView: (NSView *)view;
+ 
+diff --git a/Headers/AppKit/NSMenuView.h b/Headers/AppKit/NSMenuView.h
+index 5eeae25ca..eee691592 100644
+--- a/Headers/AppKit/NSMenuView.h
++++ b/Headers/AppKit/NSMenuView.h
+@@ -107,6 +107,14 @@ APPKIT_EXPORT_CLASS
+   with NSResponder's menu.
+   */
+   NSMenu        *_attachedMenu;
++
++  /* A menu taller than the visible part of its screen is cut to fit, and
++     its items scroll: the height the whole menu needs (0 when it isn't
++     cut), how far it is scrolled down from the top, and whether the
++     pointer is over its scroller. */
++  CGFloat        _scrollableHeight;
++  CGFloat        _scrollOffset;
++  BOOL           _scrollerHighlighted;
+ }
+ 
+ /***********************************************************************
+@@ -427,4 +435,29 @@ APPKIT_EXPORT_CLASS
+ 
+ @end
+ 
++/* GNUstep: menus taller than the visible part of their screen. */
++@interface NSMenuView (GNUstepScrolling)
++/** Sets the menu's window to frame (screen coordinates, the frame for the
++    whole menu), cut to the visible part of screen. A menu that doesn't fit
++    is cut and its items scroll. With slide, the menu is first moved onto
++    the screen and keeps its top in view; without, the items stay where
++    frame puts them (a pop-up keeps its selected item over its button),
++    unless too little of the menu would show. */
++- (void) _setWindowFrame: (NSRect)frame
++                onScreen: (NSScreen *)screen
++                   slide: (BOOL)slide;
++/** Gives the menu's window back the height of the whole menu, keeping its
++    top where it is. */
++- (void) _unclipWindow;
++/** YES when the menu is cut and its items scroll. */
++- (BOOL) _isScrollable;
++/** Scrolls the items by delta (positive: towards the end of the menu). */
++- (void) _scrollBy: (CGFloat)delta;
++/** Scrolls the item at index fully into view. */
++- (void) _scrollItemToVisible: (NSInteger)index;
++/** The scroller's strip and its knob, in the view's coordinates. */
++- (NSRect) _scrollerRect;
++- (NSRect) _scrollerKnobRect;
++@end
++
+ #endif
+diff --git a/Source/GSThemeDrawing.m b/Source/GSThemeDrawing.m
+index 628c7c754..656e0e1ec 100644
+--- a/Source/GSThemeDrawing.m
++++ b/Source/GSThemeDrawing.m
+@@ -2893,6 +2893,38 @@ static NSDictionary *titleTextAttributes[3] = {nil, nil, nil};
+     }
+ }
+ 
++- (void) drawScrollerForMenuView: (NSMenuView *)menuView
++			    knob: (NSRect)knob
++			   track: (NSRect)track
++		     highlighted: (BOOL)highlighted
++{
++  CGFloat thickness = highlighted ? 8.0 : 4.0;
++  CGFloat x = NSMaxX (track) - thickness - 3.0;
++  NSRect slider = NSMakeRect (x, NSMinY (knob) + 2.0,
++			      thickness, MAX (0.0, NSHeight (knob) - 4.0));
++  NSColor *color = [[NSColor controlTextColor]
++    colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
++
++  if (color == nil)
++    {
++      color = [NSColor blackColor];
++    }
++  if (highlighted)
++    {
++      NSRect trough = NSMakeRect (x, NSMinY (track) + 2.0,
++				  thickness, MAX (0.0, NSHeight (track) - 4.0));
++
++      [[color colorWithAlphaComponent: 0.1] set];
++      [[NSBezierPath bezierPathWithRoundedRect: trough
++				       xRadius: thickness / 2.0
++				       yRadius: thickness / 2.0] fill];
++    }
++  [[color colorWithAlphaComponent: highlighted ? 0.5 : 0.35] set];
++  [[NSBezierPath bezierPathWithRoundedRect: slider
++				   xRadius: thickness / 2.0
++				   yRadius: thickness / 2.0] fill];
++}
++
+ - (void) drawScrollViewRect: (NSRect)rect
+ 		     inView: (NSView *)view 
+ {
+diff --git a/Source/NSMenu.m b/Source/NSMenu.m
+index 33e1e9c87..7e09cd7c6 100644
+--- a/Source/NSMenu.m
++++ b/Source/NSMenu.m
+@@ -1830,6 +1830,16 @@ static BOOL menuBarVisible = YES;
+       [self _setGeometry];
+     }
+   
++  /* A submenu fits the screen (and scrolls if it's too tall); menus the
++     user places keep their place. */
++  if (_superMenu && ![self isTornOff] && [_view window] == _aWindow
++    && [_view isKindOfClass: [NSMenuView class]])
++    {
++      [(NSMenuView *)_view _setWindowFrame: [_aWindow frame]
++                                  onScreen: [_aWindow screen]
++                                     slide: YES];
++    }
++
+   NSDebugLLog (@"NSMenu", 
+                @"Display, origin: %@", 
+                NSStringFromPoint ([_aWindow frame].origin));
+@@ -1901,6 +1911,13 @@ static BOOL menuBarVisible = YES;
+ 
+   [_view update];
+ 
++  if ([_view isKindOfClass: [NSMenuView class]])
++    {
++      [(NSMenuView *)_view _setWindowFrame: [_bWindow frame]
++                                  onScreen: [_bWindow screen]
++                                     slide: YES];
++    }
++
+   [_bWindow orderFront: self];
+ 
+   /* Right mouse buttons which display transient menus don't update
+@@ -1932,6 +1949,10 @@ static BOOL menuBarVisible = YES;
+       [sub close];
+       _attachedMenu = sub;
+     }
++  if ([_view window] == _aWindow && [_view isKindOfClass: [NSMenuView class]])
++    {
++      [(NSMenuView *)_view _unclipWindow];
++    }
+   [_aWindow orderOut: self];
+ 
+   if (_superMenu && ![self isTornOff])
+@@ -1952,6 +1973,10 @@ static BOOL menuBarVisible = YES;
+       return;
+     }
+   
++  if ([_view isKindOfClass: [NSMenuView class]])
++    {
++      [(NSMenuView *)_view _unclipWindow];
++    }
+   [_bWindow orderOut: self];
+   [_view removeFromSuperviewWithoutNeedingDisplay];
+ 
+diff --git a/Source/NSMenuView.m b/Source/NSMenuView.m
+index c90ce4f96..4e6d54d6a 100644
+--- a/Source/NSMenuView.m
++++ b/Source/NSMenuView.m
+@@ -69,6 +69,7 @@ typedef struct _GSCellRect {
+ #undef GSIArray
+ #endif
+ #include <GNUstepBase/GSIArray.h>
++#include <math.h>
+ 
+ static NSMapTable *viewInfo = 0;
+ 
+@@ -101,6 +102,12 @@ static NSMapTable *viewInfo = 0;
+ - (BOOL) _rootIsHorizontal: (BOOL*)isAppMenu;
+ @end
+ 
++@interface NSMenuView (GNUstepScrollingPrivate)
++- (void) _trackScrollingAtPoint: (NSPoint)point;
++- (BOOL) _trackScrollerWithEvent: (NSEvent *)event;
++- (NSMenuView *) _menuViewUnderMouse;
++@end
++
+ @implementation NSMenuView (Private)
+ - (BOOL) _rootIsHorizontal: (BOOL*)isAppMenu
+ {
+@@ -627,6 +634,10 @@ static float menuBarHeight = 0.0;
+           [attachableMenu update];
+           [attachableMenu sizeToFit];
+           [[attachableMenu window] setFrameOrigin: [self locationForSubmenu: attachableMenu]];
++          [[attachableMenu menuRepresentation]
++            _setWindowFrame: [[attachableMenu window] frame]
++                   onScreen: [[attachableMenu window] screen]
++                      slide: YES];
+           [_attachedMenu _attachMenu: attachableMenu];
+           [[attachableMenu window] orderFrontRegardless];
+         }
+@@ -759,6 +770,11 @@ static float menuBarHeight = 0.0;
+   BOOL isPullDown =
+     [_attachedMenu _ownedByPopUp] && [[_attachedMenu _owningPopUp] pullsDown];
+ 
++  /* Sized for all the items: no longer cut, until placed again. */
++  _scrollableHeight = 0.0;
++  _scrollOffset = 0.0;
++  _scrollerHighlighted = NO;
++
+   if (_horizontal == YES)
+     {
+       unsigned i;
+@@ -1071,6 +1087,13 @@ static float menuBarHeight = 0.0;
+       NSRect theRect;
+ 
+       theRect.origin.y	= [self yOriginForItem: index];
++      if (_scrollableHeight > 0.0)
++	{
++	  /* Cut to fit the screen: the items the window has no room for
++	     are below its bottom, less what has been scrolled. */
++	  theRect.origin.y
++	    += _scrollOffset - (_scrollableHeight - NSHeight (_bounds));
++	}
+       theRect.origin.x = _leftBorderOffset;
+       theRect.size = _cellSize;
+       theRect.size.height = [self heightForItem: index];
+@@ -1431,8 +1454,14 @@ static float menuBarHeight = 0.0;
+    
+ 
+     // Set the window frame. r should be identical to popUpFrame except with 
+-    // any borders the window wanted to add.
+-    [_window setFrame: r display: NO];
++    // any borders the window wanted to add. Cut to the screen, keeping
++    // a pop-up's selected item over the button; a pull-down list shows
++    // its first items.
++    [self _setWindowFrame: r onScreen: screen slide: NO];
++    if (selectedItemIndex == -1)
++      {
++        [self _scrollBy: -_scrollOffset];
++      }
+   }
+ }
+ 
+@@ -1450,6 +1479,18 @@ static float menuBarHeight = 0.0;
+ 		   inView: self
+ 		   isHorizontal: _horizontal
+ 		   itemCells: _itemCells];
++  if ([self _isScrollable])
++    {
++      NSRect track = [self _scrollerRect];
++
++      if (NSIntersectsRect (rect, track))
++	{
++	  [[GSTheme theme] drawScrollerForMenuView: self
++					      knob: [self _scrollerKnobRect]
++					     track: track
++				       highlighted: _scrollerHighlighted];
++	}
++    }
+ }
+ 
+ /*
+@@ -1547,6 +1588,7 @@ static float menuBarHeight = 0.0;
+   BOOL shouldFinish = YES;
+   BOOL popUpProcessEvents = [[GSTheme theme] doesProcessEventsForPopUpMenu];
+   int delayCount = 0;
++  BOOL scrolled = NO;
+   int indexOfActionToExecute = -1;
+   int firstIndex = -1;
+   NSInterfaceStyle style =
+@@ -1590,6 +1632,8 @@ static float menuBarHeight = 0.0;
+   eventMask |= NSOtherMouseDownMask;
+   eventMask |= NSLeftMouseUpMask | NSLeftMouseDraggedMask;
+   eventMask |= NSLeftMouseDownMask;
++  /* The wheel scrolls menus too tall for the screen. */
++  eventMask |= NSScrollWheelMask;
+   
+   /* We need know if the user press a modifier key to close the menu
+      when the menu is in a window or when is owned by a popup and theme
+@@ -1650,6 +1694,11 @@ static float menuBarHeight = 0.0;
+           int index;
+ 
+           location = [_window mouseLocationOutsideOfEventStream];
++          if ([self _isScrollable])
++            {
++              [self _trackScrollingAtPoint:
++                [self convertPoint: location fromView: nil]];
++            }
+           index = [self indexOfItemAtPoint: 
+             [self convertPoint: location fromView: nil]];
+ 
+@@ -1841,8 +1890,22 @@ static float menuBarHeight = 0.0;
+ 	    {
+ 	      [[event window] sendEvent: event];
+ 	    }
++	  else if (type == NSScrollWheel)
++	    {
++	      [[self _menuViewUnderMouse] scrollWheel: event];
++	      scrolled = YES;
++	    }
++	  else if (type == NSLeftMouseDown
++	    && [self _trackScrollerWithEvent: event])
++	    {
++	      scrolled = YES;
++	    }
++	  else
++	    {
++	      scrolled = NO;
++	    }
+ 	}
+-      while (type == NSAppKitDefined);
++      while (type == NSAppKitDefined || scrolled);
+     }
+   while ((type != NSLeftMouseUp &&
+ 	  type != NSRightMouseUp &&
+@@ -1945,6 +2008,374 @@ static float menuBarHeight = 0.0;
+   return YES;
+ }
+ 
++/*
++ * Menus taller than the visible part of their screen.
++ */
++- (void) _placeTitleView
++{
++  if (_titleView != nil)
++    {
++      NSRect titleFrame = [_titleView frame];
++
++      titleFrame.origin.y = NSHeight (_bounds) - NSHeight (titleFrame);
++      [_titleView setFrame: titleFrame];
++    }
++}
++
++- (void) _setWindowFrame: (NSRect)frame
++                onScreen: (NSScreen *)screen
++                   slide: (BOOL)slide
++{
++  CGFloat full = (_scrollableHeight > 0.0) ? _scrollableHeight
++    : NSHeight (_frame);
++  CGFloat border;
++  CGFloat minimum;
++  CGFloat hidden = 0.0;
++  CGFloat cut;
++  NSRect visible;
++  NSRect whole = frame;
++
++  if (_scrollableHeight > 0.0)
++    {
++      _scrollableHeight = 0.0;
++      [self setFrameSize: NSMakeSize (NSWidth (_frame), full)];
++      [self _placeTitleView];
++    }
++  _scrollOffset = 0.0;
++  _scrollerHighlighted = NO;
++
++  if (screen == nil)
++    {
++      screen = [_window screen];
++    }
++  if (screen == nil)
++    {
++      screen = [NSScreen mainScreen];
++    }
++  visible = [screen visibleFrame];
++  if (_horizontal == YES || _window == nil || NSIsEmptyRect (visible)
++    || NSHeight (frame) <= 0.0)
++    {
++      [_window setFrame: frame display: NO];
++      return;
++    }
++
++  border = NSHeight (frame) - NSHeight ([_window contentRectForFrameRect: frame]);
++  /* Don't cut a menu to less than three items to keep it in place. */
++  minimum = MIN (NSHeight (frame),
++    3.0 * [self convertSizeToBase: _cellSize].height + border);
++  if (slide == NO)
++    {
++      CGFloat top = MIN (NSMaxY (frame), NSMaxY (visible));
++      CGFloat bottom = MAX (NSMinY (frame), NSMinY (visible));
++
++      if (top - bottom < minimum)
++        {
++          slide = YES;
++        }
++      else
++        {
++          hidden = NSMaxY (frame) - top;
++          frame.origin.y = bottom;
++          frame.size.height = top - bottom;
++        }
++    }
++  if (slide == YES)
++    {
++      if (NSHeight (frame) > NSHeight (visible))
++        {
++          frame.origin.y = NSMinY (visible);
++          frame.size.height = NSHeight (visible);
++        }
++      else if (NSMinY (frame) < NSMinY (visible))
++        {
++          frame.origin.y = NSMinY (visible);
++        }
++      else if (NSMaxY (frame) > NSMaxY (visible))
++        {
++          frame.origin.y = NSMaxY (visible) - NSHeight (frame);
++        }
++    }
++
++  /* What the window has no room for. (The view can be taller than the
++     window: a pull-down list's title item is above its top.) */
++  cut = [self convertSizeFromBase:
++    NSMakeSize (0.0, NSHeight (whole) - NSHeight (frame))].height;
++  if (cut > 0.5)
++    {
++      _scrollableHeight = full;
++      _scrollOffset = [self convertSizeFromBase: NSMakeSize (0.0, hidden)].height;
++      [self setFrameSize: NSMakeSize (NSWidth (_frame), full - cut)];
++      [self _placeTitleView];
++      [self _scrollBy: 0.0];
++    }
++  [_window setFrame: frame display: NO];
++  [self setNeedsDisplay: YES];
++}
++
++- (void) _unclipWindow
++{
++  NSRect windowFrame;
++  CGFloat grow;
++
++  if (_scrollableHeight <= 0.0)
++    {
++      return;
++    }
++  grow = [self convertSizeToBase:
++    NSMakeSize (0.0, _scrollableHeight - NSHeight (_frame))].height;
++  [self setFrameSize: NSMakeSize (NSWidth (_frame), _scrollableHeight)];
++  _scrollableHeight = 0.0;
++  _scrollOffset = 0.0;
++  _scrollerHighlighted = NO;
++  [self _placeTitleView];
++  if (_window != nil)
++    {
++      windowFrame = [_window frame];
++      windowFrame.origin.y -= grow;
++      windowFrame.size.height += grow;
++      [_window setFrame: windowFrame display: NO];
++    }
++  [self setNeedsDisplay: YES];
++}
++
++- (BOOL) _isScrollable
++{
++  return _scrollableHeight > 0.0;
++}
++
++/* The part of the view that shows items: what the window shows of it,
++   but the title. */
++- (NSRect) _itemsRect
++{
++  NSRect rect = [self visibleRect];
++
++  if (_titleView != nil && [_titleView superview] == self)
++    {
++      rect.size.height -= NSHeight ([_titleView frame]);
++    }
++  return rect;
++}
++
++- (CGFloat) _maximumScrollOffset
++{
++  return MAX (0.0, _scrollableHeight - NSHeight (_bounds));
++}
++
++- (void) _scrollBy: (CGFloat)delta
++{
++  CGFloat offset;
++
++  if (_scrollableHeight <= 0.0)
++    {
++      return;
++    }
++  offset = MAX (0.0, MIN (_scrollOffset + delta,
++			  [self _maximumScrollOffset]));
++  if (offset == _scrollOffset)
++    {
++      return;
++    }
++  _scrollOffset = offset;
++  /* An open submenu would no longer be next to its item. */
++  if ([_attachedMenu attachedMenu] != nil)
++    {
++      [self detachSubmenu];
++      [self setHighlightedItemIndex: -1];
++    }
++  [self setNeedsDisplay: YES];
++}
++
++- (void) _scrollItemToVisible: (NSInteger)index
++{
++  NSRect itemRect;
++  NSRect itemsRect;
++
++  if (_scrollableHeight <= 0.0 || index < 0
++    || index >= (NSInteger)[_itemCells count])
++    {
++      return;
++    }
++  itemRect = [self rectOfItemAtIndex: index];
++  itemsRect = [self _itemsRect];
++  if (NSMinY (itemRect) < NSMinY (itemsRect))
++    {
++      [self _scrollBy: NSMinY (itemsRect) - NSMinY (itemRect)];
++    }
++  else if (NSMaxY (itemRect) > NSMaxY (itemsRect))
++    {
++      [self _scrollBy: NSMaxY (itemsRect) - NSMaxY (itemRect)];
++    }
++}
++
++#define MENU_SCROLLER_WIDTH 14.0
++#define MENU_SCROLLER_MIN_KNOB 24.0
++#define MENU_AUTOSCROLL_EDGE 4.0
++#define MENU_AUTOSCROLL_STEP 4.0
++
++- (NSRect) _scrollerRect
++{
++  NSRect items = [self _itemsRect];
++
++  if (_scrollableHeight <= 0.0)
++    {
++      return NSZeroRect;
++    }
++  return NSMakeRect (NSMaxX (items) - MENU_SCROLLER_WIDTH, NSMinY (items),
++		     MENU_SCROLLER_WIDTH, NSHeight (items));
++}
++
++- (NSRect) _scrollerKnobRect
++{
++  NSRect track = [self _scrollerRect];
++  CGFloat shown = NSHeight ([self _itemsRect]);
++  CGFloat all = shown + [self _maximumScrollOffset];
++  CGFloat height;
++  CGFloat travel;
++  CGFloat fraction;
++
++  if (_scrollableHeight <= 0.0 || all <= 0.0)
++    {
++      return NSZeroRect;
++    }
++  height = MIN (NSHeight (track),
++    MAX (MENU_SCROLLER_MIN_KNOB, NSHeight (track) * shown / all));
++  travel = NSHeight (track) - height;
++  fraction = _scrollOffset / MAX (1.0, [self _maximumScrollOffset]);
++  return NSMakeRect (NSMinX (track), NSMaxY (track) - height - fraction * travel,
++		     NSWidth (track), height);
++}
++
++/* Scrolls so the knob's bottom is at y. */
++- (void) _setScrollerKnobOriginY: (CGFloat)y
++{
++  NSRect track = [self _scrollerRect];
++  NSRect knob = [self _scrollerKnobRect];
++  CGFloat travel = NSHeight (track) - NSHeight (knob);
++  CGFloat fraction;
++
++  if (travel <= 0.0)
++    {
++      return;
++    }
++  fraction = (NSMaxY (track) - NSHeight (knob) - y) / travel;
++  fraction = MAX (0.0, MIN (fraction, 1.0));
++  [self _scrollBy: fraction * [self _maximumScrollOffset] - _scrollOffset];
++}
++
++- (void) _setScrollerHighlighted: (BOOL)flag
++{
++  if (flag != _scrollerHighlighted)
++    {
++      _scrollerHighlighted = flag;
++      [self setNeedsDisplayInRect: [self _scrollerRect]];
++    }
++}
++
++/* While tracking, with the pointer at point: scroll when it rests at the
++   top or bottom edge of the items (as at the edge of the screen), and
++   show the scroller under it. */
++- (void) _trackScrollingAtPoint: (NSPoint)point
++{
++  NSRect items = [self _itemsRect];
++
++  if (point.x >= NSMinX (items) && point.x <= NSMaxX (items))
++    {
++      if (point.y <= NSMaxY (items)
++	&& point.y >= NSMaxY (items) - MENU_AUTOSCROLL_EDGE)
++	{
++	  [self _scrollBy: -MENU_AUTOSCROLL_STEP];
++	}
++      else if (point.y >= NSMinY (items)
++	&& point.y <= NSMinY (items) + MENU_AUTOSCROLL_EDGE)
++	{
++	  [self _scrollBy: MENU_AUTOSCROLL_STEP];
++	}
++    }
++  [self _setScrollerHighlighted: NSMouseInRect (point, [self _scrollerRect], NO)];
++}
++
++/* A press on the scroller: drags its knob (from where the press puts it,
++   when it isn't on the knob) until the release. */
++- (BOOL) _trackScrollerWithEvent: (NSEvent *)event
++{
++  NSUInteger mask = NSLeftMouseUpMask | NSLeftMouseDraggedMask | NSPeriodicMask;
++  NSPoint point;
++  NSRect knob;
++  CGFloat grab;
++
++  if (_scrollableHeight <= 0.0 || [event window] != _window)
++    {
++      return NO;
++    }
++  point = [self convertPoint: [event locationInWindow] fromView: nil];
++  if (NSMouseInRect (point, [self _scrollerRect], NO) == NO)
++    {
++      return NO;
++    }
++  knob = [self _scrollerKnobRect];
++  if (NSMouseInRect (point, knob, NO) == NO)
++    {
++      [self _setScrollerKnobOriginY: point.y - NSHeight (knob) / 2.0];
++      knob = [self _scrollerKnobRect];
++    }
++  grab = point.y - NSMinY (knob);
++  [self _setScrollerHighlighted: YES];
++  while (YES)
++    {
++      NSEvent *next = [NSApp nextEventMatchingMask: mask
++					 untilDate: [NSDate distantFuture]
++					    inMode: NSEventTrackingRunLoopMode
++					   dequeue: YES];
++
++      if ([next type] == NSLeftMouseUp)
++	{
++	  break;
++	}
++      point = [self convertPoint: [_window mouseLocationOutsideOfEventStream]
++			fromView: nil];
++      [self _setScrollerKnobOriginY: point.y - grab];
++    }
++  return YES;
++}
++
++/* The menu view of this menu, its open submenus or its supermenus whose
++   window is under the pointer; this one when there is none. */
++- (NSMenuView *) _menuViewUnderMouse
++{
++  NSPoint location = [_window convertBaseToScreen:
++    [_window mouseLocationOutsideOfEventStream]];
++  NSMenu *menu;
++
++  for (menu = _attachedMenu; menu != nil; menu = [menu attachedMenu])
++    {
++      if (NSMouseInRect (location, [[menu window] frame], NO))
++	{
++	  return [menu menuRepresentation];
++	}
++    }
++  for (menu = [_attachedMenu supermenu]; menu != nil; menu = [menu supermenu])
++    {
++      if (NSMouseInRect (location, [[menu window] frame], NO))
++	{
++	  return [menu menuRepresentation];
++	}
++    }
++  return self;
++}
++
++- (void) scrollWheel: (NSEvent *)theEvent
++{
++  if (_scrollableHeight <= 0.0)
++    {
++      [super scrollWheel: theEvent];
++      return;
++    }
++  /* As GTK scrolls a list: by the visible height to the power 2/3. */
++  [self _scrollBy: -[theEvent deltaY]
++    * pow (NSHeight ([self _itemsRect]), 2.0 / 3.0)];
++}
++
+ - (BOOL) trackWithEvent: (NSEvent*)event
+ {
+   BOOL result = NO;
+diff --git a/Source/NSPopUpButton.m b/Source/NSPopUpButton.m
+index f364952e8..30e86b025 100644
+--- a/Source/NSPopUpButton.m
++++ b/Source/NSPopUpButton.m
+@@ -539,6 +539,7 @@ this to return nil to indicate that we have no context menu.
+ 	      }
+ 
+ 	    [menuView setHighlightedItemIndex: selectedIndex];
++	    [menuView _scrollItemToVisible: selectedIndex];
+ 	  }
+ 	  return;
+ 	case NSDownArrowFunctionKey:
+@@ -551,7 +552,10 @@ this to return nil to indicate that we have no context menu.
+ 	    numberOfItems = [self numberOfItems];
+ 
+ 	    if (selectedIndex < numberOfItems-1)
+-	      [menuView setHighlightedItemIndex: selectedIndex + 1];
++	      {
++		[menuView setHighlightedItemIndex: selectedIndex + 1];
++		[menuView _scrollItemToVisible: selectedIndex + 1];
++	      }
+ 	  }
+ 	  return;
+ 	}
+diff --git a/Tests/gui/NSMenuView/TestInfo b/Tests/gui/NSMenuView/TestInfo
+new file mode 100644
+index 000000000..e69de29bb
+diff --git a/Tests/gui/NSMenuView/scrolling.m b/Tests/gui/NSMenuView/scrolling.m
+new file mode 100644
+index 000000000..83f073165
+--- /dev/null
++++ b/Tests/gui/NSMenuView/scrolling.m
+@@ -0,0 +1,324 @@
++/* Menus taller than the visible part of their screen are cut to fit it,
++ * and their items scroll, as GTK 4 does with its popover menus.
++ *
++ * These check, on a real display:
++ *  - a short pop-up list and a short submenu are placed and sized as before;
++ *  - a long pop-up list fits the screen, keeps its selected item over the
++ *    button, and shows that item;
++ *  - the wheel scrolls it, stopping at its first and last items, and hit
++ *    testing follows the scrolled items;
++ *  - the scroller's knob follows the scroll position, and putting the knob
++ *    somewhere scrolls to match;
++ *  - the arrow keys of a pop-up button scroll its highlighted item into view;
++ *  - a long pull-down list fits the screen and stays next to its button;
++ *  - a long submenu fits the screen;
++ *  - closing a cut menu gives its window back its whole height, so it is
++ *    placed again from scratch the next time.
++ *
++ * Without the change, the long lists run off the screen and nothing
++ * scrolls: the "fits the screen" checks fail, and the scrolling checks with
++ * them.  Not covered: dragging the scroller and the wheel while the mouse
++ * tracks a menu, which need real input (checked by hand).
++ *
++ * Needs a display; the set skips cleanly without one.
++ */
++#import "Testing.h"
++#import <Foundation/NSAutoreleasePool.h>
++#import <Foundation/NSDate.h>
++#import <Foundation/NSException.h>
++#import <Foundation/NSRunLoop.h>
++#import <AppKit/NSApplication.h>
++#import <AppKit/NSEvent.h>
++#import <AppKit/NSMenu.h>
++#import <AppKit/NSMenuItem.h>
++#import <AppKit/NSMenuView.h>
++#import <AppKit/NSPopUpButton.h>
++#import <AppKit/NSPopUpButtonCell.h>
++#import <AppKit/NSScreen.h>
++#import <AppKit/NSWindow.h>
++
++static void
++spin(void)
++{
++  [[NSRunLoop currentRunLoop]
++    runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.1]];
++}
++
++static BOOL
++within(NSRect inner, NSRect outer)
++{
++  return NSMinX(inner) >= NSMinX(outer) - 0.5
++    && NSMinY(inner) >= NSMinY(outer) - 0.5
++    && NSMaxY(inner) <= NSMaxY(outer) + 0.5;
++}
++
++/* The item's rect in screen coordinates.  */
++static NSRect
++itemOnScreen(NSMenuView *view, NSInteger index)
++{
++  NSRect r = [view convertRect: [view rectOfItemAtIndex: index] toView: nil];
++
++  r.origin = [[view window] convertBaseToScreen: r.origin];
++  return r;
++}
++
++static NSEvent *
++wheel(NSWindow *window, CGFloat deltaY)
++{
++  return [NSEvent mouseEventWithType: NSScrollWheel
++			    location: NSMakePoint(10, 10)
++		       modifierFlags: 0
++			   timestamp: 0
++			windowNumber: [window windowNumber]
++			     context: nil
++			 eventNumber: 0
++			  clickCount: 1
++			    pressure: 1.0
++			buttonNumber: 0
++			      deltaX: 0.0
++			      deltaY: deltaY
++			      deltaZ: 0.0];
++}
++
++static NSEvent *
++arrow(NSWindow *window, unichar key)
++{
++  NSString *s = [NSString stringWithCharacters: &key length: 1];
++
++  return [NSEvent keyEventWithType: NSKeyDown
++			  location: NSZeroPoint
++		     modifierFlags: 0
++			 timestamp: 0
++		      windowNumber: [window windowNumber]
++			   context: nil
++			characters: s
++       charactersIgnoringModifiers: s
++			 isARepeat: NO
++			   keyCode: 0];
++}
++
++static NSPopUpButton *
++popUp(NSWindow *window, NSRect frame, int count, BOOL pullsDown)
++{
++  NSPopUpButton *button = AUTORELEASE([[NSPopUpButton alloc]
++    initWithFrame: frame pullsDown: pullsDown]);
++  int i;
++
++  for (i = 0; i < count; i++)
++    {
++      [button addItemWithTitle: [NSString stringWithFormat: @"Item %d", i]];
++    }
++  [[window contentView] addSubview: button];
++  return button;
++}
++
++static NSRect
++openList(NSPopUpButton *button)
++{
++  [[button cell] attachPopUpWithFrame: [button bounds] inView: button];
++  spin();
++  return [[[[button menu] menuRepresentation] window] frame];
++}
++
++static void
++check(void)
++{
++  NSRect visible = [[NSScreen mainScreen] visibleFrame];
++  NSWindow *window;
++  NSPopUpButton *shortList, *longList, *pullDown;
++  NSMenuView *view;
++  NSRect frame, item, buttonOnScreen, knob, track;
++  NSInteger last, i;
++  BOOL allVisible;
++  CGFloat y;
++
++  window = AUTORELEASE([[NSWindow alloc]
++    initWithContentRect: visible
++	      styleMask: NSBorderlessWindowMask
++		backing: NSBackingStoreBuffered
++		  defer: NO]);
++  [window setReleasedWhenClosed: NO];
++  [window orderFront: nil];
++
++  /* A short pop-up list. */
++  shortList = popUp(window, NSMakeRect(20, NSHeight(visible) / 2, 160, 26),
++    5, NO);
++  [shortList selectItemAtIndex: 2];
++  frame = openList(shortList);
++  view = (NSMenuView *)[[shortList menu] menuRepresentation];
++  PASS([view _isScrollable] == NO, "a short pop-up list doesn't scroll");
++  PASS(fabs(NSHeight([view frame]) - NSHeight(frame)) < 1.0
++    && NSHeight(frame) >= 5 * NSHeight([view rectOfItemAtIndex: 1]) - 1.0,
++    "a short pop-up list shows all its items");
++  [[shortList cell] dismissPopUp];
++
++  /* A long one, its selected item in the middle. */
++  longList = popUp(window, NSMakeRect(220, NSHeight(visible) / 2, 160, 26),
++    120, NO);
++  [longList selectItemAtIndex: 60];
++  frame = openList(longList);
++  view = (NSMenuView *)[[longList menu] menuRepresentation];
++  last = [[longList menu] numberOfItems] - 1;
++  PASS(within(frame, visible), "a long pop-up list fits the screen");
++  PASS([view _isScrollable], "a long pop-up list scrolls");
++  buttonOnScreen = [longList convertRect: [longList bounds] toView: nil];
++  buttonOnScreen.origin = [window convertBaseToScreen: buttonOnScreen.origin];
++  item = itemOnScreen(view, 60);
++  PASS(fabs(NSMinY(item) - NSMinY(buttonOnScreen)) < 2.0,
++    "the selected item stays over the button");
++  PASS(within(item, frame), "the selected item shows");
++
++  /* The wheel. */
++  y = NSMinY(itemOnScreen(view, 60));
++  [view scrollWheel: wheel([view window], -1.0)];
++  PASS(NSMinY(itemOnScreen(view, 60)) > y,
++    "the wheel turned down scrolls towards the end");
++  for (i = 0; i < 200; i++)
++    {
++      [view scrollWheel: wheel([view window], -1.0)];
++    }
++  item = itemOnScreen(view, last);
++  PASS(fabs(NSMinY(item) - NSMinY(frame)) < 1.0,
++    "scrolling stops with the last item at the bottom");
++  PASS([view indexOfItemAtPoint: NSMakePoint(NSMidX([view bounds]), 2.0)]
++    == last, "hit testing follows the scrolled items");
++  knob = [view _scrollerKnobRect];
++  track = [view _scrollerRect];
++  PASS(fabs(NSMinY(knob) - NSMinY(track)) < 1.0,
++    "at the end, the knob is at the bottom of its strip");
++  for (i = 0; i < 200; i++)
++    {
++      [view scrollWheel: wheel([view window], 1.0)];
++    }
++  item = itemOnScreen(view, 0);
++  PASS(fabs(NSMaxY(item) - NSMaxY(frame)) < 2.0,
++    "scrolling stops with the first item at the top");
++  knob = [view _scrollerKnobRect];
++  PASS(fabs(NSMaxY(knob) - NSMaxY(track)) < 1.0
++    && NSHeight(knob) < NSHeight(track),
++    "at the start, the knob is at the top of its strip");
++
++  /* The arrow keys of the button. */
++  [view setHighlightedItemIndex: 0];
++  allVisible = YES;
++  for (i = 1; i <= last; i++)
++    {
++      [longList keyDown: arrow(window, NSDownArrowFunctionKey)];
++      if ([view highlightedItemIndex] != i
++	|| !within(itemOnScreen(view, i), frame))
++	{
++	  allVisible = NO;
++	}
++    }
++  PASS(allVisible, "the down arrow keeps the highlighted item in view");
++  for (i = last - 1; i >= 0; i--)
++    {
++      [longList keyDown: arrow(window, NSUpArrowFunctionKey)];
++      if ([view highlightedItemIndex] != i
++	|| !within(itemOnScreen(view, i), frame))
++	{
++	  allVisible = NO;
++	}
++    }
++  PASS(allVisible, "the up arrow keeps the highlighted item in view");
++
++  /* Closing gives the window its whole height back. */
++  [[longList cell] dismissPopUp];
++  PASS([view _isScrollable] == NO
++    && NSHeight([[view window] frame]) > NSHeight(visible),
++    "closing a cut list gives its window its whole height");
++  frame = openList(longList);
++  PASS(within(frame, visible) && [view _isScrollable],
++    "opened again, the list is cut to the screen again");
++  [[longList cell] dismissPopUp];
++
++  /* A long pull-down list near the bottom of the screen. */
++  pullDown = popUp(window, NSMakeRect(420, 40, 160, 26), 120, YES);
++  frame = openList(pullDown);
++  view = (NSMenuView *)[[pullDown menu] menuRepresentation];
++  buttonOnScreen = [pullDown convertRect: [pullDown bounds] toView: nil];
++  buttonOnScreen.origin = [window convertBaseToScreen: buttonOnScreen.origin];
++  PASS(within(frame, visible) && [view _isScrollable],
++    "a long pull-down list fits the screen and scrolls");
++  PASS(fabs(NSMinY(frame) - NSMaxY(buttonOnScreen)) < 2.0
++    || fabs(NSMaxY(frame) - NSMinY(buttonOnScreen)) < 2.0,
++    "a long pull-down list stays next to its button");
++  item = itemOnScreen(view, 1);
++  PASS(within(item, frame), "its first item shows");
++  [[pullDown cell] dismissPopUp];
++
++  /* Submenus. */
++  {
++    NSMenu *root = AUTORELEASE([[NSMenu alloc] initWithTitle: @"Root"]);
++    NSMenu *longSub = AUTORELEASE([[NSMenu alloc] initWithTitle: @"Long"]);
++    NSMenu *shortSub = AUTORELEASE([[NSMenu alloc] initWithTitle: @"Short"]);
++    NSMenuView *rootView;
++    NSMenuView *subView;
++
++    for (i = 0; i < 120; i++)
++      {
++	[longSub addItemWithTitle: [NSString stringWithFormat: @"Sub %d", (int)i]
++			   action: NULL keyEquivalent: @""];
++      }
++    for (i = 0; i < 3; i++)
++      {
++	[shortSub addItemWithTitle: [NSString stringWithFormat: @"Sub %d", (int)i]
++			    action: NULL keyEquivalent: @""];
++      }
++    [[root addItemWithTitle: @"Long" action: NULL keyEquivalent: @""]
++      setSubmenu: longSub];
++    [[root addItemWithTitle: @"Short" action: NULL keyEquivalent: @""]
++      setSubmenu: shortSub];
++    [root display];
++    spin();
++    rootView = (NSMenuView *)[root menuRepresentation];
++
++    [rootView attachSubmenuForItemAtIndex: 1];
++    spin();
++    subView = (NSMenuView *)[shortSub menuRepresentation];
++    PASS([subView _isScrollable] == NO
++      && within([[subView window] frame], visible),
++      "a short submenu doesn't scroll");
++    [rootView detachSubmenu];
++
++    [rootView attachSubmenuForItemAtIndex: 0];
++    spin();
++    subView = (NSMenuView *)[longSub menuRepresentation];
++    PASS(within([[subView window] frame], visible) && [subView _isScrollable],
++      "a long submenu fits the screen and scrolls");
++    [rootView detachSubmenu];
++    PASS([subView _isScrollable] == NO,
++      "closing a cut submenu gives its window its whole height");
++    [root close];
++  }
++}
++
++int
++main(int argc, char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++
++  START_SET("NSMenuView scrolling")
++
++  NS_DURING
++    {
++      [NSApplication sharedApplication];
++    }
++  NS_HANDLER
++    {
++      if ([[localException name]
++	isEqualToString: NSInternalInconsistencyException])
++	SKIP("It looks like GNUstep backend is not yet installed")
++    }
++  NS_ENDHANDLER
++
++  if ([NSScreen mainScreen] == nil)
++    SKIP("No display available")
++
++  check();
++
++  END_SET("NSMenuView scrolling")
++
++  DESTROY(arp);
++  return 0;
++}
+-- 
+2.47.3
+

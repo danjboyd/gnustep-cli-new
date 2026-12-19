@@ -1,0 +1,192 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Fri, 18 Dec 2026 19:17:16 -0600
+Subject: [PATCH 30/30] NSScrollView: overlay scrollers take no space when
+ deciding to autohide
+
+-_autohideScrollers rebuilds the area the clip view would have with no
+scrollers by adding a scroller's width (and the inner border) back for
+each scroller shown.  A theme that draws its scrollers over the content
+lays the clip view out under them, so a shown scroller takes nothing
+from it, and the rebuilt area came out one scroller too large on each
+axis: a document a little larger than the clip view was judged to fit,
+both scrollers were hidden, the re-tile then found it too large and
+showed them again, and the decisions alternated without end.  Under
+Adwaita, AIManager's chat ended 490 points down a 471-point clip view.
+
+Count no footprint when the scroll view or one of its scrollers reports
+NSScrollerStyleOverlay, which a theme that overlays its scrollers
+reports.  Legacy scrollers are decided as before.
+
+Testing: Tests/gui/NSScrollView/autohidesOverlayScrollers.m lays a
+scroll view out with its clip view under overlay-style scrollers (a
+subclass reflects only the final clip view of a tile, as such a theme
+does) and checks three documents: 810x610 and 640 tall in an 800x600
+view, and one that fits.  Without this change the first recursed until
+the stack ran out (segmentation fault); with it all three checks pass,
+as on stock 0.32.  Tests/gui/NSScrollView/autohidesScrollers.m still
+passes.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/NSScrollView.m                         |   8 ++
+ .../NSScrollView/autohidesOverlayScrollers.m  | 125 ++++++++++++++++++
+ 2 files changed, 133 insertions(+)
+ create mode 100644 Tests/gui/NSScrollView/autohidesOverlayScrollers.m
+
+diff --git a/Source/NSScrollView.m b/Source/NSScrollView.m
+index 85809fc..459b09e 100644
+--- a/Source/NSScrollView.m
++++ b/Source/NSScrollView.m
+@@ -862,6 +862,14 @@ static CGFloat scrollerWidth;
+   innerBorderWidth = [[NSUserDefaults standardUserDefaults]
+                        boolForKey: @"GSScrollViewNoInnerBorder"] ? 0.0 : 1.0;
+   footprint = scrollerWidth + innerBorderWidth;
++  /* Overlay scrollers are drawn over the content and take no space from
++     it (a theme that lays them out so reports NSScrollerStyleOverlay). */
++  if (_scrollerStyle == NSScrollerStyleOverlay
++    || [_vertScroller scrollerStyle] == NSScrollerStyleOverlay
++    || [_horizScroller scrollerStyle] == NSScrollerStyleOverlay)
++    {
++      footprint = 0.0;
++    }
+ 
+   availWidth = clipSize.width + (_hasVertScroller ? footprint : 0.0);
+   availHeight = clipSize.height + (_hasHorizScroller ? footprint : 0.0);
+diff --git a/Tests/gui/NSScrollView/autohidesOverlayScrollers.m b/Tests/gui/NSScrollView/autohidesOverlayScrollers.m
+new file mode 100644
+index 0000000..851a135
+--- /dev/null
++++ b/Tests/gui/NSScrollView/autohidesOverlayScrollers.m
+@@ -0,0 +1,125 @@
++#import "Testing.h"
++#import <Foundation/NSAutoreleasePool.h>
++#import <Foundation/NSGeometry.h>
++#import <AppKit/NSApplication.h>
++#import <AppKit/NSClipView.h>
++#import <AppKit/NSScroller.h>
++#import <AppKit/NSScrollView.h>
++#import <AppKit/NSView.h>
++
++/* Auto-hiding overlay scrollers.  A theme that draws its scrollers over the
++   content lays the clip view out under them, so a shown scroller takes no
++   space from it, and reports NSScrollerStyleOverlay.  The scroller decision
++   must then not add a scroller's width back to the clip view's size: with
++   both scrollers shown, a document a little larger than the clip view on
++   both axes was judged to fit and lost both scrollers. */
++
++@interface OverlayScroller : NSScroller
++@end
++@implementation OverlayScroller
++- (NSScrollerStyle) scrollerStyle
++{
++  return NSScrollerStyleOverlay;
++}
++@end
++
++/* Lays the clip view out over the whole scroll view, under the scrollers,
++   as an overlay theme does: the clip view libs-gui's -tile sets in passing
++   (beside the scrollers) is not reflected, only the final one. */
++@interface OverlayScrollView : NSScrollView
++{
++  BOOL tiling;
++}
++@end
++@implementation OverlayScrollView
++- (void) tile
++{
++  if (tiling)
++    {
++      return;
++    }
++  tiling = YES;
++  [super tile];
++  tiling = NO;
++  [[self contentView] setFrame: [self bounds]];
++}
++- (void) reflectScrolledClipView: (NSClipView *)aClipView
++{
++  if (!tiling)
++    {
++      [super reflectScrolledClipView: aClipView];
++    }
++}
++@end
++
++static void
++layoutScrollView(NSSize frame, NSSize document, BOOL *hasVert, BOOL *hasHoriz)
++{
++  NSScrollView *sv = AUTORELEASE([[OverlayScrollView alloc]
++    initWithFrame: NSMakeRect(0, 0, frame.width, frame.height)]);
++  NSView *doc = AUTORELEASE([[NSView alloc]
++    initWithFrame: NSMakeRect(0, 0, document.width, document.height)]);
++
++  [sv setBorderType: NSNoBorder];
++  [sv setVerticalScroller: AUTORELEASE([[OverlayScroller alloc]
++    initWithFrame: NSMakeRect(0, 0, 16, 100)])];
++  [sv setHorizontalScroller: AUTORELEASE([[OverlayScroller alloc]
++    initWithFrame: NSMakeRect(0, 0, 100, 16)])];
++  [sv setDocumentView: doc];
++  [sv setHasVerticalScroller: YES];
++  [sv setHasHorizontalScroller: YES];
++  [sv setAutohidesScrollers: YES];
++  [sv tile];
++
++  [doc setFrameSize: document];
++  [sv reflectScrolledClipView: [sv contentView]];
++  [sv tile];
++
++  *hasVert = [sv hasVerticalScroller];
++  *hasHoriz = [sv hasHorizontalScroller];
++}
++
++int
++main(int argc, const char **argv)
++{
++  CREATE_AUTORELEASE_POOL(arp);
++  START_SET("NSScrollView autohidesScrollers with overlay scrollers")
++
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqualToString: NSInternalInconsistencyException])
++      SKIP("It looks like GNUstep backend is not yet installed")
++  NS_ENDHANDLER
++
++  NS_DURING
++    {
++      BOOL hasVert, hasHoriz;
++      NSSize frame = NSMakeSize(800, 600);
++
++      /* Larger than the clip view on both axes by less than a scroller. */
++      layoutScrollView(frame, NSMakeSize(810, 610), &hasVert, &hasHoriz);
++      PASS(hasVert == YES && hasHoriz == YES,
++        "a document a little larger on both axes keeps both overlay scrollers");
++
++      /* Taller only: an overlay vertical scroller takes no width, so the
++         document still fits across. */
++      layoutScrollView(frame, NSMakeSize(795, 640), &hasVert, &hasHoriz);
++      PASS(hasVert == YES && hasHoriz == NO,
++        "a taller document shows only the vertical overlay scroller");
++
++      /* A document that fits needs neither. */
++      layoutScrollView(frame, NSMakeSize(800, 600), &hasVert, &hasHoriz);
++      PASS(hasVert == NO && hasHoriz == NO,
++        "a document the clip view's size needs no overlay scroller");
++    }
++  NS_HANDLER
++    if ([[localException name] isEqualToString: NSInternalInconsistencyException]
++      || [[localException name] isEqualToString: @"NSWindowServerCommunicationException"])
++      SKIP("No display available")
++  NS_ENDHANDLER
++
++  END_SET("NSScrollView autohidesScrollers with overlay scrollers")
++  DESTROY(arp);
++  return 0;
++}
+-- 
+2.47.3
+

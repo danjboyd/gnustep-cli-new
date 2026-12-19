@@ -1,0 +1,142 @@
+Description: Relayout all toolbar items when display or size mode changes
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Forwarded: not-yet
+Last-Update: 2026-11-12
+Comment: Written with Codex (OpenAI). Local review carry only.
+ Master source commit 1bc5de885; code and tests preserved, ChangeLog omitted.
+---
+diff --git a/Source/NSToolbar.m b/Source/NSToolbar.m
+index f7bebc7f4..b9e9daf94 100644
+--- a/Source/NSToolbar.m
++++ b/Source/NSToolbar.m
+@@ -1450,6 +1450,10 @@ static GSValidationCenter *vc = nil;
+     {
+       _displayMode = displayMode;
+ 
++      /* Standard items may be unmodified, but their layout still depends
++         on the toolbar mode.  Update hidden toolbars as well. */
++      [_items makeObjectsPerformSelector: @selector(_layout)];
++
+       if ([self isVisible])
+ 	{
+ 	  [_toolbarView _reload];
+@@ -1470,6 +1474,8 @@ static GSValidationCenter *vc = nil;
+     {
+       _sizeMode = sizeMode;
+ 
++      [_items makeObjectsPerformSelector: @selector(_layout)];
++
+       if ([self isVisible])
+ 	{
+ 	  [_toolbarView _reload];
+diff --git a/Tests/gui/NSToolbar/modeLayout.m b/Tests/gui/NSToolbar/modeLayout.m
+new file mode 100644
+index 000000000..fa031c0aa
+--- /dev/null
++++ b/Tests/gui/NSToolbar/modeLayout.m
+@@ -0,0 +1,99 @@
++/* Standard items must follow display and size modes without setter workarounds.
++ * Written with Codex (OpenAI).
++ */
++#import "Testing.h"
++#import <AppKit/AppKit.h>
++
++@interface NSToolbarItem (LayoutTest)
++- (NSView *) _backView;
++@end
++
++@interface ModeLayoutDelegate : NSObject
++@end
++@implementation ModeLayoutDelegate
++- (NSToolbarItem *) toolbar: (NSToolbar *)toolbar
++      itemForItemIdentifier: (NSString *)identifier
++  willBeInsertedIntoToolbar: (BOOL)inserted
++{
++  return nil; /* Standard items are supplied by NSToolbar. */
++}
++- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *)toolbar
++{
++  return [NSArray arrayWithObjects: NSToolbarSeparatorItemIdentifier,
++    NSToolbarFlexibleSpaceItemIdentifier, nil];
++}
++- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *)toolbar
++{
++  return [self toolbarDefaultItemIdentifiers: toolbar];
++}
++@end
++
++static CGFloat height(NSToolbarItem *item)
++{
++  return [[item _backView] frame].size.height;
++}
++
++int main(void)
++{
++  START_SET("NSToolbar standard item mode layout")
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqual: NSInternalInconsistencyException]
++      || [[localException name] isEqual: @"NSWindowServerCommunicationException"])
++      SKIP("No display or backend available")
++    else
++      [localException raise];
++  NS_ENDHANDLER
++
++  {
++    NSWindow *window = [[NSWindow alloc]
++      initWithContentRect: NSMakeRect(100, 100, 500, 300)
++      styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
++    NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier: @"modeLayout"];
++    ModeLayoutDelegate *delegate = [ModeLayoutDelegate new];
++    NSToolbarItem *separator;
++    NSToolbarItem *space;
++    CGFloat labelledHeight;
++
++    [toolbar setDelegate: delegate];
++    [toolbar setDisplayMode: NSToolbarDisplayModeIconAndLabel];
++    [toolbar setSizeMode: NSToolbarSizeModeRegular];
++    [window setToolbar: toolbar];
++    separator = [[toolbar items] objectAtIndex: 0];
++    space = [[toolbar items] objectAtIndex: 1];
++    labelledHeight = height(separator);
++    PASS(labelledHeight == height(space),
++      "standard items start at the same labelled height");
++
++    [toolbar setDisplayMode: NSToolbarDisplayModeIconOnly];
++    PASS(height(separator) == height(space)
++      && height(separator) < labelledHeight,
++      "an unmodified separator shrinks with icon-only items");
++    [toolbar setSizeMode: NSToolbarSizeModeSmall];
++    PASS(height(separator) == height(space),
++      "an unmodified separator follows the small size mode");
++    [toolbar setDisplayMode: NSToolbarDisplayModeLabelOnly];
++    PASS(height(separator) == height(space),
++      "an unmodified separator follows label-only mode");
++    [toolbar setSizeMode: NSToolbarSizeModeRegular];
++    [toolbar setDisplayMode: NSToolbarDisplayModeIconAndLabel];
++    PASS(height(separator) == labelledHeight,
++      "the mode round trip restores the labelled height");
++
++    [toolbar setVisible: NO];
++    [toolbar setDisplayMode: NSToolbarDisplayModeIconOnly];
++    [toolbar setVisible: YES];
++    PASS(height(separator) == height(space)
++      && height(separator) < labelledHeight,
++      "mode changes made while hidden apply when shown");
++
++    [window setToolbar: nil];
++    [toolbar setDelegate: nil];
++    RELEASE(toolbar);
++    RELEASE(delegate);
++    RELEASE(window);
++  }
++  END_SET("NSToolbar standard item mode layout")
++  return 0;
++}
+diff --git a/Tests/gui/NSToolbar/TestInfo b/Tests/gui/NSToolbar/TestInfo
+new file mode 100644
+--- /dev/null
++++ b/Tests/gui/NSToolbar/TestInfo
+@@ -0,0 +1 @@
++# NSToolbar regression tests.

@@ -1,4 +1,4 @@
-From 868966a9bc379c10760a3f744e65187372db46f9 Mon Sep 17 00:00:00 2001
+From c7997909758109ca4a3eac2e9ba04ea2b1db8ffe Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 07:29:45 -0600
 Subject: [PATCH 5/6] NSOpenGLView: clear the drawable when the view leaves its
@@ -81,3 +81,6 @@ index 00cb1fcb6..37b771f22 100644
      }
  }
  
+-- 
+2.47.3
+

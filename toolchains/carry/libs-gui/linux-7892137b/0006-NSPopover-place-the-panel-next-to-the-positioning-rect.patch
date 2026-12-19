@@ -1,0 +1,153 @@
+Description: NSPopover: place the panel next to the positioning rect
+ -showRelativeToRect:ofView:preferredEdge: converted positioningRect to
+ the screen as if it were in window coordinates, though it is in
+ positioningView's, so [view bounds] gave the window's origin. It then
+ moved the panel by its height for the X edges and by its width for the
+ Y edges, so the panel ended up beside the window's origin instead of
+ next to the view.
+ .
+ Convert the rect from the view, put the panel outside the preferred
+ edge (in the view's coordinates, so flipped views work) and centred on
+ the rect, use the opposite edge when there is no room on screen, and
+ keep the panel on screen. An empty rect means the view's bounds, as on
+ macOS.
+Origin: other, written for ScreenshotTool #67
+Bug: https://github.com/gnustep/libs-gui/issues/988
+Forwarded: no
+Author: Daniel Boyd <danieljboyd@icloud.com>
+Last-Update: 2026-10-07
+---
+diff --git a/Source/NSPopover.m b/Source/NSPopover.m
+index c2f41f403..8272ebd5f 100644
+--- a/Source/NSPopover.m
++++ b/Source/NSPopover.m
+@@ -39,6 +39,7 @@
+ #import "AppKit/NSNibLoading.h"
+ #import "AppKit/NSStoryboard.h"
+ #import "AppKit/NSGraphics.h"
++#import "AppKit/NSScreen.h"
+ #import "GNUstepGUI/GSTheme.h"
+ 
+ // Popover private classes
+@@ -148,6 +149,83 @@
+ 
+ @end
+ 
++/* Returns the frame of a popover panel of the given size, shown next to
++ * anchor (in screen coordinates) on edge, which is an edge in the
++ * coordinates of a view that is flipped or not.  The panel sits outside
++ * that edge, centred on anchor along it.  If it doesn't fit on screen on
++ * that side, it goes on the opposite side, and it is kept on screen.
++ */
++static NSRect
++GSPopoverFrame(NSRect anchor, NSSize size, NSRectEdge edge, BOOL flipped,
++               NSRect screen)
++{
++  NSRect frame;
++  BOOL vertical;
++
++  /* Screen coordinates aren't flipped: in a flipped view, the minimum
++   * Y edge is the top one.
++   */
++  if (flipped && edge == NSMinYEdge)
++    {
++      edge = NSMaxYEdge;
++    }
++  else if (flipped && edge == NSMaxYEdge)
++    {
++      edge = NSMinYEdge;
++    }
++  vertical = (edge == NSMinYEdge || edge == NSMaxYEdge);
++
++  if (!NSIsEmptyRect(screen))
++    {
++      if (edge == NSMinYEdge && NSMinY(anchor) - size.height < NSMinY(screen)
++          && NSMaxY(anchor) + size.height <= NSMaxY(screen))
++        {
++          edge = NSMaxYEdge;
++        }
++      else if (edge == NSMaxYEdge
++               && NSMaxY(anchor) + size.height > NSMaxY(screen)
++               && NSMinY(anchor) - size.height >= NSMinY(screen))
++        {
++          edge = NSMinYEdge;
++        }
++      else if (edge == NSMinXEdge
++               && NSMinX(anchor) - size.width < NSMinX(screen)
++               && NSMaxX(anchor) + size.width <= NSMaxX(screen))
++        {
++          edge = NSMaxXEdge;
++        }
++      else if (edge == NSMaxXEdge
++               && NSMaxX(anchor) + size.width > NSMaxX(screen)
++               && NSMinX(anchor) - size.width >= NSMinX(screen))
++        {
++          edge = NSMinXEdge;
++        }
++    }
++
++  frame.size = size;
++  if (vertical)
++    {
++      frame.origin.x = NSMidX(anchor) - size.width / 2.0;
++      frame.origin.y = (edge == NSMinYEdge)
++        ? NSMinY(anchor) - size.height : NSMaxY(anchor);
++    }
++  else
++    {
++      frame.origin.y = NSMidY(anchor) - size.height / 2.0;
++      frame.origin.x = (edge == NSMinXEdge)
++        ? NSMinX(anchor) - size.width : NSMaxX(anchor);
++    }
++
++  if (!NSIsEmptyRect(screen))
++    {
++      frame.origin.x = MAX(NSMinX(screen),
++                           MIN(frame.origin.x, NSMaxX(screen) - size.width));
++      frame.origin.y = MAX(NSMinY(screen),
++                           MIN(frame.origin.y, NSMaxY(screen) - size.height));
++    }
++  return frame;
++}
++
+ /* Class */
+ @implementation NSPopover
+ 
+@@ -293,26 +371,19 @@
+     }
+   [(GSPopoverPanel *)_realPanel setPopoverParent: [positioningView window]];
+ 
+-  screenRect = [[positioningView window] convertRectToScreen:positioningRect];
+-  windowFrame = [_realPanel frame];
+-  windowFrame.origin = screenRect.origin;
+-
+-  if(NSMinXEdge == preferredEdge)
+-    {
+-      windowFrame.origin.y -= viewFrame.size.height;
+-    }
+-  else if(NSMaxXEdge == preferredEdge)
+-    {
+-      windowFrame.origin.y += viewFrame.size.height;
+-    }
+-  else if(NSMinYEdge == preferredEdge)
+-    {
+-      windowFrame.origin.x -= viewFrame.size.width;
+-    }
+-  else if(NSMaxYEdge == preferredEdge)
++  /* positioningRect is in positioningView's coordinates; an empty rect
++   * means the view's bounds.
++   */
++  if (NSIsEmptyRect(positioningRect))
+     {
+-      windowFrame.origin.x += viewFrame.size.width;
++      positioningRect = [positioningView bounds];
+     }
++  _positioningRect = positioningRect;
++  screenRect = [positioningView convertRect: positioningRect toView: nil];
++  screenRect = [[positioningView window] convertRectToScreen: screenRect];
++  windowFrame = GSPopoverFrame(screenRect, [_realPanel frame].size,
++                               preferredEdge, [positioningView isFlipped],
++                               [[[positioningView window] screen] visibleFrame]);
+ 
+   [_realPanel setFrame: windowFrame display: YES];
+   [_realPanel makeKeyAndOrderFront:self];

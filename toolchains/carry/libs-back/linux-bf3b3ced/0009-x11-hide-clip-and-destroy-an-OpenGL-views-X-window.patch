@@ -1,8 +1,8 @@
-From 93e93a692a45e2d330328e64060ceed2cc5b69ba Mon Sep 17 00:00:00 2001
+From 5a295060cc27701db50958e732b8eb13c87a5025 Mon Sep 17 00:00:00 2001
 From: Daniel Boyd <danieljboyd@icloud.com>
 Date: Fri, 20 Nov 2026 12:46:39 -0600
-Subject: [PATCH] x11: hide, clip and destroy an OpenGL view's X window with
- the view
+Subject: [PATCH 09/10] x11: hide, clip and destroy an OpenGL view's X window
+ with the view
 
 An NSOpenGLView's drawable is a child X window over the GNUstep window,
 which the X server shows whatever the views around it draw.  XGXSubWindow
@@ -1145,3 +1145,6 @@ index 0000000..ce5781e
 +}
 +
 +#endif
+-- 
+2.47.3
+

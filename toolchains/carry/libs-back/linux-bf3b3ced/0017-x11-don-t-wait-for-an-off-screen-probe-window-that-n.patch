@@ -1,0 +1,226 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Fri, 18 Dec 2026 17:36:38 -0600
+Subject: [PATCH] x11: don't wait for an off-screen probe window that no window
+ manager frames
+
+With no _GNUSTEP_FRAME_OFFSETS on the root window and a window manager
+that doesn't answer _NET_REQUEST_FRAME_EXTENTS, -_checkStyle: measures
+each of the 15 window styles with a window placed off screen, and waits
+for the window manager to reparent it or for it to become visible, up to
+a second.  With no window manager (an Xvfb running tests, say) nothing
+reparents the window and, off screen, it is fully obscured, so each wait
+ran its full second: 15 seconds before an app's first window.  It
+depended on the visual: a depth-32 window, as the wraster code picked,
+was reported unobscured even off screen, so the loop ended at once and
+the measurement failed quickly; with a depth-24 window it timed out.
+
+A window manager that decorates a window reparents it before mapping it,
+so an off-screen probe window that is mapped without having been
+reparented has no frame and will get none: stop waiting then.
+
+Testing: Tests/x11/offsetsnowm.m, on a private Xvfb with no window
+manager, removes any cached offsets from the root window, sets
+GSBackHandlesWindowDecorations, and times +sharedApplication.  Without
+this change it takes 15.2 s and the timing check fails; with it, 0.1 s.
+Under wmaker and openbox (reparenting window managers) the offsets
+stored on the root window are the same with and without the change.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/x11/XGServerWindow.m |  16 +++++
+ Tests/x11/offsetsnowm.m     | 138 ++++++++++++++++++++++++++++++++++++
+ 2 files changed, 154 insertions(+)
+ create mode 100644 Tests/x11/offsetsnowm.m
+
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index 011bf71..a121cb4 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -1439,6 +1439,7 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+   int			repy = 0;
+   BOOL                  onScreen;
+   BOOL                  reparented = NO;
++  BOOL                  mapped = NO;
+ 
+   NSDebugLLog(@"Offset", @"Checking offsets for style %d\n", style);
+ 
+@@ -1626,6 +1627,10 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+                 window->visibility = xEvent.xvisibility.state;
+                 break;
+ 
++              case MapNotify:
++                mapped = YES;
++                break;
++
+               case ReparentNotify:
+                 NSDebugLLog(@"Offset", @"%lu ReparentNotify - offset %d %d\n",
+                             xEvent.xreparent.window, xEvent.xreparent.x,
+@@ -1645,6 +1650,17 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+                */
+               break;
+             }
++          if (onScreen == NO && mapped == YES && reparented == NO)
++            {
++              /* A window manager that decorates the window reparents it
++               * before it maps it, so a window mapped without being
++               * reparented has no window manager frame (as on an X server
++               * with no window manager) and never will.  Off screen it
++               * won't become visible either, so waiting for it can only
++               * time out.
++               */
++              break;
++            }
+         }
+     }
+ 
+diff --git a/Tests/x11/offsetsnowm.m b/Tests/x11/offsetsnowm.m
+new file mode 100644
+index 0000000..815dd76
+--- /dev/null
++++ b/Tests/x11/offsetsnowm.m
+@@ -0,0 +1,138 @@
++/* Starting on an X server with no window manager.
++ *
++ * With no _GNUSTEP_FRAME_OFFSETS on the root window, and a window manager
++ * that doesn't answer _NET_REQUEST_FRAME_EXTENTS, the backend measures each
++ * of the 15 window styles with an off-screen window, waiting for the window
++ * manager to reparent it.  With no window manager nothing reparents it, and
++ * an off-screen window never becomes visible, so the wait for each style ran
++ * its full second: 15 seconds before the first window of every app.
++ * (Whether it waited depended on the visual: a depth-32 window happened to
++ * be reported unobscured even off screen.)
++ *
++ * The test needs a display with no window manager (a private Xvfb).  It
++ * removes any cached offsets from the root window, makes sure the backend
++ * draws decorations through the window manager (the case that measures),
++ * then times [NSApplication sharedApplication] and checks that a window
++ * ordered in afterwards is mapped.
++ */
++#import <Foundation/Foundation.h>
++#import "Testing.h"
++#include "config.h"
++
++#if defined(BUILD_SERVER) && defined(SERVER_x11) && BUILD_SERVER == SERVER_x11
++
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSDisplayServer.h>
++#include <X11/Xlib.h>
++#include <X11/Xatom.h>
++
++/* Whether a window manager seems to be running: an EWMH one names its check
++   window, an ICCCM 2.0 one owns WM_S0. */
++static BOOL
++hasWindowManager(Display *dpy)
++{
++  Atom		check = XInternAtom(dpy, "_NET_SUPPORTING_WM_CHECK", False);
++  Atom		type = None;
++  int		format = 0;
++  unsigned long	n = 0;
++  unsigned long	after = 0;
++  unsigned char	*data = NULL;
++  BOOL		found = NO;
++
++  if (XGetWindowProperty(dpy, DefaultRootWindow(dpy), check, 0, 1, False,
++    XA_WINDOW, &type, &format, &n, &after, &data) == Success && n > 0)
++    {
++      found = YES;
++    }
++  if (data != NULL)
++    {
++      XFree(data);
++    }
++  if (XGetSelectionOwner(dpy, XInternAtom(dpy, "WM_S0", False)) != None)
++    {
++      found = YES;
++    }
++  return found;
++}
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("starting with no window manager")
++
++  Display		*probe;
++  NSUserDefaults	*defs;
++  NSMutableDictionary	*args;
++  NSDate		*start;
++  NSTimeInterval	seconds;
++  NSWindow		*window;
++  Display		*dpy;
++  XWindowAttributes	attrs;
++
++  if (getenv("DISPLAY") == NULL || *getenv("DISPLAY") == '\0')
++    {
++      SKIP("no window server available")
++    }
++  probe = XOpenDisplay(NULL);
++  if (probe == NULL)
++    {
++      SKIP("the display can't be opened")
++    }
++  if (hasWindowManager(probe))
++    {
++      XCloseDisplay(probe);
++      SKIP("the display has a window manager")
++    }
++  XDeleteProperty(probe, DefaultRootWindow(probe),
++    XInternAtom(probe, "_GNUSTEP_FRAME_OFFSETS", False));
++  XCloseDisplay(probe);
++
++  defs = [NSUserDefaults standardUserDefaults];
++  args = [[[defs volatileDomainForName: NSArgumentDomain] mutableCopy]
++    autorelease];
++  if (args == nil)
++    {
++      args = [NSMutableDictionary dictionary];
++    }
++  [args setObject: @"YES" forKey: @"GSBackHandlesWindowDecorations"];
++  [args setObject: @"NO" forKey: @"GSIgnoreRootOffsets"];
++  [defs removeVolatileDomainForName: NSArgumentDomain];
++  [defs setVolatileDomain: args forName: NSArgumentDomain];
++
++  start = [NSDate date];
++  [NSApplication sharedApplication];
++  seconds = -[start timeIntervalSinceNow];
++  PASS(seconds < 5.0,
++    "the app starts without waiting for a window manager (%.1f s)", seconds);
++
++  window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 200, 150)
++				       styleMask: NSTitledWindowMask
++					 backing: NSBackingStoreBuffered
++					   defer: NO];
++  [window orderFront: nil];
++  dpy = (Display *)[GSCurrentServer() serverDevice];
++  XSync(dpy, False);
++  [[NSRunLoop currentRunLoop]
++    runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.2]];
++  PASS(XGetWindowAttributes(dpy,
++    (Window)[GSCurrentServer() windowDevice: [window windowNumber]], &attrs)
++    && attrs.map_state == IsViewable,
++    "a window ordered in afterwards is mapped");
++  [window close];
++
++  END_SET("starting with no window manager")
++  return 0;
++}
++
++#else
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("starting with no window manager")
++  SKIP("x11 backend only")
++  END_SET("starting with no window manager")
++  return 0;
++}
++
++#endif
+-- 
+2.47.3
+

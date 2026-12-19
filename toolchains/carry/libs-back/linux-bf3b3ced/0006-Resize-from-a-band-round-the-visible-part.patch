@@ -1,0 +1,265 @@
+Description: x11: resize from a band round the visible part, for every theme
+ A window that the gui decorates, with a shadow margin, gets InputOnly
+ children in a 12 point band round its visible part: four edges, and
+ corners that reach 22 points along each edge and 3 into the visible
+ part, as GTK 4's do under Mutter. Each has its resize cursor. A press
+ in one asks the window manager to resize (_NET_WM_MOVERESIZE), and the
+ gui doesn't hear of it. Maximized, tiled and fullscreen windows have no
+ margin and no band.
+ .
+ Known difference from GTK: a tiled window has no band on any side
+ (libs-back drops the whole margin when tiled); GTK keeps the free edge.
+Author: Daniel Boyd
+Forwarded: not yet (to be folded into the window-shadows series)
+Last-Update: 2026-11-11
+---
+diff --git a/Headers/x11/XGServerWindow.h b/Headers/x11/XGServerWindow.h
+index 16670f7..db41084 100644
+--- a/Headers/x11/XGServerWindow.h
++++ b/Headers/x11/XGServerWindow.h
+@@ -133,6 +133,11 @@ typedef struct _gswindow_device_t {
+ 					  resize keeps the old pixels
+ 					  (NorthWestGravity) and exposes
+ 					  nothing where it shrank */
++  Window                resize_band[12]; /* InputOnly children in the
++					  resize band round the visible
++					  part, with resize cursors:
++					  the edges, then two strips
++					  per corner (GSBandPart) */
+ 
+   unsigned int          buffer_width;  /* Size in pixels of the current buffers. */
+   unsigned int          buffer_height;
+@@ -174,6 +179,8 @@ typedef struct _gswindow_device_t {
+ - (void) _updateShadowOf: (gswindow_device_t *)win;
+ - (BOOL) _updateShadowSizeOf: (gswindow_device_t *)win;
+ - (void) _shadowSizeChangedFor: (gswindow_device_t *)win;
++- (BOOL) _resizeFromBandOf: (gswindow_device_t *)win
++		     event: (XButtonEvent *)event;
+ - (void) _shadowSettled: (NSNumber *)windowNumber;
+ - (void) _exposeWholeWindow: (gswindow_device_t *)win;
+ - (BOOL) _compositorRuns;
+diff --git a/Source/x11/XGServerEvent.m b/Source/x11/XGServerEvent.m
+index c818f57..30cf3f1 100644
+--- a/Source/x11/XGServerEvent.m
++++ b/Source/x11/XGServerEvent.m
+@@ -546,6 +546,11 @@ posixFileDescriptor: (NSPosixFileDescriptor*)fileDescriptor
+           generic.cachedWindow = [XGServer _windowForXWindow: xWin];
+         if (cWin == 0)
+           break;
++        /* A press in the resize band round the visible part: the window
++           manager resizes the window. */
++        if (grabWindow == 0
++          && [self _resizeFromBandOf: cWin event: &xEvent.xbutton])
++          break;
+         eventLocation.x = xEvent.xbutton.x;
+         eventLocation.y = xEvent.xbutton.y;
+         eventLocation = [self _XPointToOSPoint: eventLocation
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index 7494f59..aa6db47 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -645,6 +645,56 @@ marginFor(gswindow_device_t *win)
+  */
+ static const int shadowResizeBand = 12;
+ 
++/* How far a corner's resize zone reaches along each edge, inward from the
++ * visible corner, and how far it reaches into the visible part (GTK 4
++ * under Mutter: 22 and 3 pixels). The band's edges take the rest.
++ */
++static const int shadowCornerReach = 22;
++static const int shadowCornerInside = 3;
++
++/* The parts of the resize band (gswindow_device_t's resize_band): the
++ * four edges, then each corner as two strips, one along each edge. Each
++ * part's _NET_WM_MOVERESIZE direction and cursor.
++ */
++enum {
++  GSBandTop, GSBandRight, GSBandBottom, GSBandLeft,
++  GSBandTopLeftH, GSBandTopLeftV, GSBandTopRightH, GSBandTopRightV,
++  GSBandBottomRightH, GSBandBottomRightV, GSBandBottomLeftH,
++  GSBandBottomLeftV, GSBandParts
++};
++
++static const int bandDirection[GSBandParts] = {
++  1, 3, 5, 7, 0, 0, 2, 2, 4, 4, 6, 6
++};
++
++static Cursor
++bandCursor(Display *dpy, int part)
++{
++  static Cursor cursors[GSBandParts / 2 + 2];
++  static const char *names[8] = {
++    "n-resize", "e-resize", "s-resize", "w-resize",
++    "nw-resize", "ne-resize", "se-resize", "sw-resize"
++  };
++  static const unsigned int shapes[8] = {
++    XC_top_side, XC_right_side, XC_bottom_side, XC_left_side,
++    XC_top_left_corner, XC_top_right_corner, XC_bottom_right_corner,
++    XC_bottom_left_corner
++  };
++  int i = part < 4 ? part : 4 + (part - 4) / 2;
++
++  if (cursors[i] == None)
++    {
++#if HAVE_XCURSOR
++      cursors[i] = XcursorLibraryLoadCursor(dpy, names[i]);
++#endif
++      if (cursors[i] == None)
++	{
++	  cursors[i] = XCreateFontCursor(dpy, shapes[i]);
++	}
++    }
++  return cursors[i];
++}
++
+ /* The gui's scale factor: GSScaleFactor, else 1 (-resolutionForScreen:
+  * answers 72 dpi). The margin, corner radius and resize band are in
+  * points, as GTK's are in its logical pixels: they grow with it.
+@@ -1017,6 +1067,147 @@ static int compositorRunning = -1;
+       XShapeCombineMask(dpy, win->ident, ShapeInput, 0, 0, None, ShapeSet);
+     }
+ #endif
++  {
++    int band[4];
++
++    for (i = 0; i < 4; i++)
++      {
++	band[i] = win->shadow_resizable
++	  ? MIN(shadowScaled(shadowResizeBand, win->shadow_scale),
++		win->shadow[i]) : 0;
++      }
++    [self _placeResizeBandOf: win band: band];
++  }
++}
++
++/*
++ * Places the resize band's parts round the visible part: InputOnly
++ * children with resize cursors, which a press in starts the window
++ * manager's resize (-_resizeFromBandOf:event:). None where the window has
++ * no band: not resizable, or maximized, tiled or fullscreen (no margin).
++ */
++- (void) _placeResizeBandOf: (gswindow_device_t *)win
++			  band: (const int *)band
++{
++  int x[GSBandParts], y[GSBandParts], w[GSBandParts], h[GSBandParts];
++  int L = win->shadow[0], T = win->shadow[2];
++  int W = (int)NSWidth(win->xframe) - win->shadow[0] - win->shadow[1];
++  int H = (int)NSHeight(win->xframe) - win->shadow[2] - win->shadow[3];
++  int r = shadowScaled(shadowCornerReach, win->shadow_scale);
++  int n = shadowScaled(shadowCornerInside, win->shadow_scale);
++  int bl = band[0], br = band[1], bt = band[2], bb = band[3];
++  int i;
++
++  r = MAX(0, MIN(r, MIN(W, H) / 2));
++  n = MIN(n, r);
++#define PART(p, px, py, pw, ph) \
++  x[p] = (px); y[p] = (py); w[p] = (pw); h[p] = (ph)
++  PART(GSBandTop, L + r, T - bt, W - 2 * r, bt);
++  PART(GSBandRight, L + W, T + r, br, H - 2 * r);
++  PART(GSBandBottom, L + r, T + H, W - 2 * r, bb);
++  PART(GSBandLeft, L - bl, T + r, bl, H - 2 * r);
++  PART(GSBandTopLeftH, L - bl, T - bt, bl + r, bt + n);
++  PART(GSBandTopLeftV, L - bl, T + n, bl + n, r - n);
++  PART(GSBandTopRightH, L + W - r, T - bt, r + br, bt + n);
++  PART(GSBandTopRightV, L + W - n, T + n, n + br, r - n);
++  PART(GSBandBottomRightH, L + W - r, T + H - n, r + br, n + bb);
++  PART(GSBandBottomRightV, L + W - n, T + H - r, n + br, r - n);
++  PART(GSBandBottomLeftH, L - bl, T + H - n, bl + r, n + bb);
++  PART(GSBandBottomLeftV, L - bl, T + H - r, bl + n, r - n);
++#undef PART
++  for (i = 0; i < GSBandParts; i++)
++    {
++      BOOL on;
++
++      switch (i)
++	{
++	  case GSBandTop: on = bt > 0; break;
++	  case GSBandRight: on = br > 0; break;
++	  case GSBandBottom: on = bb > 0; break;
++	  case GSBandLeft: on = bl > 0; break;
++	  case GSBandTopLeftH: case GSBandTopLeftV: on = bt > 0 && bl > 0; break;
++	  case GSBandTopRightH: case GSBandTopRightV: on = bt > 0 && br > 0; break;
++	  case GSBandBottomRightH: case GSBandBottomRightV:
++	    on = bb > 0 && br > 0; break;
++	  default: on = bb > 0 && bl > 0; break;
++	}
++      on = on && w[i] > 0 && h[i] > 0;
++      if (!on)
++	{
++	  if (win->resize_band[i] != None)
++	    {
++	      XUnmapWindow(dpy, win->resize_band[i]);
++	    }
++	  continue;
++	}
++      if (win->resize_band[i] == None)
++	{
++	  XSetWindowAttributes attrs;
++
++	  attrs.cursor = bandCursor(dpy, i);
++	  win->resize_band[i] = XCreateWindow(dpy, win->ident,
++	    x[i], y[i], w[i], h[i], 0, 0, InputOnly, CopyFromParent,
++	    CWCursor, &attrs);
++	}
++      else
++	{
++	  XMoveResizeWindow(dpy, win->resize_band[i], x[i], y[i], w[i], h[i]);
++	}
++      XMapWindow(dpy, win->resize_band[i]);
++    }
++}
++
++/*
++ * A press in the resize band hands the window to the window manager to
++ * resize, as GTK does. YES when it did: the gui doesn't hear of the press.
++ */
++- (BOOL) _resizeFromBandOf: (gswindow_device_t *)win
++		     event: (XButtonEvent *)event
++{
++  static Atom moveResize = None;
++  XEvent message;
++  int i;
++
++  if (event->button != Button1 || event->subwindow == None)
++    {
++      return NO;
++    }
++  for (i = 0; i < GSBandParts; i++)
++    {
++      if (win->resize_band[i] != None && win->resize_band[i] == event->subwindow)
++	{
++	  break;
++	}
++    }
++  if (i == GSBandParts)
++    {
++      return NO;
++    }
++  if (moveResize == None)
++    {
++      moveResize = XInternAtom(dpy, "_NET_WM_MOVERESIZE", False);
++    }
++  if (![self _checkWMSupports: moveResize])
++    {
++      return NO;
++    }
++  /* The press's implicit grab would keep the pointer from the window
++     manager. */
++  XUngrabPointer(dpy, event->time);
++  memset(&message, 0, sizeof(message));
++  message.xclient.type = ClientMessage;
++  message.xclient.window = win->ident;
++  message.xclient.message_type = moveResize;
++  message.xclient.format = 32;
++  message.xclient.data.l[0] = event->x_root;
++  message.xclient.data.l[1] = event->y_root;
++  message.xclient.data.l[2] = bandDirection[i];
++  message.xclient.data.l[3] = event->button;
++  message.xclient.data.l[4] = 1; /* An application's request */
++  XSendEvent(dpy, DefaultRootWindow(dpy), False,
++	     SubstructureRedirectMask | SubstructureNotifyMask, &message);
++  XFlush(dpy);
++  return YES;
+ }
+ 
+ /*

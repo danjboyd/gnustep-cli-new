@@ -1,7 +1,7 @@
-From c63860257ea8407e280637e7ebc4b1016fe4f5c4 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Todd White <todd.white@thalion.global>
 Date: Sun, 26 Jul 2026 19:06:45 -0400
-Subject: [PATCH 1/9] Add a plain-Xlib image layer to replace wraster
+Subject: [PATCH 12/16] Add a plain-Xlib image layer to replace wraster
 
 (cherry picked from commit e4c71bfc75a521b1084b3cd7303612f4cf70b115)
 ---
@@ -321,3 +321,6 @@ index 0000000..5f903d0
 +        XDestroyImage(ximage->image);
 +    free(ximage);
 +}
+-- 
+2.47.3
+

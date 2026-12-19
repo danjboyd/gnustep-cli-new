@@ -1,0 +1,96 @@
+Description: Keep nonthreaded progress animation running during event tracking
+ Schedule the existing animation timer in NSEventTrackingRunLoopMode in
+ addition to the default and modal modes. No new timer or thread is added.
+ The regression test explicitly disables threaded animation and checks
+ default/modal/tracking delivery, stop and delay-change restart.
+ .
+ Prepared against libs-gui master 662f89071 and carried onto the 0.32 source.
+ Master defaults new indicators to threaded animation; this change covers
+ the explicitly nonthreaded timer path and older nonthreaded defaults.
+Author: Daniel Boyd
+Forwarded: not-yet
+Last-Update: 2026-11-10
+Comment: Written with Codex (OpenAI). No upstream approval or package release implied.
+---
+diff --git a/Source/NSProgressIndicator.m b/Source/NSProgressIndicator.m
+index a42d8e98f..ba6a1411e 100644
+--- a/Source/NSProgressIndicator.m
++++ b/Source/NSProgressIndicator.m
+@@ -135,6 +135,7 @@
+                               userInfo: nil
+                               repeats: YES]);
+       [[NSRunLoop currentRunLoop] addTimer: _timer forMode: NSModalPanelRunLoopMode];
++      [[NSRunLoop currentRunLoop] addTimer: _timer forMode: NSEventTrackingRunLoopMode];
+     }
+   else
+     {
+diff --git a/Tests/gui/NSProgressIndicator/tracking.m b/Tests/gui/NSProgressIndicator/tracking.m
+new file mode 100644
+index 000000000..5e40654fa
+--- /dev/null
++++ b/Tests/gui/NSProgressIndicator/tracking.m
+@@ -0,0 +1,61 @@
++/* Nonthreaded animation must continue while controls track events. */
++#include "Testing.h"
++#import <AppKit/AppKit.h>
++@interface TrackingProgress : NSProgressIndicator
++{
++  NSUInteger ticks;
++}
++- (NSUInteger) ticks;
++@end
++@implementation TrackingProgress
++- (void) animate: (id)sender { ticks++; }
++- (NSUInteger) ticks { return ticks; }
++@end
++static void runMode(NSString *mode)
++{
++  NSDate *end = [NSDate dateWithTimeIntervalSinceNow: 0.1];
++  while ([end timeIntervalSinceNow] > 0)
++    [[NSRunLoop currentRunLoop] runMode: mode beforeDate: end];
++}
++int main(void)
++{
++  START_SET("NSProgressIndicator nonthreaded animation modes")
++  NS_DURING
++    {
++      [NSApplication sharedApplication];
++    }
++  NS_HANDLER
++    {
++      NSLog(@"The animation test needs a backend: %@", localException);
++      SKIP("No GUI backend available")
++    }
++  NS_ENDHANDLER
++  TrackingProgress *pi = [[TrackingProgress alloc]
++    initWithFrame: NSMakeRect(0, 0, 100, 20)];
++  [pi setUsesThreadedAnimation: NO];
++  [pi setIndeterminate: YES];
++  [pi setAnimationDelay: 0.01];
++  [pi startAnimation: nil];
++  NSUInteger count = [pi ticks];
++  runMode(NSDefaultRunLoopMode);
++  PASS([pi ticks] > count, "default mode advances animation");
++  count = [pi ticks];
++  runMode(NSModalPanelRunLoopMode);
++  PASS([pi ticks] > count, "modal mode advances animation");
++  count = [pi ticks];
++  runMode(NSEventTrackingRunLoopMode);
++  PASS([pi ticks] > count, "event tracking advances animation");
++  [pi stopAnimation: nil];
++  count = [pi ticks];
++  runMode(NSEventTrackingRunLoopMode);
++  PASS([pi ticks] == count, "stopping invalidates the tracking timer");
++  [pi startAnimation: nil];
++  [pi setAnimationDelay: 0.005];
++  count = [pi ticks];
++  runMode(NSEventTrackingRunLoopMode);
++  PASS([pi ticks] > count, "changing delay preserves tracking animation");
++  [pi stopAnimation: nil];
++  [pi release];
++  END_SET("NSProgressIndicator nonthreaded animation modes")
++  return 0;
++}
+diff --git a/Tests/gui/NSProgressIndicator/TestInfo b/Tests/gui/NSProgressIndicator/TestInfo
+new file mode 100644
+index 0000000..e69de29
