@@ -1,0 +1,341 @@
+# Linux patch layer 0.1.15 (run 50446303225): each target rebuilds the carries (now 48: the CSD series plus 0017, 0018, 0028, 0029 and 0030) against its 0.1.15 toolchain (the v0.1.14 toolchain, byte-identical; runs 50445013078, 50445996402, 50445025878, 50445032925, 50445039854), builds and verifies the layer (no libGL in NEEDED), then runs the carried patches' tests on Xvfb: stock, stock + layer, and stock + layer with libGL removed.
+
+## linux-amd64-clang
+stock toolchain gnustep-toolchain-linux-amd64-clang-0.1.15.tar.gz sha256 4eb59c4d73e46b4034cbe25d948b990bda1b0795eafd232db8febf18522512e4
+layer /out/gnustep-carry-linux-amd64-clang-0.1.15.zip sha256 0ed466a07dc856c4f6c36c4015ac9ae84b8c14c049a4adb2e370da5ad9666b29: 4 files, 48 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+typingAttributes (stock): exit 0, passed 8, failed 1, skipped sets 0, other 0
+typingAttributesLeaks (stock): exit 0, passed 1, failed 2, skipped sets 0, other 0
+labelPosition (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+autohidesScrollers (stock): exit 139, passed 0, failed 0, skipped sets 0, other 0
+convertRectNoWindow (stock): exit 0, passed 0, failed 1, skipped sets 0, other 0
+convertRectMixedWindow (stock): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (stock): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (stock): exit 0, passed 1, failed 1, skipped sets 0, other 0
+menuMappedLate (stock): exit 0, passed 5, failed 1, skipped sets 0, other 0
+offsetsnowm (stock): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+usertime (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+typingAttributes (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+typingAttributesLeaks (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+labelPosition (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesScrollers (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+convertRectNoWindow (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+convertRectMixedWindow (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+menuMappedLate (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+offsetsnowm (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+usertime (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributes (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributesLeaks (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+labelPosition (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesScrollers (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectNoWindow (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectMixedWindow (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesOverlayScrollers (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+closesurface (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+menuMappedLate (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+offsetsnowm (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+usertime (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-arm64-clang
+stock toolchain gnustep-toolchain-linux-arm64-clang-0.1.15.tar.gz sha256 8f4b588f1e9c09183b22daf39fd26b85bc29e743b724b0172142f07d238c8b64
+layer /out/gnustep-carry-linux-arm64-clang-0.1.15.zip sha256 916b23bfa01b2e55036a6d01c13d08186620d0a24b3fc3e5d453e2de747f5919: 4 files, 48 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+typingAttributes (stock): exit 0, passed 8, failed 1, skipped sets 0, other 0
+typingAttributesLeaks (stock): exit 0, passed 1, failed 2, skipped sets 0, other 0
+labelPosition (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+autohidesScrollers (stock): exit 139, passed 0, failed 0, skipped sets 0, other 0
+convertRectNoWindow (stock): exit 0, passed 0, failed 1, skipped sets 0, other 0
+convertRectMixedWindow (stock): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (stock): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (stock): exit 0, passed 1, failed 1, skipped sets 0, other 0
+menuMappedLate (stock): exit 0, passed 5, failed 1, skipped sets 0, other 0
+offsetsnowm (stock): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+usertime (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+typingAttributes (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+typingAttributesLeaks (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+labelPosition (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesScrollers (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+convertRectNoWindow (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+convertRectMixedWindow (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+menuMappedLate (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+offsetsnowm (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+usertime (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributes (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributesLeaks (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+labelPosition (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesScrollers (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectNoWindow (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectMixedWindow (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesOverlayScrollers (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+closesurface (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+menuMappedLate (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+offsetsnowm (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+usertime (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2404-amd64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2404-amd64-clang-0.1.15.tar.gz sha256 c84d6927526201382dadb6f4a036d99367e2d3e22088cb4743fcaada7877669f
+layer /out/gnustep-carry-linux-ubuntu2404-amd64-clang-0.1.15.zip sha256 da0c2f57e8059742435def1fc2879dfb305fa5a3bc6fb82476723d2e1553c0a2: 4 files, 48 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+typingAttributes (stock): exit 0, passed 8, failed 1, skipped sets 0, other 0
+typingAttributesLeaks (stock): exit 0, passed 1, failed 2, skipped sets 0, other 0
+labelPosition (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+autohidesScrollers (stock): exit 139, passed 0, failed 0, skipped sets 0, other 0
+convertRectNoWindow (stock): exit 0, passed 0, failed 1, skipped sets 0, other 0
+convertRectMixedWindow (stock): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (stock): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (stock): exit 0, passed 1, failed 1, skipped sets 0, other 0
+menuMappedLate (stock): exit 0, passed 5, failed 1, skipped sets 0, other 0
+offsetsnowm (stock): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+usertime (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+typingAttributes (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+typingAttributesLeaks (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+labelPosition (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesScrollers (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+convertRectNoWindow (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+convertRectMixedWindow (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+menuMappedLate (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+offsetsnowm (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+usertime (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributes (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributesLeaks (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+labelPosition (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesScrollers (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectNoWindow (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectMixedWindow (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesOverlayScrollers (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+closesurface (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+menuMappedLate (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+offsetsnowm (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+usertime (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2404-arm64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2404-arm64-clang-0.1.15.tar.gz sha256 c0cd450496eb69283b0415988c4fde8d0a9630589c680cf25e3cc709f02effa4
+layer /out/gnustep-carry-linux-ubuntu2404-arm64-clang-0.1.15.zip sha256 cb40a9c383267506ce10183a7fdc3a8348b5b127aff43b2dc5c107174c68798e: 4 files, 48 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+typingAttributes (stock): exit 0, passed 8, failed 1, skipped sets 0, other 0
+typingAttributesLeaks (stock): exit 0, passed 1, failed 2, skipped sets 0, other 0
+labelPosition (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+autohidesScrollers (stock): exit 139, passed 0, failed 0, skipped sets 0, other 0
+convertRectNoWindow (stock): exit 0, passed 0, failed 1, skipped sets 0, other 0
+convertRectMixedWindow (stock): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (stock): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (stock): exit 0, passed 1, failed 1, skipped sets 0, other 0
+menuMappedLate (stock): exit 0, passed 5, failed 1, skipped sets 0, other 0
+offsetsnowm (stock): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+usertime (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+typingAttributes (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+typingAttributesLeaks (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+labelPosition (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesScrollers (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+convertRectNoWindow (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+convertRectMixedWindow (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+menuMappedLate (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+offsetsnowm (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+usertime (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributes (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributesLeaks (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+labelPosition (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesScrollers (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectNoWindow (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectMixedWindow (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesOverlayScrollers (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+closesurface (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+menuMappedLate (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+offsetsnowm (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+usertime (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+
+## linux-ubuntu2604-amd64-clang
+stock toolchain gnustep-toolchain-linux-ubuntu2604-amd64-clang-0.1.15.tar.gz sha256 aa068c88876bd7cff9d67a997932d4dd199666e2d15849ad9863943a167c7844
+layer /out/gnustep-carry-linux-ubuntu2604-amd64-clang-0.1.15.zip sha256 cabc698143f1fc975efde033f037e47f3bd7bc52f2c2ab2680871c910736ba23: 4 files, 48 patches
+layer matches the stock toolchain archive
+liveSwitch (stock): exit 0, passed 4, failed 10, skipped sets 0, other 0
+commandBindings (stock): exit 0, passed 2, failed 2, skipped sets 0, other 0
+hiddenNotifications (stock): exit 0, passed 4, failed 5, skipped sets 0, other 0
+invalidateCoordinatesOverride (stock): exit 0, passed 1, failed 5, skipped sets 0, other 0
+visibility (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+sanityChecksOff (stock): exit 0, passed 2, failed 1, skipped sets 0, other 0
+typingAttributes (stock): exit 0, passed 8, failed 1, skipped sets 0, other 0
+typingAttributesLeaks (stock): exit 0, passed 1, failed 2, skipped sets 0, other 0
+labelPosition (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+autohidesScrollers (stock): exit 139, passed 0, failed 0, skipped sets 0, other 0
+convertRectNoWindow (stock): exit 0, passed 0, failed 1, skipped sets 0, other 0
+convertRectMixedWindow (stock): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (stock): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (stock): exit 0, passed 1, failed 1, skipped sets 0, other 0
+menuMappedLate (stock): exit 0, passed 5, failed 1, skipped sets 0, other 0
+offsetsnowm (stock): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (stock): exit 0, passed 4, failed 3, skipped sets 0, other 0
+openglSubwindow (stock): exit 0, passed 0, failed 0, skipped sets 1, other 0
+orderfocusroot (stock): exit 0, passed 1, failed 4, skipped sets 0, other 0
+usertime (stock): exit 0, passed 1, failed 3, skipped sets 0, other 0
+liveSwitch (layer): exit 0, passed 14, failed 0, skipped sets 0, other 0
+commandBindings (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+hiddenNotifications (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+invalidateCoordinatesOverride (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+visibility (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+sanityChecksOff (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+typingAttributes (layer): exit 0, passed 9, failed 0, skipped sets 0, other 0
+typingAttributesLeaks (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+labelPosition (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesScrollers (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+convertRectNoWindow (layer): exit 0, passed 1, failed 0, skipped sets 0, other 0
+convertRectMixedWindow (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+autohidesOverlayScrollers (layer): exit 0, passed 3, failed 0, skipped sets 0, other 0
+closesurface (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+menuMappedLate (layer): exit 0, passed 6, failed 0, skipped sets 0, other 0
+offsetsnowm (layer): exit 0, passed 2, failed 0, skipped sets 0, other 0
+openglLoad (layer): exit 0, passed 7, failed 0, skipped sets 0, other 0
+openglSubwindow (layer): exit 0, passed 29, failed 0, skipped sets 0, other 0
+orderfocusroot (layer): exit 0, passed 5, failed 0, skipped sets 0, other 0
+usertime (layer): exit 0, passed 4, failed 0, skipped sets 0, other 0
+== the layer without libGL: OpenGL reports unavailable, everything else passes
+libGL.so.1: cannot open shared object file: No such file or directory
+libGLX.so.0: cannot open shared object file: No such file or directory
+liveSwitch (nogl): exit 0, passed 14, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+commandBindings (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+hiddenNotifications (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+invalidateCoordinatesOverride (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+visibility (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+sanityChecksOff (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributes (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+typingAttributesLeaks (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+labelPosition (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesScrollers (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectNoWindow (nogl): exit 0, passed 1, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+convertRectMixedWindow (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+autohidesOverlayScrollers (nogl): exit 0, passed 3, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+closesurface (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+menuMappedLate (nogl): exit 0, passed 6, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+offsetsnowm (nogl): exit 0, passed 2, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+openglLoad (nogl): exit 0, passed 9, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 1
+openglSubwindow (nogl): exit 0, passed 0, failed 0, skipped sets 1, other 0, 'OpenGL is unavailable' lines 1
+orderfocusroot (nogl): exit 0, passed 5, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
+usertime (nogl): exit 0, passed 4, failed 0, skipped sets 0, other 0, 'OpenGL is unavailable' lines 0
