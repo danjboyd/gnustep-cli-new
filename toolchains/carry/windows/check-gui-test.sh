@@ -81,17 +81,25 @@ if [ ${#runner[@]} -gt 0 ]; then
     exe_arg=$(cygpath -w "$exe_arg"); out_arg=$(cygpath -w "$out_arg"); status_arg=$(cygpath -w "$status_arg")
   fi
   # The wrapper has its own limit; the outer one only guards against the wrapper hanging.
-  timeout -k 10 $(( ${CHECK_GUI_TIMEOUT:-180} + 60 )) "${runner[@]}" "$exe_arg" "$out_arg" "${CHECK_GUI_TIMEOUT:-180}" "$status_arg"
+  timeout -k 10 "${CHECK_GUI_OUTER_TIMEOUT:-$(( ${CHECK_GUI_TIMEOUT:-180} + 60 ))}" "${runner[@]}" "$exe_arg" "$out_arg" "${CHECK_GUI_TIMEOUT:-180}" "$status_arg"
   runner_code=$?
   native=$(tr -d '\r' < native-status.txt 2>/dev/null)
-  case "$native" in
-    timeout) code=124 ;;
-    "exit 0x"*) native=${native#exit }
-                code=$(( native & 0xff )); [ "$code" -eq 0 ] && [ $(( native )) -ne 0 ] && code=255 ;;
-    *) touch out.txt; cat out.txt
-       echo "$name: the native runner gave no exit status (runner exit $runner_code); not a test result" >&2; exit 2 ;;
-  esac
   [ -f out.txt ] || touch out.txt
+  # Any non-zero exit of the wrapper (its own failure, an incomplete stream read, or the
+  # outer timeout) voids the run, even if a status file was written first.
+  if [ "$runner_code" -ne 0 ]; then
+    cat out.txt
+    echo "$name: the native runner exited $runner_code (status file: '${native}'); not a test result" >&2; exit 2
+  fi
+  if [ "$native" = timeout ]; then
+    code=124
+  elif [[ "$native" =~ ^exit\ (0x[0-9A-F]{8})$ ]]; then
+    native=${BASH_REMATCH[1]}
+    code=$(( native & 0xff )); [ "$code" -eq 0 ] && [ $(( native )) -ne 0 ] && code=255
+  else
+    cat out.txt
+    echo "$name: the native runner's status '${native}' is not 'timeout' or 'exit 0x' plus eight hex digits; not a test result" >&2; exit 2
+  fi
 else
   timeout -k 10 "${CHECK_GUI_TIMEOUT:-180}" "./$name.exe" > out.txt 2>&1
   code=$?
@@ -176,7 +184,9 @@ else
         tail -n 60 gdb.txt
         echo "$name: under gdb the test did not fault (no signal or exception); not the expected crash" >&2; exit 1
       fi
-      count=$(sed -n '/received signal\|exception 0xc00000fd\|EXCEPTION_STACK_OVERFLOW/,$p' gdb.txt | grep -c -E "$frame" || true)
+      # Only numbered backtrace frames ("#N  0x... in ..." or "#N  name (...)") after the fault count.
+      count=$(sed -n '/received signal\|exception 0xc00000fd\|EXCEPTION_STACK_OVERFLOW/,$p' gdb.txt \
+        | grep -E '^#[0-9]+[[:space:]]' | grep -c -E "$frame" || true)
       if [ "$count" -lt "$min" ]; then
         tail -n 60 gdb.txt
         echo "$name: the crash is not the expected recursion ($frame seen $count times, need $min)" >&2; exit 1
@@ -186,18 +196,29 @@ else
       fi
       echo "$name stock failure: crash, exit $code; $frame in $count frames of the backtrace"
     else
-      sed -n 's/^\(Failed test\|Dashed hope\):.*\.\.\. //p' out.txt > got.txt
-      sed -n 's/^assert: //p' expected.txt > want.txt
       if [ "$code" -ne 0 ]; then
         echo "$name: expected assertion failures, but the test exited $code" >&2; exit 1
       fi
+      if grep -q -E '^Failed set|Uncaught' out.txt; then
+        echo "$name: a failed set or an uncaught exception on the stock root; not the documented failure" >&2; exit 1
+      fi
+      sed -n 's/^\(Failed test\|Dashed hope\):.*\.\.\. //p' out.txt > got.txt
+      sed -n 's/^assert: //p' expected.txt > want.txt
+      # Every failure line must have parsed into a description.
+      if [ "$(wc -l < got.txt)" -ne "$failed" ]; then
+        echo "$name: $failed failure lines but $(wc -l < got.txt) parsed; a malformed failure line" >&2; exit 1
+      fi
+      # Each failure matches exactly one expected prefix, and each prefix exactly one failure.
+      declare -A hits=()
       while IFS= read -r line; do
-        ok=no
-        while IFS= read -r w; do case "$line" in "$w"*) ok=yes; break ;; esac; done < want.txt
-        [ "$ok" = yes ] || { echo "$name: unexpected failure on the stock root: $line" >&2; exit 1; }
+        matched=0
+        while IFS= read -r w; do
+          case "$line" in "$w"*) matched=$(( matched + 1 )); hits[$w]=$(( ${hits[$w]:-0} + 1 )) ;; esac
+        done < want.txt
+        [ "$matched" -eq 1 ] || { echo "$name: failure matches $matched expected entries (need 1): $line" >&2; exit 1; }
       done < got.txt
       while IFS= read -r w; do
-        grep -q -F -- "$w" got.txt || { echo "$name: the expected failure did not happen: $w" >&2; exit 1; }
+        [ "${hits[$w]:-0}" -eq 1 ] || { echo "$name: expected failure seen ${hits[$w]:-0} times (need exactly 1): $w" >&2; exit 1; }
       done < want.txt
       sed "s/^/$name stock failure: /" got.txt
     fi

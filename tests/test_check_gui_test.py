@@ -76,6 +76,8 @@ class CheckGuiTestScript(unittest.TestCase):
             exe=$1 out=$2 status=$4
             "$exe" > "$out" 2>&1
             [ "${SIM_NATIVE:-}" = none ] || printf '%s' "${SIM_NATIVE:-exit 0x00000000}" > "$status"
+            if [ -n "${SIM_RUNNER_SLEEP:-}" ]; then trap '' TERM; sleep "$SIM_RUNNER_SLEEP"; fi
+            exit "${SIM_RUNNER_CODE:-0}"
             """)
         self.root = root
         self.env = dict(os.environ, PATH=os.environ["PATH"])
@@ -134,12 +136,12 @@ class CheckGuiTestScript(unittest.TestCase):
         out = self._typing(extra=_fail("something else entirely"))
         proc = self.run_check("fail", GUI, GUI_TEST, out)
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("unexpected failure", proc.stderr)
+        self.assertIn("matches 0 expected entries", proc.stderr)
 
     def test_missing_expected_assertion_is_rejected(self):
         proc = self.run_check("fail", GUI, GUI_TEST, self._typing(fail_placeholder=False))
         self.assertEqual(proc.returncode, 1)
-        self.assertIn("did not happen", proc.stderr)
+        self.assertIn("seen 0 times", proc.stderr)
 
     def test_assertions_plus_a_crash_are_rejected(self):
         proc = self.run_check("fail", GUI, GUI_TEST, self._typing(), code=139)
@@ -303,6 +305,59 @@ class CheckGuiTestScript(unittest.TestCase):
                               CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative",
                               SIM_NATIVE="exit 0x00000000")
         self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    # --- review round 2026-12-19: runner exit, status format, parsing, frames -------------
+
+    def _nat(self, expect, out, **extra):
+        base = dict(CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative")
+        base.update(extra)
+        return self.run_check(expect, GUI, GUI_TEST, out, **base)
+
+    def test_nonzero_runner_exit_voids_a_valid_status(self):
+        for code in (1, 3):
+            proc = self._nat("fail", self._typing(), SIM_NATIVE="exit 0x00000000", SIM_RUNNER_CODE=code)
+            self.assertEqual(proc.returncode, 2, (code, proc.stderr))
+            self.assertIn("native runner exited", proc.stderr)
+
+    def test_incomplete_stream_read_is_not_a_result(self):
+        # run-native.ps1 writes "incomplete" and exits 3 (simulated).
+        proc = self._nat("fail", self._typing(), SIM_NATIVE="incomplete", SIM_RUNNER_CODE=3)
+        self.assertEqual(proc.returncode, 2)
+
+    def test_outer_timeout_after_a_valid_status_is_not_a_result(self):
+        proc = self._nat("fail", self._typing(), SIM_NATIVE="exit 0x00000000",
+                         SIM_RUNNER_SLEEP=60, CHECK_GUI_OUTER_TIMEOUT=2)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertLess(proc.elapsed, 30)
+
+    def test_malformed_native_status_is_not_a_result(self):
+        for status in ("exit 0xC00000F", "exit 0xc00000fd", "exit 0xC00000FD0", "exit 253",
+                       "exit 0xC00000FD junk", "exit 0x+0000001"):
+            proc = self._nat("fail", self._typing(), SIM_NATIVE=status)
+            self.assertEqual(proc.returncode, 2, (status, proc.stderr))
+
+    def test_malformed_failure_line_is_rejected(self):
+        out = self._typing(extra="Failed test: garbled line without the separator")
+        proc = self.run_check("fail", GUI, GUI_TEST, out)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("malformed", proc.stderr)
+
+    def test_duplicate_expected_failure_is_rejected(self):
+        out = self._typing(extra=_fail("truncated text drawing frees its attributes (5 more styles)"))
+        proc = self.run_check("fail", GUI, GUI_TEST, out)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("exactly 1", proc.stderr)
+
+    def test_failed_set_or_uncaught_with_the_expected_failures_is_rejected(self):
+        for extra in ("Failed set:  NSCell typing attributes leaks", "Uncaught exception NSGenericException"):
+            proc = self.run_check("fail", GUI, GUI_TEST, self._typing(extra=extra))
+            self.assertEqual(proc.returncode, 1, (extra, proc.stderr))
+
+    def test_unnumbered_frame_mentions_do_not_count(self):
+        # The fault, then the frame name in prose and source listings only: no "#N" frames.
+        bt = ("Program received signal SIGSEGV, Segmentation fault.\\n"
+              + "".join("  in -[NSScrollView _autohideScrollers] at NSScrollView.m:1919\\n" for _ in range(50)))
+        self.assertEqual(self._gdb_case(139, bt).returncode, 1)
 
     def test_crash_without_a_debugger_is_not_verified(self):
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139)
