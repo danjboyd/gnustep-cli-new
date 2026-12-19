@@ -70,6 +70,13 @@ class CheckGuiTestScript(unittest.TestCase):
             printf '%b' "${SIM_GDB:-}"
             if [ -n "${SIM_GDB_SLEEP:-}" ]; then trap '' TERM; sleep "$SIM_GDB_SLEEP"; fi
             """)
+        # A fake run-native.ps1: runs the "binary" for its output and reports SIM_NATIVE as the
+        # full status ("exit 0x..." or "timeout"); SIM_NATIVE=none writes no status file.
+        _exe(bin_ / "fakenative", """\
+            exe=$1 out=$2 status=$4
+            "$exe" > "$out" 2>&1
+            [ "${SIM_NATIVE:-}" = none ] || printf '%s' "${SIM_NATIVE:-exit 0x00000000}" > "$status"
+            """)
         self.root = root
         self.env = dict(os.environ, PATH=os.environ["PATH"])
 
@@ -234,6 +241,68 @@ class CheckGuiTestScript(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stderr)
         self.assertIn("gdb replay timed out", proc.stderr)
         self.assertLess(proc.elapsed, 30)
+
+    # --- the native status (Windows run-native.ps1), simulated --------------------------
+
+    def _native(self, status, code=0, gdb_out=None, out=None):
+        extra = dict(CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative", SIM_NATIVE=status)
+        if gdb_out is not None:
+            extra.update(GDB=self.root / "clang64/bin/fakegdb", SIM_GDB=gdb_out)
+        return self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash() if out is None else out,
+                              code=code, **extra)
+
+    def _overflow(self):
+        return "Thread 1 received exception 0xc00000fd (EXCEPTION_STACK_OVERFLOW)\\n" + self._frames(30)
+
+    def test_native_stack_overflow_with_recursion_qualifies(self):
+        proc = self._native("exit 0xC00000FD", gdb_out=self._overflow())
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("native exit status 0xC00000FD", proc.stdout)
+
+    def test_native_ordinary_exit_253_fails_even_with_a_qualifying_replay(self):
+        proc = self._native("exit 0x000000FD", gdb_out=self._overflow())
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("ordinary exit", proc.stderr)
+
+    def test_native_stack_overflow_without_recursion_evidence_fails(self):
+        bt = "Thread 1 received exception 0xc00000fd\\n#0 0x0 in objc_msgSend ()\\n"
+        self.assertEqual(self._native("exit 0xC00000FD", gdb_out=bt).returncode, 1)
+
+    def test_native_stack_overflow_without_a_debugger_is_unverified(self):
+        self.assertEqual(self._native("exit 0xC00000FD").returncode, 2)
+
+    def test_native_other_ntstatus_is_unverified(self):
+        proc = self._native("exit 0xC0000005", gdb_out=self._overflow())
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+
+    def test_native_timeout_is_unverified(self):
+        proc = self._native("timeout", gdb_out=self._overflow())
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("timed out", proc.stderr)
+
+    def test_missing_native_status_is_not_a_result(self):
+        for expect in ("pass", "fail"):
+            proc = self.run_check(expect, SCROLL, SCROLL_TEST, self._scroll_crash(),
+                                  CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative",
+                                  SIM_NATIVE="none")
+            self.assertEqual(proc.returncode, 2, (expect, proc.stderr))
+
+    def test_native_status_with_a_zero_low_byte_is_not_a_pass(self):
+        ok = "Start set:  x\\n" + _pass("a") + "\\nEnd set:    x\\n"
+        proc = self.run_check("pass", GUI, GUI_TEST, ok,
+                              CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative",
+                              SIM_NATIVE="exit 0xC0000100")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        proc = self.run_check("pass", GUI, GUI_TEST, ok,
+                              CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative",
+                              SIM_NATIVE="exit 0x00000000")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+
+    def test_native_assertion_control(self):
+        proc = self.run_check("fail", GUI, GUI_TEST, self._typing(),
+                              CHECK_GUI_NATIVE_RUNNER=self.root / "clang64/bin/fakenative",
+                              SIM_NATIVE="exit 0x00000000")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
 
     def test_crash_without_a_debugger_is_not_verified(self):
         proc = self.run_check("fail", SCROLL, SCROLL_TEST, self._scroll_crash(), code=139)

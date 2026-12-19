@@ -246,6 +246,9 @@ jobs:
           & "$build\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed mingw-w64-clang-x86_64-gdb"
           if ($LASTEXITCODE -ne 0) { throw "gdb install failed: $LASTEXITCODE" }
           $env:GDB = (& "$build\usr\bin\cygpath.exe" -u "$build\clang64\bin\gdb.exe")
+          # Run each test through run-native.ps1, so the full native exit code (0xC00000FD for
+          # 0010's recursion) is kept instead of bash's low byte, with a process-tree kill on timeout.
+          $env:CHECK_GUI_PWSH = (Get-Command pwsh).Source
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
           # Each must fail on stock exactly as toolchains/carry/windows/stock-expectations/ says:
           # 0007/0008 (bugs stock 0.33.0 still has) and 0009 (008bce5c8, in 0.33.0) on named

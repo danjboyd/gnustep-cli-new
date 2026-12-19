@@ -64,11 +64,41 @@ gui_libs=$(gnustep-config --gui-libs)
 if ! clang $objc_flags -DHAVE_MODE_T=1 -I. -I"$(dirname "$testing_h")" -o "$name.exe" "$name.m" $gui_libs; then
   echo "$name: the test did not build; this is not a test result" >&2; exit 2
 fi
+# On Windows the test runs through run-native.ps1 (CHECK_GUI_PWSH: pwsh's path), which keeps
+# the full native exit code that bash would truncate and kills the process tree on timeout.
+# CHECK_GUI_NATIVE_RUNNER replaces the whole runner command (the tests use a fake one).
+native=
+runner=()
+if [ -n "${CHECK_GUI_NATIVE_RUNNER:-}" ]; then
+  runner=("$CHECK_GUI_NATIVE_RUNNER")
+elif [ -n "${CHECK_GUI_PWSH:-}" ]; then
+  runner=("$(cygpath -u "$CHECK_GUI_PWSH")" -NoProfile -File "$(cygpath -w "$here/run-native.ps1")")
+fi
 set +e
-timeout -k 10 "${CHECK_GUI_TIMEOUT:-180}" "./$name.exe" > out.txt 2>&1
-code=$?
+if [ ${#runner[@]} -gt 0 ]; then
+  exe_arg="$PWD/$name.exe"; out_arg="$PWD/out.txt"; status_arg="$PWD/native-status.txt"
+  if command -v cygpath > /dev/null; then
+    exe_arg=$(cygpath -w "$exe_arg"); out_arg=$(cygpath -w "$out_arg"); status_arg=$(cygpath -w "$status_arg")
+  fi
+  # The wrapper has its own limit; the outer one only guards against the wrapper hanging.
+  timeout -k 10 $(( ${CHECK_GUI_TIMEOUT:-180} + 60 )) "${runner[@]}" "$exe_arg" "$out_arg" "${CHECK_GUI_TIMEOUT:-180}" "$status_arg"
+  runner_code=$?
+  native=$(tr -d '\r' < native-status.txt 2>/dev/null)
+  case "$native" in
+    timeout) code=124 ;;
+    "exit 0x"*) native=${native#exit }
+                code=$(( native & 0xff )); [ "$code" -eq 0 ] && [ $(( native )) -ne 0 ] && code=255 ;;
+    *) touch out.txt; cat out.txt
+       echo "$name: the native runner gave no exit status (runner exit $runner_code); not a test result" >&2; exit 2 ;;
+  esac
+  [ -f out.txt ] || touch out.txt
+else
+  timeout -k 10 "${CHECK_GUI_TIMEOUT:-180}" "./$name.exe" > out.txt 2>&1
+  code=$?
+fi
 set -e
 cat out.txt
+[ -n "$native" ] && echo "$name: native exit status $native"
 passed=$(grep -c '^Passed test' out.txt || true)
 failed=$(grep -c -E '^(Failed test|Dashed hope)' out.txt || true)
 skipped=$(grep -c -E '^(Skipped set|Failed set)|Uncaught' out.txt || true)
@@ -109,13 +139,24 @@ else
       # anything else is ambiguous on Windows and stays unverified.
       # 253 can't be told apart from an ordinary exit 253, so until the native fault is
       # confirmed another way it stays unverified even when the replay qualifies.
+      # With the native runner the full status decides: 0xC00000FD (STATUS_STACK_OVERFLOW) is
+      # the fault; 0x00000001-0x000000FF are ordinary exits (an ordinary 253 included); any
+      # other NTSTATUS is unverified.
       status_verified=yes
-      case "$code" in
-        134|139) ;;
-        253) status_verified=no ;;
-        1) echo "$name: the stock run exited 1 inside the set, an ordinary exit, not a crash" >&2; exit 1 ;;
-        *) echo "$name: the stock run's exit $code is not a known fault status; unverified" >&2; exit 2 ;;
-      esac
+      if [ -n "$native" ]; then
+        case "$native" in
+          0xC00000FD) ;;
+          0x000000??) echo "$name: the stock run exited $native inside the set, an ordinary exit, not a crash" >&2; exit 1 ;;
+          *) echo "$name: the stock run's native status $native is not the expected stack overflow; unverified" >&2; exit 2 ;;
+        esac
+      else
+        case "$code" in
+          134|139) ;;
+          253) status_verified=no ;;
+          1) echo "$name: the stock run exited 1 inside the set, an ordinary exit, not a crash" >&2; exit 1 ;;
+          *) echo "$name: the stock run's exit $code is not a known fault status; unverified" >&2; exit 2 ;;
+        esac
+      fi
       if [ -z "${GDB:-}" ] || ! command -v "$GDB" > /dev/null; then
         echo "$name: crashed (exit $code), but no GDB to show the recursion path; not verified" >&2; exit 2
       fi
