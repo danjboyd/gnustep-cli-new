@@ -234,6 +234,28 @@ jobs:
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test did not detect the bug on the stock root' }
 
+      - name: libs-gui 0.33 follow-on carries 0007-0010 (typing-attributes leak, segmented label, convertRect mixed window, overlay-scroller autohide)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          # Stock gui 0.33.0 already has the upstream changes these tests expose (8f902928f's
+          # leak is not in it; 3f5efad1b and 008bce5c8 are), so each must fail on stock.
+          $tests = @(
+            '0007-Release-the-typing-attributes-cells-draw-text-with.patch Tests/gui/NSCell/typingAttributesLeaks.m',
+            '0008-NSSegmentedCell-place-a-segment-s-label-by-the-cell-.patch Tests/gui/NSSegmentedControl/labelPosition.m',
+            '0009-NSView-return-a-rect-unchanged-between-a-view-in-a-w.patch Tests/gui/NSView/convertRectMixedWindow.m',
+            '0010-NSScrollView-overlay-scrollers-take-no-space-when-de.patch Tests/gui/NSScrollView/autohidesOverlayScrollers.m')
+          foreach ($test in $tests) {
+            "== patched root: $test"
+            & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+            if ($LASTEXITCODE -ne 0) { throw "failed on the patched root: $test" }
+            "== stock root: $test"
+            & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+            if ($LASTEXITCODE -ne 0) { throw "did not detect the bug on the stock root: $test" }
+          }
+
       - name: win32 dead keys compose with the next key (libs-back carry 0015), report-only
         # GitHub's runner session does not apply US International to the back end's key
         # translation (run 47401550147: patched 2/5, the plain-US cases). The required
