@@ -1,0 +1,176 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Sat, 19 Dec 2026 08:30:23 -0600
+Subject: [PATCH] Tests/x11: closesurfaces, every backing type closed plain and
+ after resizes
+
+closesurface.m (0018) closes one buffered window. This test draws three
+windows of each backing type (non-retained, retained, buffered), plain
+and resized twice (360x260, then 420x300), closes and releases them in
+an autorelease pool on a synchronous connection, and counts RENDER
+errors per case.
+
+Local, Xvfb, on the v0.1.15 Linux back (0001-0018), errors per case
+(non-retained / non-retained resized / retained resized / buffered
+resized): without 0019 and 0020: 3 / 12 / 9 / 9; with 0020 only:
+3 / 12 / 0 / 0; with 0019 and 0020: 0 in every case, 3 runs of 3.
+
+AI assistance: this test and this description were written with Claude
+(Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Tests/x11/closesurfaces.m | 141 ++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 141 insertions(+)
+ create mode 100644 Tests/x11/closesurfaces.m
+
+diff --git a/Tests/x11/closesurfaces.m b/Tests/x11/closesurfaces.m
+new file mode 100644
+index 0000000..da088f2
+--- /dev/null
++++ b/Tests/x11/closesurfaces.m
+@@ -0,0 +1,141 @@
++/* Closing a window whose cairo surface has drawn to it.
++ *
++ * The modern cairo surface keeps an xlib surface on the X window (the
++ * front buffer of its double buffer).  Once cairo has composited onto it,
++ * that surface holds a RENDER Picture for the window.  -termwindow:
++ * destroyed the window first, which frees the Picture in the server, and
++ * the surface freed it again when it was deallocated (often at the
++ * autorelease pool drain as an app exits): a RenderBadPicture error.
++ *
++ * The test draws into a few windows on a synchronous display connection,
++ * closes and releases them, drains the pool and counts the X errors.
++ */
++#import <Foundation/Foundation.h>
++#import "Testing.h"
++#include "config.h"
++
++#if defined(BUILD_SERVER) && defined(SERVER_x11) && BUILD_SERVER == SERVER_x11
++
++#import <AppKit/AppKit.h>
++#import <GNUstepGUI/GSDisplayServer.h>
++#include <X11/Xlib.h>
++
++static int	renderErrors = 0;
++static int	otherErrors = 0;
++static int	renderOpcode = -1;
++
++static int
++countErrors(Display *d, XErrorEvent *e)
++{
++  if (renderOpcode >= 0 && e->request_code == renderOpcode)
++    {
++      renderErrors++;
++    }
++  else
++    {
++      otherErrors++;
++    }
++  return 0;
++}
++
++@interface FilledView : NSView
++@end
++@implementation FilledView
++- (void) drawRect: (NSRect)r
++{
++  [[NSColor colorWithCalibratedRed: 0.2 green: 0.4 blue: 0.8 alpha: 0.5] set];
++  NSRectFillUsingOperation([self bounds], NSCompositeSourceOver);
++}
++@end
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("closing windows of every backing type, resized or not")
++
++  Display	*dpy;
++  int		event;
++  int		error;
++  int		i;
++
++  if (getenv("DISPLAY") == NULL || *getenv("DISPLAY") == '\0')
++    {
++      SKIP("no window server available")
++    }
++
++  [NSApplication sharedApplication];
++  dpy = (Display *)[GSCurrentServer() serverDevice];
++  if (!XQueryExtension(dpy, "RENDER", &renderOpcode, &event, &error))
++    {
++      SKIP("the display has no RENDER extension")
++    }
++  XSynchronize(dpy, True);
++  XSetErrorHandler(countErrors);
++
++  {
++    NSBackingStoreType types[3] = {NSBackingStoreNonretained,
++      NSBackingStoreRetained, NSBackingStoreBuffered};
++    const char *names[3] = {"non-retained", "retained", "buffered"};
++    int t, resize;
++
++    for (resize = 0; resize < 2; resize++)
++      for (t = 0; t < 3; t++)
++        {
++          int before = renderErrors;
++
++          for (i = 0; i < 3; i++)
++            {
++              NSAutoreleasePool	*pool = [NSAutoreleasePool new];
++              NSWindow		*window;
++
++              window = [[NSWindow alloc]
++                initWithContentRect: NSMakeRect(100 + 20 * i, 100, 300, 200)
++                          styleMask: NSTitledWindowMask | NSClosableWindowMask
++                            backing: types[t]
++                              defer: NO];
++              [window setReleasedWhenClosed: NO];
++              [window setContentView:
++                [[[FilledView alloc] initWithFrame: NSMakeRect(0, 0, 300, 200)]
++                  autorelease]];
++              [window orderFront: nil];
++              [window display];
++              [window flushWindow];
++              if (resize)
++                {
++                  [window setFrame: NSMakeRect(100, 100, 360, 260) display: YES];
++                  [window setFrame: NSMakeRect(100, 100, 420, 300) display: YES];
++                }
++              [[NSRunLoop currentRunLoop]
++                runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.1]];
++              [window close];
++              [window release];
++              [pool release];
++            }
++          [[NSRunLoop currentRunLoop]
++            runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.1]];
++          XSync(dpy, False);
++          PASS(renderErrors == before,
++            "%s windows%s close with no RENDER error (%d)", names[t],
++            resize ? ", resized twice," : "", renderErrors - before);
++        }
++  }
++  XSync(dpy, False);
++
++  PASS(otherErrors == 0, "nor any other X error (%d)", otherErrors);
++
++  END_SET("closing windows of every backing type, resized or not")
++  return 0;
++}
++
++#else
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("closing windows of every backing type, resized or not")
++  SKIP("x11 backend only")
++  END_SET("closing windows of every backing type, resized or not")
++  return 0;
++}
++
++#endif
+-- 
+2.47.3
+

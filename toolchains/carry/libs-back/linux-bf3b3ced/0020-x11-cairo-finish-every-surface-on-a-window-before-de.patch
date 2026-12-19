@@ -1,0 +1,138 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <danieljboyd@icloud.com>
+Date: Sat, 19 Dec 2026 08:30:23 -0600
+Subject: [PATCH] x11/cairo: finish every surface on a window before destroying
+ it
+
+A window gets a new XGCairoModernSurface each time its device is set up
+again (after a resize, say), and its gdriver points at the newest. An
+older one lives on in a graphics state until an autorelease pool drains,
+after -[XGServer termwindow:] has destroyed the window, and its -dealloc
+then frees a RENDER Picture the server already freed: RenderBadPicture
+(request 139). 0018 and 0019 only told the window's gdriver.
+
+XGCairoModernSurface now keeps an unretained table of its instances, and
+termwindow asks the class (when the cairo back end is built in) to
+finish every one still on the window before XDestroyWindow.
+
+Testing: windows of each backing type drawn, resized twice, closed and
+released inside an autorelease pool, on a synchronous connection under
+Adwaita with MALLOC_PERTURB_=165. Before: RenderBadPicture in 6 runs of
+6 (an uncaught exception). With this: 0 in 9 runs of 9, and the
+unresized case stays at 0 (9 of 9). Card Table's window test had shown
+the same error from -[XGCairoModernSurface dealloc] as its Beside part's
+pool drained.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/cairo/XGCairoModernSurface.m | 40 +++++++++++++++++++++++++++++
+ Source/x11/XGServerWindow.m         | 16 ++++++++++++
+ 2 files changed, 56 insertions(+)
+
+diff --git a/Source/cairo/XGCairoModernSurface.m b/Source/cairo/XGCairoModernSurface.m
+index 715d572..2fa8011 100644
+--- a/Source/cairo/XGCairoModernSurface.m
++++ b/Source/cairo/XGCairoModernSurface.m
+@@ -369,8 +369,38 @@ has_body_inset(gswindow_device_t *device)
+     || device->body_inset[2] || device->body_inset[3];
+ }
+ 
++/* Every XGCairoModernSurface on an X window, not retained. A window can
++   have several: one is made each time its device is set up again (after
++   a resize, say), and an older one lives on in a graphics state until an
++   autorelease pool drains, after the window is gone. */
++static NSHashTable *surfacesOnWindows = nil;
++
+ @implementation XGCairoModernSurface
+ 
++/* Called by -[XGServer termwindow:] just before it destroys the X window:
++   finish every surface still on it, while the window exists, so none
++   frees its RENDER Picture after the server has (RenderBadPicture). */
+++ (void) windowWillTerminate: (int)windowNumber
++{
++  NSHashEnumerator enumerator;
++  XGCairoModernSurface *surface;
++
++  if (surfacesOnWindows == nil)
++    {
++      return;
++    }
++  enumerator = NSEnumerateHashTable(surfacesOnWindows);
++  while ((surface = NSNextHashEnumeratorItem(&enumerator)) != nil)
++    {
++      if (surface->_windowNumber == windowNumber)
++        {
++          [surface windowWillTerminate];
++        }
++    }
++  NSEndHashTableEnumeration(&enumerator);
++}
++
++
+ /* The shadow round the window's visible part, for its current body
+    inset. */
+ - (void) _makeShadow
+@@ -403,6 +433,11 @@ has_body_inset(gswindow_device_t *device)
+ 
+   gsDevice = device;
+   _windowNumber = GSWINDEVICE->number;
++  if (surfacesOnWindows == nil)
++    {
++      surfacesOnWindows = NSCreateHashTable(NSNonOwnedPointerHashCallBacks, 16);
++    }
++  NSHashInsert(surfacesOnWindows, self);
+ 
+   surfaceWidth = _surface_dimension(GSWINDEVICE->xframe.size.width);
+   surfaceHeight = _surface_dimension(GSWINDEVICE->xframe.size.height);
+@@ -497,6 +532,11 @@ has_body_inset(gswindow_device_t *device)
+ {
+   gswindow_device_t	*window = [XGServer _windowWithTag: _windowNumber];
+ 
++  if (surfacesOnWindows != nil)
++    {
++      NSHashRemove(surfacesOnWindows, self);
++    }
++
+   /* The window keeps a pointer to its backing driver and messages it when
+      it is destroyed (-windowWillTerminate), so take it back if the window
+      outlives the surface (a cached image's window, say). */
+diff --git a/Source/x11/XGServerWindow.m b/Source/x11/XGServerWindow.m
+index 433bfc8..1e0f68c 100644
+--- a/Source/x11/XGServerWindow.m
++++ b/Source/x11/XGServerWindow.m
+@@ -471,6 +471,11 @@ BOOL AtomPresentAndPointsToItself(Display *dpy, Atom atom, Atom type)
+ - (BOOL) _checkWMSupports: (Atom)feature;
+ @end
+ 
++/* XGCairoModernSurface's, when the cairo back end is built in. */
++@interface NSObject (XGWindowSurfaces)
+++ (void) windowWillTerminate: (int)windowNumber;
++@end
++
+ @implementation XGServer (WindowOps)
+ 
+ - (BOOL) handlesWindowDecorations
+@@ -2923,6 +2928,17 @@ _get_next_prop_new_event(Display *display, XEvent *event, char *arg)
+           window->gdriver = NULL;
+           window->gdriverProtocol = 0;
+         }
++      /* And every other cairo surface still on the window: the window's
++         gdriver is only the newest. */
++      {
++        Class surfaces = NSClassFromString(@"XGCairoModernSurface");
++
++        if (surfaces != Nil
++          && [surfaces respondsToSelector: @selector(windowWillTerminate:)])
++          {
++            [surfaces windowWillTerminate: win];
++          }
++      }
+       XDestroyWindow(dpy, window->ident);
+       if (window->gc)
+ 	XFreeGC (dpy, window->gc);
+-- 
+2.47.3
+
