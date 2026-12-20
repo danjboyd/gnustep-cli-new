@@ -68,3 +68,12 @@ A patch leaves the layer when the stock base includes the change (the upstream m
 
 - Build with the managed toolchain and the patched variant: `gnustep setup --variant patched`, or the gnustep-packager option. Drop your own patch files and side-installed packages, such as ScreenshotTool's `msys2-package-urls` for `carry-0.32.0.5`.
 - A build that can't use the managed toolchain (Flatpak, a distro package) takes the canonical files from `toolchains/carry/` at a recorded gnustep-cli-new commit.
+
+## Interactive checks for keyboard carries (Windows)
+
+GitHub's Windows runners don't apply a loaded keyboard layout to the back end's key translation, so windows-carry-layer runs libs-back Tests/win32/deadKeys.m report-only. For every candidate that moves a base or changes win32-dead-keys, the owner runs deadKeys.m (check-gui-test.sh, `libs-back/<base>/<patch> Tests/win32/deadKeys.m`) on an interactive Windows desktop with US International loaded, on both the stock root and the patched root, and records with the result:
+- the toolchain zip and layer zip sha256;
+- the layout;
+- pass/fail counts.
+The patched root must pass every test and the stock root must fail at least one. Keep the hosted report-only result next to it. Precedent: MSYS2 0.33.0 candidate, patched 5/5 and stock 1/5 on iep-ocr01-win (toolchain 81235263…, layer 32ba74c7…), while the runner gave 2/5.
+

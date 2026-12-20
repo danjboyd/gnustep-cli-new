@@ -16,6 +16,9 @@ on:
         description: Release label recorded in carry-layer.json
         required: true
         default: 0.1.9-dev
+      msys2_cache_run:
+        description: "Scratch qualification only: a windows-gnustep-base-package run whose package seeds the build root's MSYS2 cache, for a locked override not yet published (the locked sha256 still decides)"
+        required: false
   # Builds from the branch that adds the layer; dispatch needs the file on master.
   push:
     branches: [carried-patches-protocol]
@@ -79,7 +82,23 @@ jobs:
           "STOCK_ROOT=$env:RUNNER_TEMP\stock" | Out-File -FilePath $env:GITHUB_ENV -Append
           "RELEASE=$release" | Out-File -FilePath $env:GITHUB_ENV -Append
           "stock toolchain: $($zip.Name) sha256 $sha (run $run)"
-          if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0.dll at its root" }
+          if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0_33.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0_33.dll at its root" }
+
+      - name: Seed the MSYS2 cache from a package build (scratch qualification)
+        if: ${{ inputs.msys2_cache_run != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = "$env:RUNNER_TEMP\cache"
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          gh run download '${{ inputs.msys2_cache_run }}' --repo $env:GITHUB_REPOSITORY -n windows-gnustep-base-package -D "$env:RUNNER_TEMP\seed"
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\seed" -Filter '*.pkg.tar.zst' | ForEach-Object {
+            Copy-Item $_.FullName $cache
+            "seeded $($_.Name) sha256 $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())"
+          }
 
       - name: Assemble the locked MSYS2 build root
         shell: pwsh
@@ -94,7 +113,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $bash = "$env:RUNNER_TEMP\msys-root\usr\bin\bash.exe"
           $env:MSYSTEM = 'CLANG64'; $env:CHERE_INVOKING = '1'
-          foreach ($dll in 'gnustep-base-1_31.dll', 'gnustep-gui-0.dll') {
+          foreach ($dll in 'gnustep-base-1_32.dll', 'gnustep-gui-0_33.dll') {
             $a = (Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\msys-root\clang64\bin\$dll").Hash
             $b = (Get-FileHash -Algorithm SHA256 "$env:STOCK_ROOT\clang64\bin\$dll").Hash
             "$dll build root $($a.Substring(0,12)) stock $($b.Substring(0,12))"
@@ -116,11 +135,10 @@ jobs:
           $work = "$env:RUNNER_TEMP\recipes"
           New-Item -ItemType Directory -Force $work | Out-Null
           Copy-Item -Recurse toolchains\windows-amd64-msys2-clang64\gnustep-base-package "$work\gnustep-base"
-          Copy-Item toolchains\patches\libs-base\000[1-6]*.patch, toolchains\patches\libs-base\0008*.patch "$work\gnustep-base"
           Copy-Item -Recurse toolchains\carry\windows\mingw-w64-gnustep-gui "$work\gnustep-gui"
           Copy-Item -Recurse toolchains\carry\windows\mingw-w64-gnustep-back "$work\gnustep-back"
           $carry = (& $bash -lc "cygpath -u '$env:GITHUB_WORKSPACE\toolchains\carry'").Trim()
-          $pairs = @(@('gnustep-base', 'libs-base/msys2-1.31.1'), @('gnustep-gui', 'libs-gui/msys2-0.32.0'), @('gnustep-back', 'libs-back/msys2-0.32.0'))
+          $pairs = @(@('gnustep-base', 'libs-base/msys2-1.32.0'), @('gnustep-gui', 'libs-gui/msys2-0.33.0'), @('gnustep-back', 'libs-back/msys2-0.33.0'))
           foreach ($pair in $pairs) {
             $dir = (& $bash -lc "cygpath -u '$work\$($pair[0])'").Trim()
             "== $($pair[0]) with $($pair[1])"
@@ -167,13 +185,34 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'layer smoke failed' }
           "PATCHED_ROOT=$patched" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: GSTheme live switch, both directions (libs-gui carry 0004)
+      - name: libobjc2 weak-reference table outlives exit handlers (Linux carry #111), page heap
+        shell: pwsh
+        run: |
+          # libobjc2 2.3 still builds the table lazily, as the Linux 0002 patch fixes. On
+          # Windows each DLL runs its own exit handlers at detach, which may hide the bug;
+          # full page heap on the test image makes a use of the freed table fault.
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\weakquit.exe'
+          New-Item -Force $ifeo | Out-Null
+          New-ItemProperty -Force -Path $ifeo -Name GlobalFlag -PropertyType String -Value '0x02000000' | Out-Null
+          New-ItemProperty -Force -Path $ifeo -Name PageHeapFlags -PropertyType String -Value '0x3' | Out-Null
+          try {
+            $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-weak-quit.sh"
+            $exe = "`$(cygpath -u '$env:RUNNER_TEMP')/weakquit.exe"
+            & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" 200 `"$exe`""
+            if ($LASTEXITCODE -ne 0) { throw 'the exit-order bug reproduces on Windows: carry libobjc2 0002 in our own libobjc2 build' }
+          } finally {
+            Remove-Item -Recurse -Force $ifeo -ErrorAction SilentlyContinue
+          }
+
+      - name: GSTheme live switch, both directions (libs-gui carry 0002)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = '0004-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
+          $test = '0002-GSTheme-capture-override-originals-at-activation.patch Tests/gui/GSTheme/liveSwitch.m'
           "== patched root: every test must pass"
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
           if ($LASTEXITCODE -ne 0) { throw 'the live-switch test failed on the patched root' }
@@ -181,19 +220,76 @@ jobs:
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the live-switch test did not detect the bug on the stock root' }
 
-      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0009)
+      - name: NSCell typing attributes allocate no paragraph style per call (libs-gui carry 0006)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
-          $test = '0009-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
+          $test = '0006-NSCell-cache-the-paragraph-styles-used-for-typing-at.patch Tests/gui/NSCell/typingAttributes.m'
           "== patched root: every test must pass"
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test failed on the patched root' }
           "== stock root: the test must detect the per-call allocation"
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test did not detect the bug on the stock root' }
+
+      - name: libs-gui 0.33 follow-on carries 0007-0010 (typing-attributes leak, segmented label, convertRect mixed window, overlay-scroller autohide)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          # 0010's stock control must show the -_autohideScrollers recursion in a backtrace,
+          # not just a crash: gdb goes into the build root only now, after the layer is built,
+          # so its dependencies can't change what the layer was built against.
+          $build = "$env:RUNNER_TEMP\msys-root"
+          & "$build\usr\bin\bash.exe" -lc "pacman -S --noconfirm --needed mingw-w64-clang-x86_64-gdb"
+          if ($LASTEXITCODE -ne 0) { throw "gdb install failed: $LASTEXITCODE" }
+          $env:GDB = (& "$build\usr\bin\cygpath.exe" -u "$build\clang64\bin\gdb.exe")
+          # Run each test through run-native.ps1, so the full native exit code (0xC00000FD for
+          # 0010's recursion) is kept instead of bash's low byte, with a process-tree kill on timeout.
+          $env:CHECK_GUI_PWSH = (Get-Command pwsh).Source
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          # Each must fail on stock exactly as toolchains/carry/windows/stock-expectations/ says:
+          # 0007/0008 (bugs stock 0.33.0 still has) and 0009 (008bce5c8, in 0.33.0) on named
+          # assertions, 0010 (3f5efad1b, in 0.33.0) by the recursion. Exit 2 is never accepted.
+          $tests = @(
+            '0007-Release-the-typing-attributes-cells-draw-text-with.patch Tests/gui/NSCell/typingAttributesLeaks.m',
+            '0008-NSSegmentedCell-place-a-segment-s-label-by-the-cell-.patch Tests/gui/NSSegmentedControl/labelPosition.m',
+            '0009-NSView-return-a-rect-unchanged-between-a-view-in-a-w.patch Tests/gui/NSView/convertRectMixedWindow.m',
+            '0010-NSScrollView-overlay-scrollers-take-no-space-when-de.patch Tests/gui/NSScrollView/autohidesOverlayScrollers.m')
+          foreach ($test in $tests) {
+            "== patched root: $test"
+            & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+            if ($LASTEXITCODE -ne 0) { throw "failed on the patched root: $test" }
+            "== stock root: $test"
+            & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+            if ($LASTEXITCODE -ne 0) { throw "did not detect the bug on the stock root: $test" }
+          }
+
+      - name: win32 dead keys compose with the next key (libs-back carry 0015), report-only
+        # GitHub's runner session does not apply US International to the back end's key
+        # translation (run 47401550147: patched 2/5, the plain-US cases). The required
+        # evidence is the owner's interactive stock-versus-patched run (docs/carried-patches).
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # LoadKeyboardLayout answers the default layout, not NULL, for one that is not
+          # installed, so the test would silently run on plain US: install US International.
+          $langs = Get-WinUserLanguageList
+          if (-not ($langs[0].InputMethodTips -contains '0409:00020409')) { $langs[0].InputMethodTips.Add('0409:00020409') }
+          Set-WinUserLanguageList $langs -Force
+          "input methods: $((Get-WinUserLanguageList)[0].InputMethodTips -join ', ')"
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          $test = 'libs-back/msys2-0.33.0/0015-win32-dead-keys-compose-with-the-next-key.patch Tests/win32/deadKeys.m'
+          "== patched root: every test must pass"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:PATCHED_ROOT')`" pass $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the dead keys test failed on the patched root' }
+          "== stock root: the test must detect the lost composition"
+          & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
+          if ($LASTEXITCODE -ne 0) { throw 'the dead keys test did not detect the bug on the stock root' }
 
       - name: Upload the layer
         if: always()

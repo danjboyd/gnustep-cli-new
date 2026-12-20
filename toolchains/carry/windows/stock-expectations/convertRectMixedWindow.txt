@@ -1,0 +1,6 @@
+# gui 0009 on stock gui 0.33.0 (contains 008bce5c8): each conversion raises; the test catches
+# it, so all four assertions fail. Predicted from the source; on Linux stock (no 008bce5c8) it passes.
+assert: a view in a window converts a rect from a view in none unchanged
+assert: a view in a window converts a rect to a view in none unchanged
+assert: a view in no window converts a rect from a view in one unchanged
+assert: a view in no window converts a rect to a view in one unchanged

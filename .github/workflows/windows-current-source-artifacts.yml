@@ -17,12 +17,16 @@ on:
       toolchain_zip_sha256:
         description: SHA256 for existing Windows toolchain zip
         required: false
+      msys2_cache_run:
+        description: "Scratch qualification only: a windows-gnustep-base-package run whose package seeds the MSYS2 cache before assemble-msys2, so a locked override can be tested before its msys2-inputs asset exists (the locked sha256 still decides)"
+        required: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   windows-current-source:
@@ -36,6 +40,22 @@ jobs:
         run: |
           "TOOLCHAIN_ROOT=$env:RUNNER_TEMP\gnustep-toolchain" | Out-File -FilePath $env:GITHUB_ENV -Append
           "OUTPUT_ROOT=$env:RUNNER_TEMP\gnustep-current-source-artifacts" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Seed the MSYS2 cache from a package build (scratch qualification)
+        if: ${{ inputs.msys2_cache_run != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cache = "$env:RUNNER_TEMP\msys2-cache"
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          gh run download '${{ inputs.msys2_cache_run }}' --repo $env:GITHUB_REPOSITORY -n windows-gnustep-base-package -D "$env:RUNNER_TEMP\seed"
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\seed" -Filter '*.pkg.tar.zst' | ForEach-Object {
+            Copy-Item $_.FullName $cache
+            "seeded $($_.Name) sha256 $((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())"
+          }
 
       - name: Assemble or download Windows toolchain
         shell: pwsh

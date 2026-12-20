@@ -32,7 +32,7 @@ cleanup() {
   if [ -n "${server_pids:-}" ]; then kill $server_pids 2>/dev/null || true; fi
   if [ -n "${bundle_backup:-}" ] && [ -f "$bundle_backup" ]; then cp "$bundle_backup" "$bundle"; fi
   if [ -n "${store_root_added:-}" ]; then certutil -delstore Root "gnustep-cli smoke store root" >/dev/null 2>&1 || true; fi
-  taskkill //F //IM gdnc.exe >/dev/null 2>&1
+  taskkill //F //IM gdnc.exe >/dev/null 2>&1 || true
   rm -rf "$work" 2>/dev/null || true
 }
 trap cleanup EXIT

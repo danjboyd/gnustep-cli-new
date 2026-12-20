@@ -1,0 +1,4 @@
+# gui 0007 (upstream 8f902928f) on stock: observed on Linux stock gui (gnustep-cli v0.1.15
+# stock install, Xvfb, 2026-12-19, 2 runs): these two fail, secure text field passes. Predicted the same on 0.33.0.
+assert: truncated text drawing frees its attributes
+assert: text field placeholder drawing frees its attributes

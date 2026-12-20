@@ -1,0 +1,202 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daniel Boyd <34109234+danjboyd@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 16:43:33 -0600
+Subject: [PATCH] NSSegmentedCell: place a segment's label by the cell's
+ alignment once
+
+-drawSegment:inFrame:withView: moved the label's frame right by half
+the free width (the segment's width less the label's), then drew the
+label with -_drawText:inFrame:, which places it by the cell's alignment
+in that frame.  A centred cell (the default) centred the label a second
+time in what was left, so every label drew right of centre, a short
+label in a wide segment near its right edge.  A left-aligned cell drew
+its label centred.  A label wider than its segment was moved left and
+lost its first characters.
+
+The label now gets the whole segment, and -_drawText:inFrame: places it
+by the cell's alignment and shortens it to fit, as it does for other
+cells.  Themes that draw segment labels themselves are not affected.
+
+Testing: Tests/gui/NSSegmentedControl/labelPosition.m draws a 200-point
+segment with a short and a long label, centred, left-aligned and
+right-aligned, and measures the columns of the label's ink.  On master
+4de89af94, 3 of its 4 checks fail: the short label's middle is at 146
+for a centre of 100, the long one's at 123.5, and the left-aligned one
+is centred.  With this change all 4 pass.  On the whole Tests/gui
+suite, master gives 5136 passed and 8 failed in 525 files.  With this
+change it gives 5140 passed and 8 failed in 526 files; the only
+difference is the new test.  The 8 failures are in NSNibLoading/basic
+and NSSavePanel/setDelegate_reload in both runs.
+
+AI assistance: this change, its test and this description were written
+with Claude (Anthropic's Claude Code).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ Source/NSSegmentedCell.m                     |  18 +--
+ Tests/gui/NSSegmentedControl/labelPosition.m | 124 +++++++++++++++++++
+ 2 files changed, 129 insertions(+), 13 deletions(-)
+ create mode 100644 Tests/gui/NSSegmentedControl/labelPosition.m
+
+diff --git a/Source/NSSegmentedCell.m b/Source/NSSegmentedCell.m
+index 3c7ed5006..2239111ed 100644
+--- a/Source/NSSegmentedCell.m
++++ b/Source/NSSegmentedCell.m
+@@ -576,19 +576,11 @@
+                                    roundedRight: roundedRight];
+    if (label)
+      {
+-       NSDictionary	*attrs;
+-       NSSize		textSize;
+-       NSRect		textFrame;
+-       CGFloat		x_offset;
+-
+-       attrs = [self _nonAutoreleasedTypingAttributes];
+-       textSize = [label sizeWithAttributes: attrs];
+-       RELEASE(attrs);
+-       textFrame = frame;
+-       x_offset = (frame.size.width - textSize.width) / 2;
+-       textFrame.origin.x += x_offset;
+-       textFrame.size.width -= x_offset;
+-       [self _drawText: label inFrame: textFrame];
++       /* -_drawText:inFrame: places the label by the cell's alignment
++          (centred by default) and shortens it to fit, so it gets the
++          whole segment.  Centring it here as well put it right of
++          centre. */
++       [self _drawText: label inFrame: frame];
+      }
+ 
+   if (segmentImage)
+diff --git a/Tests/gui/NSSegmentedControl/labelPosition.m b/Tests/gui/NSSegmentedControl/labelPosition.m
+new file mode 100644
+index 000000000..3b92ed6c6
+--- /dev/null
++++ b/Tests/gui/NSSegmentedControl/labelPosition.m
+@@ -0,0 +1,124 @@
++/* A segment's label is placed by the cell's alignment within the segment:
++   centred by default (short and long labels alike), at the left with
++   NSLeftTextAlignment, at the right with NSRightTextAlignment.  Measured
++   from the drawn pixels: the columns holding the label's dark ink, in
++   the rows across the middle of a single-segment control.  The set is
++   skipped when the backend is unavailable.
++*/
++#include <math.h>
++#import "Testing.h"
++#import <Foundation/NSAutoreleasePool.h>
++#import <Foundation/NSGeometry.h>
++#import <AppKit/NSApplication.h>
++#import <AppKit/NSWindow.h>
++#import <AppKit/NSSegmentedControl.h>
++#import <AppKit/NSSegmentedCell.h>
++#import <AppKit/NSBitmapImageRep.h>
++#import <AppKit/NSColor.h>
++#import <AppKit/NSText.h>
++#import <AppKit/NSGraphics.h>
++
++#define W 200
++#define H 24
++
++/* The first and last columns with dark pixels in the middle rows, away
++   from the control's edges (where a theme draws its border).  NO when
++   there is no ink. */
++static BOOL
++inkSpan(NSString *label, NSTextAlignment align, int *first, int *last)
++{
++  NSWindow *w = AUTORELEASE([[NSWindow alloc]
++    initWithContentRect: NSMakeRect(0, 0, W, H)
++              styleMask: NSWindowStyleMaskBorderless
++                backing: NSBackingStoreBuffered
++                  defer: NO]);
++  NSSegmentedControl *sc = AUTORELEASE([[NSSegmentedControl alloc]
++    initWithFrame: NSMakeRect(0, 0, W, H)]);
++  NSBitmapImageRep *rep;
++  int x, y;
++
++  [sc setSegmentCount: 1];
++  [sc setWidth: W forSegment: 0];
++  [sc setLabel: label forSegment: 0];
++  [[sc cell] setAlignment: align];
++  [w setContentView: sc];
++  [sc setFrame: NSMakeRect(0, 0, W, H)];
++
++  [sc lockFocus];
++  [sc drawRect: [sc bounds]];
++  rep = AUTORELEASE([[NSBitmapImageRep alloc]
++    initWithFocusedViewRect: NSMakeRect(0, 0, W, H)]);
++  [sc unlockFocus];
++
++  *first = -1;
++  *last = -1;
++  for (x = 6; x < [rep pixelsWide] - 6; x++)
++    {
++      for (y = H / 2 - 4; y <= H / 2 + 4; y++)
++        {
++          NSColor *c = [[rep colorAtX: x y: y]
++            colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
++          CGFloat lum = ([c redComponent] + [c greenComponent]
++            + [c blueComponent]) / 3;
++
++          if (lum < 0.45)
++            {
++              if (*first < 0)
++                *first = x;
++              *last = x;
++              break;
++            }
++        }
++    }
++  return *first >= 0;
++}
++
++int
++main(int argc, const char **argv)
++{
++  START_SET("NSSegmentedControl label position")
++
++  NS_DURING
++    [NSApplication sharedApplication];
++  NS_HANDLER
++    if ([[localException name] isEqualToString: NSInternalInconsistencyException])
++      SKIP("It looks like GNUstep backend is not yet installed")
++  NS_ENDHANDLER
++
++  NS_DURING
++    {
++      int f, l;
++      BOOL ink;
++      double mid = W / 2.0;
++
++      ink = inkSpan(@"Mi", NSCenterTextAlignment, &f, &l);
++      PASS(ink && fabs((f + l) / 2.0 - mid) <= 2.0,
++        "a short label is centred in its segment (ink %d-%d, centre %.1f)",
++        f, l, mid);
++
++      ink = inkSpan(@"Unread Messages", NSCenterTextAlignment, &f, &l);
++      PASS(ink && fabs((f + l) / 2.0 - mid) <= 2.0,
++        "a long label is centred in its segment (ink %d-%d, centre %.1f)",
++        f, l, mid);
++
++      ink = inkSpan(@"Mi", NSLeftTextAlignment, &f, &l);
++      PASS(ink && (f + l) / 2.0 < mid - 40,
++        "with NSLeftTextAlignment the label sits at the left (ink %d-%d)",
++        f, l);
++
++      ink = inkSpan(@"Mi", NSRightTextAlignment, &f, &l);
++      PASS(ink && (f + l) / 2.0 > mid + 40 && l < W - 2,
++        "with NSRightTextAlignment the label sits at the right, inside the segment (ink %d-%d)",
++        f, l);
++    }
++  NS_HANDLER
++    if ([[localException name] isEqualToString: NSInternalInconsistencyException]
++      || [[localException name] isEqualToString: @"NSWindowServerCommunicationException"])
++      SKIP("No display available")
++    else
++      [localException raise];
++  NS_ENDHANDLER
++
++  END_SET("NSSegmentedControl label position")
++  return 0;
++}
+-- 
+2.47.3
+

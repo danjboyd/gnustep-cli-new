@@ -131,9 +131,19 @@ class Msys2LockTests(unittest.TestCase):
     def test_checked_in_windows_lock_takes_the_project_built_gnustep_base(self):
         manifest = json.loads((ROOT / "toolchains" / "windows-amd64-msys2-clang64" / "input-manifest.json").read_text())
         entry = next(e for e in manifest["locked_packages"] if e["name"] == "mingw-w64-clang-x86_64-gnustep-base")
-        override = manifest["package_overrides"][0]
-        self.assertEqual(entry["sha256"], override["sha256"])
-        self.assertTrue(entry["url"].startswith("https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-"))
+        pkgbuild = (ROOT / "toolchains" / "windows-amd64-msys2-clang64" / "gnustep-base-package" / "PKGBUILD").read_text()
+        pkgver = next(line.split("=", 1)[1] for line in pkgbuild.splitlines() if line.startswith("pkgver="))
+        if manifest["package_overrides"]:
+            override = manifest["package_overrides"][0]
+            self.assertEqual(entry["sha256"], override["sha256"])
+            self.assertTrue(entry["url"].startswith("https://github.com/danjboyd/gnustep-cli-new/releases/download/msys2-inputs-"))
+            self.assertTrue(override["version"].startswith(pkgver + "-"))
+        else:
+            # Between a base move and its package build (windows-gnustep-base-package.yml
+            # runs in this locked root), the lock holds the MSYS2 release the recipe is based
+            # on; the toolchain smoke refuses it (no current bundle), so it cannot ship.
+            self.assertTrue(entry["version"].startswith(pkgver + "-"), (entry["version"], pkgver))
+            self.assertTrue(entry["url"].startswith("https://repo.msys2.org/mingw/clang64/"))
 
     def test_checked_in_windows_manifest_requests_curl(self):
         manifest = json.loads((ROOT / "toolchains" / "windows-amd64-msys2-clang64" / "input-manifest.json").read_text())

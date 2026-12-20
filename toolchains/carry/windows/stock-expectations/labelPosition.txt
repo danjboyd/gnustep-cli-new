@@ -1,0 +1,5 @@
+# gui 0008 on stock: observed on Linux stock gui (gnustep-cli v0.1.15 stock install, Xvfb,
+# 2026-12-19, 2 runs): these three fail, right alignment passes. Predicted the same on gui 0.33.0.
+assert: a short label is centred in its segment
+assert: a long label is centred in its segment
+assert: with NSLeftTextAlignment the label sits at the left
