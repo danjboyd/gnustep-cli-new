@@ -697,6 +697,28 @@
    "order": "after 0008 (last)"
   },
   {
+   "id": "gui-font-substitute-by-name",
+   "library": "libs-gui",
+   "base": "msys2-0.32.0",
+   "platforms": [
+    "windows-amd64-msys2-clang64"
+   ],
+   "path": "libs-gui/msys2-0.32.0/0010-NSAttributedString-substitute-a-font-by-its-name-not.patch",
+   "sha256": "46c3281044068238e186e1304c93dc4551916521e1e225989bfeda770d9fdd22",
+   "summary": "NSAttributedString: substitute a font by its name, not its family (a fallback font whose family name has spaces, such as Lucida Sans Unicode, now loads); adds Tests/gui/NSAttributedString/fontSubstitution.m",
+   "source": "gnustep/libs-gui c0ddd65d7 (in gui-0_33_0); byte-identical to the Linux carry libs-gui/linux-7892137b/0020",
+   "upstream": "merged c0ddd65d7 (after 0.32.0)",
+   "defaults": [],
+   "abi": "unchanged (method bodies only; the new test file is not installed)",
+   "requested_by": [
+    "aimanager-next-windows"
+   ],
+   "owner": "gnustep-cli-new",
+   "why": "AIManager on Windows draws ✓ as '?': the fallback font is found but loaded by its family name, which fails for names with spaces. TRIAL ONLY under Daniel's ask #14503 (no merge or release).",
+   "verified_by": "applies with patch -p1 to the 0.32.0 sources after 0001-0009 (checked locally on gui-0_32_0); trial run of windows-carry-layer.yml on branch windows-font-name-subst compares the released v0.1.16 layer with this 27-carry layer.",
+   "order": "after 0009 (last)"
+  },
+  {
    "id": "gui-combo-popups-owner-window-linux",
    "library": "libs-gui",
    "base": "linux-7892137b",

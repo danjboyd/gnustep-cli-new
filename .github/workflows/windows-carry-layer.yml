@@ -35,6 +35,10 @@ env:
   DEFAULT_WINDOWS_RUN: "44189762879"
   DEFAULT_RELEASE: 0.1.9-dev
   TARGET: windows-amd64-msys2-clang64
+  # Trial of the font-name carry (libs-gui 0010, c0ddd65d) under Daniel's ask #14503:
+  # inputs are pinned, and the job stops on any mismatch.
+  EXPECT_STOCK_SHA256: 017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a
+  EXPECT_V0116_LAYER_SHA256: 2cbe81087db9d0d016ce477a5d3445fb22d11b3079d23cd9a925a918fde53b59
 
 permissions:
   contents: read
@@ -73,6 +77,7 @@ jobs:
           $zip = Get-ChildItem -Recurse "$env:RUNNER_TEMP\stock-dl" -Filter "gnustep-toolchain-$env:TARGET-*.zip" | Select-Object -First 1
           if (-not $zip) { throw 'no toolchain zip in that run' }
           $sha = (Get-FileHash -Algorithm SHA256 $zip.FullName).Hash.ToLowerInvariant()
+          if ($sha -ne $env:EXPECT_STOCK_SHA256) { throw "preflight: stock toolchain zip is $sha, expected $env:EXPECT_STOCK_SHA256" }
           Expand-Archive -Path $zip.FullName -DestinationPath "$env:RUNNER_TEMP\stock" -Force
           "STOCK_ZIP=$($zip.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
           "STOCK_SHA256=$sha" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -80,6 +85,22 @@ jobs:
           "RELEASE=$release" | Out-File -FilePath $env:GITHUB_ENV -Append
           "stock toolchain: $($zip.Name) sha256 $sha (run $run)"
           if (-not (Test-Path "$env:RUNNER_TEMP\stock\clang64\bin\gnustep-gui-0.dll")) { throw "the stock zip has no clang64\bin\gnustep-gui-0.dll at its root" }
+
+      - name: Preflight, the released v0.1.16 layer (comparator for the trial)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dl = "$env:RUNNER_TEMP\v0116-dl"
+          gh release download v0.1.16 --repo $env:GITHUB_REPOSITORY --pattern "gnustep-carry-$env:TARGET-*.zip" -D $dl
+          if ($LASTEXITCODE -ne 0) { throw 'preflight: could not download the v0.1.16 Windows layer' }
+          $zips = @(Get-ChildItem $dl -Filter "gnustep-carry-$env:TARGET-*.zip")
+          if ($zips.Count -ne 1) { throw "preflight: expected one v0.1.16 Windows layer zip, found $($zips.Count)" }
+          $sha = (Get-FileHash -Algorithm SHA256 $zips[0].FullName).Hash.ToLowerInvariant()
+          "v0.1.16 layer: $($zips[0].Name) sha256 $sha"
+          if ($sha -ne $env:EXPECT_V0116_LAYER_SHA256) { throw "preflight: v0.1.16 layer is $sha, expected $env:EXPECT_V0116_LAYER_SHA256" }
+          "V0116_LAYER_ZIP=$($zips[0].FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Assemble the locked MSYS2 build root
         shell: pwsh
@@ -167,6 +188,64 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'layer smoke failed' }
           "PATCHED_ROOT=$patched" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Trial, a root with the released v0.1.16 layer (26 carries)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $released = "$env:RUNNER_TEMP\released"
+          Copy-Item -Recurse $env:STOCK_ROOT $released
+          Expand-Archive -Path $env:V0116_LAYER_ZIP -DestinationPath $released -Force
+          Remove-Item "$released\carry-layer.json"
+          "RELEASED_ROOT=$released" | Out-File -FilePath $env:GITHUB_ENV -Append
+          foreach ($r in @($env:STOCK_ROOT, $released, $env:PATCHED_ROOT)) {
+            $h = (Get-FileHash -Algorithm SHA256 "$r\clang64\bin\gnustep-gui-0.dll").Hash.ToLowerInvariant()
+            "$r gnustep-gui-0.dll on disk $h"
+          }
+
+      - name: Trial, fontSubstitution.m (libs-gui carry 0010) on the trial, v0.1.16 and stock roots
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/check-gui-test.sh"
+          $test = '0010-NSAttributedString-substitute-a-font-by-its-name-not.patch Tests/gui/NSAttributedString/fontSubstitution.m'
+          $out = "$env:RUNNER_TEMP\layer\trial"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          foreach ($pair in @(@('trial-27', $env:PATCHED_ROOT), @('released-26', $env:RELEASED_ROOT), @('stock', $env:STOCK_ROOT))) {
+            "== $($pair[0]) root"
+            $o = (& (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "cygpath -u '$out'").Trim()
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$($pair[1])')`" pass $test > `"$o/fontSubstitution-$($pair[0]).txt`" 2>&1"
+            $code = $LASTEXITCODE
+            Get-Content "$out\fontSubstitution-$($pair[0]).txt"
+            "$($pair[0]) exit $code" | Out-File -Append "$out\fontSubstitution-summary.txt"
+            "$($pair[0]) exit $code"
+            if ($pair[0] -eq 'trial-27') { "FONTSUB_TRIAL_EXIT=$code" | Out-File -FilePath $env:GITHUB_ENV -Append }
+          }
+          # Only the trial root must pass, judged in the last step so the other gates still run.
+          exit 0
+
+      - name: Trial, font probe (loaded DLLs, font coverage, chosen font, drawn glyph) on all three roots
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/font-probe.sh"
+          $out = "$env:RUNNER_TEMP\layer\trial"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          foreach ($pair in @(@('stock', $env:STOCK_ROOT), @('released-26', $env:RELEASED_ROOT), @('trial-27', $env:PATCHED_ROOT))) {
+            if (-not $pair[1]) { "skip $($pair[0]): no root"; continue }
+            "== $($pair[0]) root"
+            $o = (& (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "cygpath -u '$out'").Trim()
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$o`""
+            "$($pair[0]) probe exit $LASTEXITCODE"
+          }
+          "== side by side (char lines)"
+          foreach ($l in 'stock', 'released-26', 'trial-27') {
+            if (Test-Path "$out\$l.txt") { Select-String -Path "$out\$l.txt" -Pattern '^(char|module-sha256|base|available) ' | ForEach-Object { "$l  $($_.Line)" } }
+          }
+          exit 0
+
       - name: GSTheme live switch, both directions (libs-gui carry 0004)
         shell: pwsh
         run: |
@@ -195,6 +274,12 @@ jobs:
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the NSCell typing attributes test did not detect the bug on the stock root' }
 
+      - name: Trial verdict, fontSubstitution.m must pass on the trial root
+        shell: pwsh
+        run: |
+          "fontSubstitution.m on the trial root: exit $env:FONTSUB_TRIAL_EXIT"
+          if ($env:FONTSUB_TRIAL_EXIT -ne '0') { throw 'fontSubstitution.m did not pass on the trial root' }
+
       - name: Upload the layer
         if: always()
         uses: actions/upload-artifact@v4
@@ -202,11 +287,14 @@ jobs:
           name: gnustep-windows-carry-layer
           path: |
             ${{ runner.temp }}\layer\*
+            ${{ runner.temp }}\layer\trial\*
             ${{ runner.temp }}\recipes\*\*.log
 
   variant-gate:
     name: setup --variant stock/patched round trip and update (Windows PowerShell 5.1)
     needs: layer
+    # Off for the ask #14503 trial: exactly one job (layer) runs.
+    if: false
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
