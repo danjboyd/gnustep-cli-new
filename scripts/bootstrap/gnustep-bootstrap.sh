@@ -565,6 +565,13 @@ path_hint() {
   printf 'export PATH="%s/bin:%s/Tools:%s/System/Tools:%s/Local/Tools:$PATH"\n' "$root" "$root" "$root" "$root"
 }
 
+# Builds and directly launched programs also need the library path and the managed
+# GNUstep.conf: GNUstep.sh sets LD_LIBRARY_PATH, but unsets GNUSTEP_CONFIG_FILE again.
+build_env_hint() {
+  root="$1"
+  printf '. "%s/System/Library/Makefiles/GNUstep.sh" && export GNUSTEP_CONFIG_FILE="%s/etc/GNUstep/GNUstep.conf"\n' "$root" "$root"
+}
+
 install_root_writable() {
   root="$1"
   candidate="$root"
@@ -843,6 +850,8 @@ EOF
   fi
   path_command=$(path_hint "$selected_root")
   path_command_json=$(json_escape "$path_command")
+  build_env_command=$(build_env_hint "$selected_root")
+  build_env_command_json=$(json_escape "$build_env_command")
   manifest_source_json=$(json_escape "$manifest_source")
   host_packages=$(host_prerequisite_packages "$host_platform")
   host_packages_json=$(json_string_array_from_words "$host_packages")
@@ -851,7 +860,7 @@ EOF
 
   if [ "${JSON_MODE:-0}" = "1" ]; then
     cat <<EOF
-{"schema_version":1,"command":"setup","cli_version":"$CLI_VERSION","ok":true,"status":"ok","summary":"Managed installation completed.","toolchain_variant":"$SETUP_VARIANT","carry_layer":$carry_layer_json,"doctor":{"status":"warning","environment_classification":"no_toolchain","summary":"No preexisting GNUstep toolchain was detected.","os":"$host_os"},"plan":{"scope":"$selected_scope","install_root":"$selected_root","channel":"stable","manifest_path":$manifest_source_json,"selected_release":"$release_version","selected_artifacts":["$target_id","$toolchain_id"],"system_privileges_ok":true,"host_prerequisites":{"source":"$HOST_PREREQUISITE_SOURCE","source_note":"$HOST_PREREQUISITE_SOURCE_NOTE","platform":"$host_platform","packages":$host_packages_json,"install_command":$host_install_command_json,"auto_install_requested":$([ "$YES_MODE" = "1" ] && printf true || printf false)}},"actions":[{"kind":"add_path","priority":1,"message":"Add $selected_root/bin, $selected_root/Tools, $selected_root/System/Tools, and $selected_root/Local/Tools to PATH for future shells."},{"kind":"delete_bootstrap","priority":2,"message":"The bootstrap script is no longer required and may be deleted."}],"install":{"install_root":"$selected_root","path_hint":$path_command_json}}
+{"schema_version":1,"command":"setup","cli_version":"$CLI_VERSION","ok":true,"status":"ok","summary":"Managed installation completed.","toolchain_variant":"$SETUP_VARIANT","carry_layer":$carry_layer_json,"doctor":{"status":"warning","environment_classification":"no_toolchain","summary":"No preexisting GNUstep toolchain was detected.","os":"$host_os"},"plan":{"scope":"$selected_scope","install_root":"$selected_root","channel":"stable","manifest_path":$manifest_source_json,"selected_release":"$release_version","selected_artifacts":["$target_id","$toolchain_id"],"system_privileges_ok":true,"host_prerequisites":{"source":"$HOST_PREREQUISITE_SOURCE","source_note":"$HOST_PREREQUISITE_SOURCE_NOTE","platform":"$host_platform","packages":$host_packages_json,"install_command":$host_install_command_json,"auto_install_requested":$([ "$YES_MODE" = "1" ] && printf true || printf false)}},"actions":[{"kind":"add_path","priority":1,"message":"Add $selected_root/bin, $selected_root/Tools, $selected_root/System/Tools, and $selected_root/Local/Tools to PATH for future shells."},{"kind":"delete_bootstrap","priority":2,"message":"The bootstrap script is no longer required and may be deleted."}],"install":{"install_root":"$selected_root","path_hint":$path_command_json,"build_env_hint":$build_env_command_json}}
 EOF
   else
     printf '%s\n' "setup: managed installation completed"
@@ -861,6 +870,8 @@ EOF
     fi
     printf '%s\n' "next: Run this in the current shell:"
     printf '%s\n' "  $path_command"
+    printf '%s\n' "next: To build with make or run built programs directly (library path and GNUstep.conf), also run:"
+    printf '%s\n' "  $build_env_command"
     printf '%s\n' "next: New shells should include $selected_root/bin, $selected_root/Tools, $selected_root/System/Tools, and $selected_root/Local/Tools on PATH."
     printf '%s\n' "note: Host prerequisite guidance is derived from $HOST_PREREQUISITE_SOURCE."
     printf '%s\n' "next: The bootstrap script is no longer required and may be deleted."

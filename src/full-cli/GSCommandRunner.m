@@ -8862,6 +8862,11 @@ failed:
                                           installedArtifacts, @"installed_artifacts",
                                           [NSString stringWithFormat: @"export PATH=\"%@/bin:%@/Tools:%@/System/Tools:%@/Local/Tools:$PATH\"", installPath, installPath, installPath, installPath], @"path_hint",
                                           installPath, @"install_root",
+#if defined(_WIN32) || defined(__MINGW32__) || defined(__MINGW64__)
+                                          [NSNull null], @"build_env_hint",
+#else
+                                          [NSString stringWithFormat: @". \"%@/System/Library/Makefiles/GNUstep.sh\" && export GNUSTEP_CONFIG_FILE=\"%@/etc/GNUstep/GNUstep.conf\"", installPath, installPath], @"build_env_hint",
+#endif
                                           activeReleasePath ? activeReleasePath : installPath, @"active_release_path",
                                           backupPath ? backupPath : [NSNull null], @"previous_release_path",
                                           prunedBackups, @"pruned_backups",
@@ -11538,6 +11543,13 @@ failed:
       if ([payload objectForKey: @"install"] != nil)
         {
           [lines addObject: [NSString stringWithFormat: @"setup: path hint=%@", [[payload objectForKey: @"install"] objectForKey: @"path_hint"]]];
+          {
+            id envHint = [[payload objectForKey: @"install"] objectForKey: @"build_env_hint"];
+            if ([envHint isKindOfClass: [NSString class]])
+              {
+                [lines addObject: [NSString stringWithFormat: @"setup: build/run env hint=%@", envHint]];
+              }
+          }
         }
       {
         NSUInteger i = 0;

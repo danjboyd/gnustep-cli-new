@@ -461,6 +461,9 @@ class SetupPlannerTests(unittest.TestCase):
             self.assertIn("/Tools:", payload["install"]["path_hint"])
             # pl2link, plmerge and make_services live in Local/Tools (trellis-features, 2026-12-30).
             self.assertIn("/Local/Tools:", payload["install"]["path_hint"])
+            # Built programs need the library path and the managed conf (trellis-features, 2026-12-30).
+            self.assertIn("/System/Library/Makefiles/GNUstep.sh", payload["install"]["build_env_hint"])
+            self.assertIn("GNUSTEP_CONFIG_FILE=", payload["install"]["build_env_hint"])
 
     def test_windows_setup_writes_private_msys2_activation_helpers(self):
         with tempfile.TemporaryDirectory() as tempdir:

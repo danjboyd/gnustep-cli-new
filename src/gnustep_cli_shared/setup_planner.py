@@ -115,6 +115,13 @@ def _path_export_hint(root: Path, os_name: str) -> str:
     return f'export PATH="{root}/bin:{root}/Tools:{root}/System/Tools:{root}/Local/Tools:$PATH"'
 
 
+def _build_env_hint(root: Path, os_name: str) -> str | None:
+    """Library path and managed GNUstep.conf for make and directly launched programs."""
+    if os_name == "windows":
+        return None
+    return f'. "{root}/System/Library/Makefiles/GNUstep.sh" && export GNUSTEP_CONFIG_FILE="{root}/etc/GNUstep/GNUstep.conf"'
+
+
 def _write_windows_activation_scripts(root: Path) -> None:
     tmp = root / "tmp"
     etc = root / "etc"
@@ -337,6 +344,7 @@ def execute_setup(
     payload["install"] = {
         "installed_artifacts": installed_items,
         "path_hint": _path_export_hint(install_path, payload["doctor"]["os"]),
+        "build_env_hint": _build_env_hint(install_path, payload["doctor"]["os"]),
         "install_root": str(install_path),
     }
     return payload, 0
@@ -501,6 +509,8 @@ def render_setup_human(payload: dict[str, Any]) -> str:
     ]
     if "install" in payload:
         lines.append(f"setup: path hint={payload['install']['path_hint']}")
+        if payload["install"].get("build_env_hint"):
+            lines.append(f"setup: build/run env hint={payload['install']['build_env_hint']}")
     for action in payload["actions"]:
         lines.append(f"next: {action['message']}")
     return "\n".join(lines)
