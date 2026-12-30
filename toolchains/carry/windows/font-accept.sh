@@ -70,6 +70,13 @@ if [ "$mode" = verdict ]; then
     echo "D2: patched median ${pm} ms, stock median ${sm} ms, ratio ${ratio} (provisional limit 1.10)"
     awk -v r="$ratio" 'BEGIN { exit !(r <= 1.10) }' || { echo "verdict: D2 over 10%"; fail=1; }
   fi
+  pm2=$(awk '$1=="time" && $2=="layout2" {print $3}' "$patched")
+  sm2=$(awk '$1=="time" && $2=="layout2" {print $3}' "$stock")
+  if [ -n "$pm2" ] && [ -n "$sm2" ]; then
+    echo "D2 second sample set (reported, not judged): patched ${pm2} ms, stock ${sm2} ms, ratio $(awk -v p="$pm2" -v s="$sm2" 'BEGIN { printf "%.3f", p / s }')"
+  fi
+  echo "B4 diagnostics (patched root):"
+  grep '^diag B4 ' "$patched" | sed 's/^/  /'
   echo "stock root, for the record:"
   grep -E '^check (A5|A6) ' "$stock" | sed 's/^/  /'
   echo "stock B failures: $(grep -c -E '^check B[1345] fail' "$stock" || true)"

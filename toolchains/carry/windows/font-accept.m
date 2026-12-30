@@ -187,6 +187,19 @@ static void checkB(NSFont *base, unichar sym, int *fails)
             u, NSHeight(used), want, hBase, hSub, NSHeight(usedPlain)]);
   }
 
+  {
+    /* Diagnostics only (manager #8999366): nothing below is judged. */
+    double ascB = [base ascender], descB = [base descender], leadB = [base leading];
+    double ascS = f ? [f ascender] : ascB, descS = f ? [f descender] : descB;
+    double leadS = f ? [f leading] : leadB;
+    double maxAscDesc = MAX(ascB, ascS) + MAX(-descB, -descS);
+    printf("diag B4 %s base=%s asc=%.2f desc=%.2f lead=%.2f lineh=%.2f sub=%s asc=%.2f desc=%.2f lead=%.2f lineh=%.2f "
+           "line_used_h=%.2f line_frag_h=%.2f max_asc_plus_max_desc=%.2f diff=%.2f\n",
+           [u UTF8String], [fontDesc(base) UTF8String], ascB, descB, leadB, hBase,
+           [fontDesc(f) UTF8String], ascS, descS, leadS, hSub,
+           NSHeight(used), NSHeight(frag), maxAscDesc, NSHeight(used) - maxAscDesc);
+  }
+
   if (!(mono && adv)) (*fails)++;
   check("B5", (mono && adv) ? "pass" : "fail",
         [NSString stringWithFormat: @"%@ advance_positive=%d carets_monotonic=%d", u, adv, mono]);
@@ -198,7 +211,7 @@ static int cmpDouble(const void *a, const void *b)
   return (x > y) - (x < y);
 }
 
-static void timeD2(NSFont *base)
+static void timeD2(NSFont *base, const char *tag)
 {
   NSMutableString *text = [NSMutableString stringWithCapacity: 10000];
   double ms[SAMPLES];
@@ -223,7 +236,7 @@ static void timeD2(NSFont *base)
       }
     }
   qsort(ms, SAMPLES, sizeof(double), cmpDouble);
-  printf("time layout %.2f min=%.2f max=%.2f samples=%d\n",
+  printf("time %s %.2f min=%.2f max=%.2f samples=%d\n", tag,
          (ms[SAMPLES / 2 - 1] + ms[SAMPLES / 2]) / 2.0, ms[0], ms[SAMPLES - 1], SAMPLES);
 }
 
@@ -249,7 +262,8 @@ int main(int argc, char **argv)
         }
       }
     printf("summary B failures=%d\n", bfails);
-    timeD2(base);
+    timeD2(base, "layout");
+    timeD2(base, "layout2");  /* a second sample set, reported, not judged */
   }
   return 0;
 }
