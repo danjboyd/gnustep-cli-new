@@ -1,5 +1,5 @@
 /* Review pictures for the font-name carry (libs-gui msys2-0.32.0 0010, c0ddd65d).
- * Not a check: it draws the same list, paragraph and fixed-height rows at 13 pt in the
+ * Not a check: it draws the same list and paragraph at 13 pt in the
  * system font, 100% scaling, and writes <out>.png (and <out>.tiff) so a reviewer can see
  * what the line-height change looks like with and without the carry.
  *
@@ -15,7 +15,7 @@
 
 #define SIZE 13.0
 #define W 520.0
-#define H 560.0
+#define H 380.0
 
 static NSDictionary *attrs(NSFont *f, NSColor *c)
 {
@@ -46,8 +46,16 @@ static CGFloat drawBlock(NSString *s, NSFont *font, CGFloat x, CGFloat yTop, CGF
       NSRange lineGlyphs;
       NSRect frag = [lm lineFragmentRectForGlyphAtIndex: g effectiveRange: &lineGlyphs];
       NSRange chars = [lm characterRangeForGlyphRange: lineGlyphs actualGlyphRange: NULL];
-      NSAttributedString *line = [ts attributedSubstringFromRange: chars];
-      CGFloat bottom = H - (yTop + NSMaxY(frag));
+      NSAttributedString *line;
+      CGFloat bottom;
+
+      /* Drop the line's trailing newline: -drawAtPoint: of "x\n" lays out two lines and
+       * puts the text one line higher. */
+      while (chars.length > 0
+             && [[ts string] characterAtIndex: NSMaxRange(chars) - 1] == '\n')
+        chars.length--;
+      line = [ts attributedSubstringFromRange: chars];
+      bottom = H - (yTop + NSMaxY(frag));
 
       [line drawAtPoint: NSMakePoint(x + frag.origin.x, bottom)];
       if (rules)
@@ -83,7 +91,6 @@ int main(int argc, char **argv)
   NSData *png, *tiff;
   CGFloat y;
   NSArray *rows;
-  NSUInteger i;
 
   if (argc < 3)
     {
@@ -120,20 +127,6 @@ int main(int argc, char **argv)
                  @"\u4E2D\u6587 text mixed in with plain words, so that lines wrap across "
                  @"symbols and plain text alike. A last line with no symbols at all.",
                  font, 24, y, 380, YES) + 14;
-
-  heading(@"3. Fixed 16 px rows (table cells), text drawn from the row's top, clipped", y);
-  y += 20;
-  for (i = 0; i < [rows count]; i++)
-    {
-      NSRect cell = NSMakeRect(24, H - y - 16, 380, 16);
-      [[NSColor colorWithCalibratedWhite: (i % 2) ? 0.93 : 1.0 alpha: 1] set];
-      NSRectFill(cell);
-      [NSGraphicsContext saveGraphicsState];
-      NSRectClip(cell);
-      drawBlock([rows objectAtIndex: i], font, 28, y, 372, NO);
-      [NSGraphicsContext restoreGraphicsState];
-      y += 16;
-    }
 
   rep = [[NSBitmapImageRep alloc] initWithFocusedViewRect: NSMakeRect(0, 0, W, H)];
   [image unlockFocus];
