@@ -8850,7 +8850,7 @@ failed:
                                      [NSDictionary dictionaryWithObjectsAndKeys:
                                                      @"add_path", @"kind",
                                                      [NSNumber numberWithInt: 1], @"priority",
-                                                     [NSString stringWithFormat: @"Add %@/bin, %@/Tools, and %@/System/Tools to PATH for future shells; the gnustep launcher sets managed runtime library paths automatically.", installPath, installPath, installPath], @"message",
+                                                     [NSString stringWithFormat: @"Add %@/bin, %@/Tools, %@/System/Tools, and %@/Local/Tools to PATH for future shells; the gnustep launcher sets managed runtime library paths automatically.", installPath, installPath, installPath, installPath], @"message",
                                                      nil],
                                      [NSDictionary dictionaryWithObjectsAndKeys:
                                                      @"delete_bootstrap", @"kind",
@@ -8860,7 +8860,7 @@ failed:
                                      nil], @"actions",
                           [NSDictionary dictionaryWithObjectsAndKeys:
                                           installedArtifacts, @"installed_artifacts",
-                                          [NSString stringWithFormat: @"export PATH=\"%@/bin:%@/Tools:%@/System/Tools:$PATH\"", installPath, installPath, installPath], @"path_hint",
+                                          [NSString stringWithFormat: @"export PATH=\"%@/bin:%@/Tools:%@/System/Tools:%@/Local/Tools:$PATH\"", installPath, installPath, installPath, installPath], @"path_hint",
                                           installPath, @"install_root",
                                           activeReleasePath ? activeReleasePath : installPath, @"active_release_path",
                                           backupPath ? backupPath : [NSNull null], @"previous_release_path",

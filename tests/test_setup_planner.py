@@ -459,6 +459,8 @@ class SetupPlannerTests(unittest.TestCase):
             self.assertEqual((install_root / "lib" / "libplaceholder.so").read_bytes(), binary_with_placeholder)
             self.assertIn("path_hint", payload["install"])
             self.assertIn("/Tools:", payload["install"]["path_hint"])
+            # pl2link, plmerge and make_services live in Local/Tools (trellis-features, 2026-12-30).
+            self.assertIn("/Local/Tools:", payload["install"]["path_hint"])
 
     def test_windows_setup_writes_private_msys2_activation_helpers(self):
         with tempfile.TemporaryDirectory() as tempdir:

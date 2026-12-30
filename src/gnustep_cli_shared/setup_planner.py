@@ -112,7 +112,7 @@ def _select_release(manifest_file: Path, doctor: dict[str, Any]) -> tuple[dict[s
 def _path_export_hint(root: Path, os_name: str) -> str:
     if os_name == "windows":
         return f'. "{root / "GNUstep.ps1"}"'
-    return f'export PATH="{root}/bin:{root}/Tools:{root}/System/Tools:$PATH"'
+    return f'export PATH="{root}/bin:{root}/Tools:{root}/System/Tools:{root}/Local/Tools:$PATH"'
 
 
 def _write_windows_activation_scripts(root: Path) -> None:
