@@ -224,6 +224,19 @@ jobs:
           & (Join-Path $env:STOCK_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$env:STOCK_ROOT')`" fail $test"
           if ($LASTEXITCODE -ne 0) { throw 'the font substitution test did not detect the bug on the stock root' }
 
+      - name: Review pictures, same list and paragraph with and without carry 0010 (not a check)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/font-picture.sh"
+          $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/font-pictures"
+          foreach ($pair in @(@('stock', $env:STOCK_ROOT), @('patched', $env:PATCHED_ROOT))) {
+            "== $($pair[0]) root"
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$out`""
+            if ($LASTEXITCODE -ne 0) { "::warning::font-picture failed on the $($pair[0]) root ($LASTEXITCODE)" }
+          }
+
       - name: Font fallback acceptance, lastFont reuse, uncovered character, metrics, layout time (carry 0010)
         shell: pwsh
         run: |
