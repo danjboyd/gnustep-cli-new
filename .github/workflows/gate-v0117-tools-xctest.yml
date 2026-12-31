@@ -44,12 +44,14 @@ jobs:
           run-id: "53009838853"
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: The tools-xctest package
-        uses: actions/download-artifact@v4
-        with:
-          name: gnustep-package-tools-xctest-managed-${{ matrix.target }}-0.8.1
-          path: /qual/xctest-dl
-          run-id: ${{ matrix.xctest_run }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+        # The package-build run artifacts (xctest_run) have expired. Take the published v0.1.9
+        # release asset, the URL package.json lists; the next step checks its sha256 against it.
+        run: |
+          set -eu
+          mkdir -p /qual/xctest-dl
+          url=$(python3 -c 'import json,sys; print(next(a["url"] for a in json.load(open(sys.argv[2]))["artifacts"] if a["id"] == sys.argv[1]))' tools-xctest-${{ matrix.target }} "$GITHUB_WORKSPACE/packages/org.gnustep.tools-xctest/package.json")
+          echo "tools-xctest package: $url"
+          curl -fsSL --retry 3 -o /qual/xctest-dl/tools-xctest-${{ matrix.target }}-0.8.1.tar.gz "$url"
       - name: Check the inputs against the staged manifest and the package metadata
         run: |
           set -eu
@@ -102,7 +104,10 @@ jobs:
           Pop-Location
           if ($bad) { throw "SHA256SUMS mismatch: $bad" }
           Copy-Item "$g\stage\gnustep-cli-windows-amd64-msys2-clang64-$VERSION.zip", "$g\stage\gnustep-toolchain-windows-amd64-msys2-clang64-$VERSION.zip" "$g\rel"
-          gh run download 44167466377 --repo $env:GITHUB_REPOSITORY -D "$g\xctest-dl"
+          # The package-build run's artifact (44167466377) has expired: take the published v0.1.9
+          # release asset, the URL package.json lists; its sha256 is checked against package.json below.
+          New-Item -ItemType Directory -Force "$g\xctest-dl" | Out-Null
+          gh release download v0.1.9 --repo $env:GITHUB_REPOSITORY --pattern 'tools-xctest-windows-amd64-msys2-clang64-0.8.1.zip' -D "$g\xctest-dl"
           if ($LASTEXITCODE -ne 0) { throw 'tools-xctest download failed' }
           Get-ChildItem -Recurse "$g\xctest-dl" -Filter 'tools-xctest-windows-amd64-msys2-clang64-0.8.1.zip' | Copy-Item -Destination "$g\xctest"
           $want = (Get-Content packages/org.gnustep.tools-xctest/package.json -Raw | ConvertFrom-Json).artifacts | Where-Object { $_.id -eq 'tools-xctest-windows-amd64-msys2-clang64' } | ForEach-Object { $_.sha256 }
