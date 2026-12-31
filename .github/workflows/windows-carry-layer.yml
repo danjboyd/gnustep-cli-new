@@ -261,12 +261,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
-          $src = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/consumer-glyph.m"
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/consumer-glyph.sh"
           $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/consumer-glyph"
           foreach ($pair in @(@('stock', $env:STOCK_ROOT), @('patched', $env:PATCHED_ROOT))) {
             "== $($pair[0]) root"
-            $r = "`$(cygpath -u '$($pair[1])')"
-            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "export PATH=`"$r/clang64/bin:$r/usr/bin:`$PATH`" GNUSTEP_MAKEFILES=`"$r/clang64/share/GNUstep/Makefiles`"; mkdir -p `"$out`"; w=`$(mktemp -d); cd `"`$w`" && clang `$(gnustep-config --objc-flags) -DHAVE_MODE_T=1 `"$src`" -o glyph.exe `$(gnustep-config --gui-libs) && timeout 120 ./glyph.exe -GSTheme GNUstep > `"$out/$($pair[0]).txt`" 2>&1; echo `"exit `$?`" >> `"$out/$($pair[0]).txt`"; cat `"$out/$($pair[0]).txt`""
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$out`""
           }
 
       - name: Upload the layer
