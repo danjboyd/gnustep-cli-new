@@ -71,6 +71,7 @@ jobs:
           $release = '${{ inputs.release }}'; if (-not $release) { $release = $env:DEFAULT_RELEASE }
           $stockRelease = '${{ inputs.stock_release }}'
           if ($stockRelease) {
+            if (-not '${{ inputs.stock_sha256 }}') { throw 'stock_release needs stock_sha256: a release asset is only trusted against a pinned checksum' }
             gh release download $stockRelease --repo $env:GITHUB_REPOSITORY --pattern "gnustep-toolchain-$env:TARGET-*.zip" -D "$env:RUNNER_TEMP\stock-dl"
             if ($LASTEXITCODE -ne 0) { throw "could not download the stock toolchain from release $stockRelease" }
             $run = "release $stockRelease"
@@ -281,6 +282,7 @@ jobs:
           # Artifact downloads sometimes drop mid-transfer; retry them.
           $stockRelease = '${{ inputs.stock_release }}'
           if ($stockRelease) {
+            if (-not '${{ inputs.stock_sha256 }}') { throw 'stock_release needs stock_sha256: a release asset is only trusted against a pinned checksum' }
             gh release download $stockRelease --repo $env:GITHUB_REPOSITORY --pattern "gnustep-toolchain-$env:TARGET-*.zip" -D "$env:RUNNER_TEMP\stock-dl"
             if ($LASTEXITCODE -ne 0) { throw "could not download the stock toolchain from release $stockRelease" }
           } else {

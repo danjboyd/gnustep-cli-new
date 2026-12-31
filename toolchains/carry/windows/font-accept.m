@@ -14,7 +14,9 @@
  *        neighbouring base-font glyph's.
  *   B3   the substitute's point size equals the requested 13 pt.
  *   B4   no clipping or added leading: the mixed line's height lies within 0.5 px of
- *        max(base line height, substitute line height).
+ *        max(ascender) + max(descender) over the base font and the substitute (the
+ *        typesetter stacks the tallest ascent on the deepest descent; e.g. Tahoma 13/-3
+ *        with Segoe UI Symbol 15/-4 gives 19 px, not max(16, 17) = 17).
  *   B5   positive advances and monotonic caret positions across the line.
  *   D2   layout time of a fixed 10,000-character mixed text; the verdict (patched within
  *        10% of stock, provisional) is computed by font-accept.sh from both roots' lines.
@@ -149,7 +151,9 @@ static void checkB(NSFont *base, unichar sym, int *fails)
   NSRect usedPlain = [p->lm usedRectForTextContainer: p->tc];
   double hBase = [l->lm defaultLineHeightForFont: base];
   double hSub = (f != nil) ? [l->lm defaultLineHeightForFont: f] : hBase;
-  double want = MAX(hBase, hSub);
+  double ascB0 = [base ascender], descB0 = [base descender];
+  double ascS0 = f ? [f ascender] : ascB0, descS0 = f ? [f descender] : descB0;
+  double want = MAX(ascB0, ascS0) + MAX(-descB0, -descS0);
   BOOL mono = YES, adv = YES;
   NSUInteger g;
   double prevX = -1e9;
@@ -183,7 +187,7 @@ static void checkB(NSFont *base, unichar sym, int *fails)
     BOOL ok = fabs(NSHeight(used) - want) <= 0.5;
     if (!ok) (*fails)++;
     check("B4", ok ? "pass" : "fail",
-          [NSString stringWithFormat: @"%@ line_h=%.2f expected=%.2f (base=%.2f sub=%.2f plain_line=%.2f)",
+          [NSString stringWithFormat: @"%@ line_h=%.2f expected=%.2f (max_asc+max_desc; base_lineh=%.2f sub_lineh=%.2f plain_line=%.2f)",
             u, NSHeight(used), want, hBase, hSub, NSHeight(usedPlain)]);
   }
 
