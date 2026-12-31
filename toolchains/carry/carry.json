@@ -697,6 +697,28 @@
    "order": "after 0008 (last)"
   },
   {
+   "id": "gui-font-substitute-by-name",
+   "library": "libs-gui",
+   "base": "msys2-0.32.0",
+   "platforms": [
+    "windows-amd64-msys2-clang64"
+   ],
+   "path": "libs-gui/msys2-0.32.0/0010-NSAttributedString-substitute-a-font-by-its-name-not.patch",
+   "sha256": "46c3281044068238e186e1304c93dc4551916521e1e225989bfeda770d9fdd22",
+   "summary": "NSAttributedString: a substituted font is loaded by its name, not its family, so a fallback font the base font lacks a character for (Segoe UI Symbol, MS Gothic, Cambria, ...) is actually used instead of leaving the character in the base font as '?'; adds Tests/gui/NSAttributedString/fontSubstitution.m",
+   "source": "gnustep/libs-gui c0ddd65d7 (in gui-0_33_0); byte-identical to the Linux carry libs-gui/linux-7892137b/0020",
+   "upstream": "merged c0ddd65d7 (after 0.32.0)",
+   "defaults": [],
+   "abi": "unchanged (method bodies only; the new test file is not installed)",
+   "requested_by": [
+    "aimanager-next-windows"
+   ],
+   "owner": "gnustep-cli-new",
+   "why": "AIManager on Windows draws \u2713 as '?': the fallback font is found, but the text stays in the base font. Trial run 52612763041 (v0.1.16 inputs): with the released 26 carries all 12 probe symbols render as Tahoma's '?'; with this carry all 12 are drawn in a font that covers them.",
+   "verified_by": "windows-carry-layer.yml runs Tests/gui/NSAttributedString/fontSubstitution.m via check-gui-test.sh (patched root: every test passes; stock root: must fail) and toolchains/carry/windows/font-accept.m (lastFont reuse, uncovered character, baseline/size/leading/advance/caret and layout time, patched vs stock).",
+   "order": "after 0009 (last)"
+  },
+  {
    "id": "gui-combo-popups-owner-window-linux",
    "library": "libs-gui",
    "base": "linux-7892137b",
