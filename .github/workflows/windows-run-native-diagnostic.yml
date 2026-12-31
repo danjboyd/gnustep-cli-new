@@ -1,0 +1,165 @@
+name: Windows run-native diagnostic (F3)
+
+# Scratch diagnostic for toolchains/carry/windows/run-native.ps1. It starts only on a push to
+# the one scratch branch below that touches these files; nothing else triggers it, and it
+# publishes nothing. Part A needs no GNUstep. Part B runs instead of A (never both) when
+# toolchains/carry/windows/diagnostic/inputs.json names a passing part-A run and a stock
+# toolchain run (see the comment there). Neither part stops any process it didn't start:
+# the drivers stop only test-owned processes and fail if anything else is in the way.
+on:
+  push:
+    branches: ['diag/run-native-f3']
+    paths:
+      - 'toolchains/carry/windows/run-native.ps1'
+      - 'toolchains/carry/windows/diagnostic/**'
+      - '.github/workflows/windows-run-native-diagnostic.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-run-native-diagnostic
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # The runner as it was before this change (PR #117's run-native.ps1, as carried into the
+  # candidate), kept for the observed side of each case. It is diagnostic/run-native-old.ps1, a
+  # byte copy of PR #117 head 7316e04's run-native.ps1 (sha256 37d7f8b6…a7f6).
+  OLD_RUNNER: toolchains/carry/windows/diagnostic/run-native-old.ps1
+
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.read.outputs.mode }}
+      part_a_run_id: ${{ steps.read.outputs.part_a_run_id }}
+      stock_run_id: ${{ steps.read.outputs.stock_run_id }}
+      stock_zip_sha256: ${{ steps.read.outputs.stock_zip_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        # All null (part A) or a full, well-formed part-B tuple; anything else fails here.
+        run: |
+          set -euo pipefail
+          python3 -I toolchains/carry/windows/diagnostic/inputs_check.py | tee -a "$GITHUB_OUTPUT"
+
+  part-a:
+    needs: inputs
+    if: ${{ needs.inputs.outputs.mode == 'A' }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Old runner (PR #117 7316e04)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\diag" | Out-Null
+          Copy-Item -LiteralPath $env:OLD_RUNNER -Destination "$env:RUNNER_TEMP\diag\run-native-old.ps1"
+          if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1").Hash.ToLowerInvariant() -ne '37d7f8b6ae558176d3107a0a313b38f48912ed0eea0f3160c94062510416a7f6') { throw 'old runner is not PR #117 7316e04 run-native.ps1' }
+          if ($LASTEXITCODE -ne 0) { throw 'git show failed' }
+          Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1", toolchains/carry/windows/run-native.ps1 | Format-Table -AutoSize | Out-String -Width 300
+      - name: Build rn-probe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $clang = (Get-Command clang -ErrorAction Stop).Source
+          & $clang --version
+          & $clang -O1 -o "$env:RUNNER_TEMP\diag\rn-probe.exe" toolchains/carry/windows/diagnostic/rn-probe.c
+          if ($LASTEXITCODE -ne 0) { throw "clang failed: $LASTEXITCODE" }
+      - name: Cases (new runner judged, old runner observed)
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File toolchains/carry/windows/diagnostic/run-native-diag.ps1 `
+            -NewRunner (Resolve-Path toolchains/carry/windows/run-native.ps1) `
+            -OldRunner "$env:RUNNER_TEMP\diag\run-native-old.ps1" `
+            -Probe "$env:RUNNER_TEMP\diag\rn-probe.exe" -OutDir "$env:RUNNER_TEMP\diag\part-a"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-native-diagnostic-part-a
+          path: ${{ runner.temp }}\diag\part-a
+          retention-days: 1
+
+  part-b:
+    needs: inputs
+    if: ${{ needs.inputs.outputs.mode == 'B' }}
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The passing part-A run, and nothing but inputs.json changed since
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          A_RUN: ${{ needs.inputs.outputs.part_a_run_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $a = gh run view $env:A_RUN --repo $env:GITHUB_REPOSITORY --json workflowName,headBranch,headSha,conclusion,jobs | ConvertFrom-Json
+          $partA = @($a.jobs | Where-Object { $_.name -eq 'part-a' })
+          "part-A run: $($a.workflowName) $($a.headBranch) $($a.headSha) $($a.conclusion); part-a job: $($partA.conclusion)"
+          if ($a.workflowName -ne '${{ github.workflow }}' -or $a.headBranch -ne 'diag/run-native-f3' -or $a.conclusion -ne 'success' -or $partA.Count -ne 1 -or $partA[0].conclusion -ne 'success') { throw 'not a passing part-A run of this workflow on diag/run-native-f3' }
+          git merge-base --is-ancestor $a.headSha HEAD
+          if ($LASTEXITCODE -ne 0) { throw "the part-A commit $($a.headSha) is not an ancestor of this commit" }
+          $changed = @(git diff --name-only $a.headSha HEAD)
+          "changed since part A: $($changed -join ', ')"
+          if ($changed.Count -ne 1 -or $changed[0] -ne 'toolchains/carry/windows/diagnostic/inputs.json') { throw 'files other than inputs.json changed since the part-A commit; the tested sources are not the same' }
+          "A_HEAD=$($a.headSha)" >> $env:GITHUB_ENV
+      - name: Stock toolchain from run ${{ needs.inputs.outputs.stock_run_id }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ needs.inputs.outputs.stock_run_id }}
+          WANT: ${{ needs.inputs.outputs.stock_zip_sha256 }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $run = gh run view $env:RUN_ID --repo $env:GITHUB_REPOSITORY --json headBranch,conclusion,workflowName,headSha | ConvertFrom-Json
+          "run: $($run | ConvertTo-Json -Compress)"
+          if ($run.workflowName -ne 'Windows Current Source Artifacts' -or $run.headBranch -ne 'diag/run-native-f3' -or $run.conclusion -ne 'success') { throw 'the stock run is not a successful Windows Current Source Artifacts run on diag/run-native-f3' }
+          if ($run.headSha -ne $env:A_HEAD) { throw "the stock run's commit $($run.headSha) is not the passing part-A commit $env:A_HEAD" }
+          gh run download $env:RUN_ID --repo $env:GITHUB_REPOSITORY -n gnustep-windows-current-source-artifacts -D "$env:RUNNER_TEMP\stock-dl"
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          $zip = @(Get-ChildItem "$env:RUNNER_TEMP\stock-dl" -Recurse -Filter 'gnustep-toolchain-windows-amd64-msys2-clang64-*.zip')
+          if ($zip.Count -ne 1) { throw "expected one toolchain zip, found $($zip.Count)" }
+          $got = (Get-FileHash -Algorithm SHA256 $zip[0].FullName).Hash.ToLowerInvariant()
+          "zip: $($zip[0].Name) sha256 $got"
+          if ($got -ne $env:WANT) { throw "sha256 $got is not the expected $env:WANT" }
+          Expand-Archive $zip[0].FullName -DestinationPath "$env:RUNNER_TEMP\stock"
+      - name: Old runner (PR #117 7316e04), and build gdnc-probe against the stock root
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\diag" | Out-Null
+          Copy-Item -LiteralPath $env:OLD_RUNNER -Destination "$env:RUNNER_TEMP\diag\run-native-old.ps1"
+          if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1").Hash.ToLowerInvariant() -ne '37d7f8b6ae558176d3107a0a313b38f48912ed0eea0f3160c94062510416a7f6') { throw 'old runner is not PR #117 7316e04 run-native.ps1' }
+          if ($LASTEXITCODE -ne 0) { throw 'git show failed' }
+          $root = "$env:RUNNER_TEMP\stock"
+          Copy-Item toolchains/carry/windows/diagnostic/gdnc-probe.m "$env:RUNNER_TEMP\diag\"
+          $env:CHERE_INVOKING = '1'
+          $src = & "$root\usr\bin\cygpath.exe" -u "$env:RUNNER_TEMP\diag"
+          & "$root\usr\bin\bash.exe" -lc "export PATH=/clang64/bin:`$PATH; cd '$src' && clang `$(gnustep-config --objc-flags) -o gdnc-probe.exe gdnc-probe.m `$(gnustep-config --base-libs)"
+          if ($LASTEXITCODE -ne 0) { throw "gdnc-probe build failed: $LASTEXITCODE" }
+      - name: gdnc case (new runner judged, old runner observed)
+        shell: pwsh
+        run: |
+          # The probe runs from the stock root's clang64\bin on PATH, as the layer tests do.
+          $env:PATH = "$env:RUNNER_TEMP\stock\clang64\bin;$env:PATH"
+          pwsh -NoProfile -File toolchains/carry/windows/diagnostic/gdnc-diag.ps1 `
+            -NewRunner (Resolve-Path toolchains/carry/windows/run-native.ps1) `
+            -OldRunner "$env:RUNNER_TEMP\diag\run-native-old.ps1" `
+            -Probe "$env:RUNNER_TEMP\diag\gdnc-probe.exe" -Root "$env:RUNNER_TEMP\stock" -OutDir "$env:RUNNER_TEMP\diag\part-b"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-native-diagnostic-part-b
+          path: ${{ runner.temp }}\diag\part-b
+          retention-days: 1

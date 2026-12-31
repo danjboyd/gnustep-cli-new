@@ -1,0 +1,6 @@
+{
+ "comment": "Empty: the push runs part A only. For part B, a later commit sets all three and changes nothing else: part_a_run_id (the passing part-A run of this workflow on this branch), stock_run_id (a successful Windows Current Source Artifacts run, assemble-msys2, on this branch) and stock_zip_sha256 (its toolchain zip). That commit runs part B only; part B first checks the part-A run passed and that inputs.json is the only file changed since its commit. Nothing from PR #117's runs (quarantined).",
+ "part_a_run_id": null,
+ "stock_run_id": null,
+ "stock_zip_sha256": null
+}
