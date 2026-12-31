@@ -1,0 +1,66 @@
+name: Linux release rehearsal (gate branch)
+# Hosted replacement for the laptop-only release-path and update rehearsals: no toolchain
+# installs on Daniel's laptop. Runs release.yml's commands with throwaway keys against the
+# staged release (stage run id in .github/rehearsal/stage-run.txt), then the update
+# rehearsal R1/R3/R2/D/K/P/RB in a clean Debian 13 container. Publishes nothing.
+on:
+  push:
+    branches: [gate-v0117-linux]
+    paths: [.github/rehearsal/**, .github/workflows/release-rehearsal.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 90
+    env:
+      NEW: "0.1.17"
+      PREV: "0.1.16"
+    steps:
+      - name: Tools
+        run: |
+          apt-get update >/dev/null
+          apt-get install -y --no-install-recommends sudo ca-certificates curl python3 openssl git binutils xz-utils unzip >/dev/null
+      - uses: actions/checkout@v4
+      - name: Stage run id
+        id: s
+        run: echo "run=$(tr -d ' \n' < .github/rehearsal/stage-run.txt)" >> "$GITHUB_OUTPUT"
+      - name: Download the staged release
+        uses: actions/download-artifact@v4
+        with:
+          name: gnustep-staged-release
+          run-id: ${{ steps.s.outputs.run }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/staged
+      - name: Lay out rehearsal inputs
+        run: |
+          set -eu
+          REH="$RUNNER_TEMP/reh"; mkdir -p "$REH/in/windows"
+          cd "$RUNNER_TEMP/staged"
+          find . -type f \( -name "gnustep-*-linux-*-$NEW.tar.gz" -o -name "gnustep-carry-linux-*-$NEW.zip" \) -exec cp {} "$REH/in/" \;
+          find . -type f \( -name "gnustep-*-windows-*-$NEW.zip" -o -name windows-current-source-artifact.json \) -exec cp {} "$REH/in/windows/" \;
+          ls -la "$REH/in" "$REH/in/windows"
+          sha256sum "$REH"/in/*.tar.gz "$REH"/in/*.zip "$REH"/in/windows/*.zip
+      - name: Release-path rehearsal (throwaway keys)
+        run: |
+          export REH="$RUNNER_TEMP/reh"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash .github/rehearsal/rehearse-release.sh 2>&1 | tee "$RUNNER_TEMP/rehearse-release.out"
+      - name: Update rehearsal (R1 R3 R2 D K P RB)
+        run: |
+          export REH="$RUNNER_TEMP/reh" UPD="$RUNNER_TEMP/upd" HOME_REAL="$HOME"
+          bash .github/rehearsal/update-rehearsal.sh 2>&1 | tee "$RUNNER_TEMP/update-rehearsal.out"
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-rehearsal-v0117
+          path: |
+            ${{ runner.temp }}/rehearse-release.out
+            ${{ runner.temp }}/update-rehearsal.out
+            ${{ runner.temp }}/reh/out/
+            ${{ runner.temp }}/upd/*.log
+            ${{ runner.temp }}/upd/*.json
