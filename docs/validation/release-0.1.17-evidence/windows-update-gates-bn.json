@@ -1,0 +1,30 @@
+﻿{
+    "B_disk_free_gb_before":  15.3,
+    "B":  {
+              "route":  "default discovery (production Latest v0.1.16, no --manifest, no trust override)",
+              "cli":  "staged 0.1.17",
+              "check_exit":  0,
+              "exit":  0,
+              "before":  "0.1.5",
+              "after":  "0.1.16",
+              "ok":  true
+          },
+    "N":  {
+              "route":  "update cli --yes, nothing newer (B already at production Latest 0.1.16)",
+              "kind":  "noop",
+              "cli":  "staged 0.1.17",
+              "exit":  0,
+              "version":  "0.1.16",
+              "current_before":  "",
+              "current_after":  "",
+              "snapshots_before":  1,
+              "snapshots_after":  1,
+              "ok":  true
+          },
+    "not_covered":  [
+                        "0.1.16 -\u003e 0.1.17 by default discovery (needs v0.1.17 as Latest; post-publish check)",
+                        "OpenBSD",
+                        "Windows native unit tests"
+                    ],
+    "disk_free_gb_end":  22.5
+}
