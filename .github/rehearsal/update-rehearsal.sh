@@ -19,7 +19,7 @@ unset GNUSTEP_USER_ROOT RELEASE_TRUST_ROOT GNUSTEP_BOOTSTRAP_ALLOW_UNSIGNED
 ver() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]+"/state/cli-state.json")).get("cli_version"))' "$1" 2>/dev/null; }
 boot() { # version root
   curl -fsSL "https://github.com/danjboyd/gnustep-cli-new/releases/download/v$1/gnustep-bootstrap.sh" -o "$B/bs-$1.sh"
-  sh "$B/bs-$1.sh" setup --root "$2" > "$B/boot-$1-$(basename $2).log" 2>&1; echo "bootstrap $1 -> $2: exit $? version $(ver $2)"
+  sh "$B/bs-$1.sh" setup --yes --root "$2" > "$B/boot-$1-$(basename $2).log" 2>&1; echo "bootstrap $1 -> $2: exit $? version $(ver $2)"
 }
 
 # Serve the rehearsal release tree (signed with the throwaway key by rehearse-release.sh).
@@ -63,7 +63,7 @@ PY
 
 echo "== K (#81: after R1's upgrade, exactly one backup of the root)"
 ls -d "$B"/r1-new.backup* "$B"/r1-new.*bak* "$B"/r1-new-* 2>/dev/null; ls -a "$B" | grep -i 'r1-new' | tr '\n' ' '; echo
-( set +u; . "$A/System/Library/Makefiles/GNUstep.sh" && "$A/bin/gnustep" doctor --json > "$B/doctor-k.json" 2>/dev/null; python3 -I -c 'import json,sys; c={x["id"]:x for x in json.load(open(sys.argv[1]))["checks"]}; b=c.get("managed.install.backups"); print("K backups check:", b and b["status"], b and b.get("message"))' "$B/doctor-k.json" )
+( set +u; . "$A/System/Library/Makefiles/GNUstep.sh" && "$A/bin/gnustep" doctor --json > "$B/doctor-k.json" 2>/dev/null; python3 -I -c 'import json,sys; c={x["id"]:x for x in json.load(open(sys.argv[1]))["checks"]}; b=c.get("managed.install.backups") or {}; d=b.get("details") or {}; bl=d.get("backups") or []; print("K backups check:", b.get("status"), b.get("message")); print("K backups status=%s count=%d rollback_kept=%s removable=%d" % (b.get("status"), len(bl), sum(1 for x in bl if x.get("used_by_rollback")) == 1, len(d.get("removable_paths") or [])))' "$B/doctor-k.json" )
 
 echo "== P (patched variant on R1's ${NEW} install, from the staged manifest; then back to stock)"
 RELEASE_TRUST_ROOT="$REH/keys/release-public.pem" "$A/bin/gnustep" setup --variant patched --root "$A" --manifest "$STAGED" --json > "$B/p.json" 2>&1; echo "P patched exit $?"

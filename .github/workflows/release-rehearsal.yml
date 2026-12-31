@@ -53,14 +53,39 @@ jobs:
         run: |
           export REH="$RUNNER_TEMP/reh" UPD="$RUNNER_TEMP/upd" HOME_REAL="$HOME"
           bash .github/rehearsal/update-rehearsal.sh 2>&1 | tee "$RUNNER_TEMP/update-rehearsal.out"
+      - name: Verdict (every expected line must be present)
+        run: |
+          set -u
+          r="$RUNNER_TEMP/rehearse-release.out"; u="$RUNNER_TEMP/update-rehearsal.out"; bad=0
+          # Exactly one matching line each: a missing or duplicated result fails.
+          need() { n=$(grep -cE "$2" "$1"); if [ "$n" -eq 1 ]; then echo "ok   $2"; else echo "FAIL ($n lines) $2"; bad=1; fi; }
+          # No CLI call may fail to start (exit 126/127, missing libraries).
+          if grep -qE "exit 12[67]|error while loading shared libraries|command not found" "$u"; then echo "FAIL: a CLI call did not run"; bad=1; fi
+          for s in stage verify_staged index_generate index_sign index_gate publication_gate advertise verify_release key_rotation_drill sign_release controlled_gate verify_final; do need "$r" "^$s: exit=0 ok=True"; done
+          need "$r" "^signed_artifact_check: matched"
+          need "$u" "^R1 exit 0 : $PREV -> $NEW$"
+          need "$u" "^R3 exit 0$"
+          need "$u" "^R2 check exit 0$"
+          need "$u" "^R2 exit 0 : 0\.1\.5 -> $PREV$"
+          need "$u" "^D integrity=ok .* ok=True$"
+          need "$u" "^K backups status=ok count=1 rollback_kept=True removable=0$"
+          need "$u" "^P patched exit 0$"
+          need "$u" "^P layer .* patched=True"
+          need "$u" "^P doctor variant: ok patched$"
+          need "$u" "^P back to stock exit 0 ; carry-layer.json present: no$"
+          need "$u" "^RB exit 0 : now $PREV$"
+          need "$u" "^real ~/GNUstep unchanged$"
+          exit $bad
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          cp "$RUNNER_TEMP"/rehearse-release.out "$RUNNER_TEMP"/update-rehearsal.out "$RUNNER_TEMP/results/" 2>/dev/null || true
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/results/logs.tar.gz" reh/out upd --exclude='upd/r1-new' --exclude='upd/r2-old' --exclude='upd/serve' 2>/dev/null || true
+          chmod -R a+rX "$RUNNER_TEMP/results"
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: release-rehearsal-v0117
-          path: |
-            ${{ runner.temp }}/rehearse-release.out
-            ${{ runner.temp }}/update-rehearsal.out
-            ${{ runner.temp }}/reh/out/
-            ${{ runner.temp }}/upd/*.log
-            ${{ runner.temp }}/upd/*.json
+          path: ${{ runner.temp }}/results/
