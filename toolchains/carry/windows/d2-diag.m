@@ -7,6 +7,7 @@
  * Usage: d2-diag <sc|cs>   (the order of the two texts in this process)
  * Prints:
  *   module <path>                    every loaded gnustep/objc DLL (Windows)
+ *   modules-end <complete|truncated|failed> ...
  *   base <font>
  *   sample <symbol|control> <n> <ms> for n = 1..SAMPLES, after WARMUPS untimed builds
  *   done
@@ -115,27 +116,39 @@ static void timeText(NSFont *base, BOOL symbols)
     }
 }
 
+/* Lists every loaded module whose path contains gnustep/objc, then "modules-end <status>"
+ * where status is "complete" only if the whole module list was read. */
 static void listModules(void)
 {
 #ifdef _WIN32
   HMODULE mods[1024];
-  DWORD needed = 0, i;
+  DWORD needed = 0, i, count;
 
   if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof mods, &needed))
     {
-      printf("module (K32EnumProcessModules failed: %lu)\n", (unsigned long)GetLastError());
+      printf("modules-end failed %lu\n", (unsigned long)GetLastError());
       return;
     }
-  for (i = 0; i < needed / sizeof(HMODULE) && i < 1024; i++)
+  count = needed / sizeof(HMODULE);
+  for (i = 0; i < count && i < 1024; i++)
     {
       char path[MAX_PATH * 2];
       DWORD n = GetModuleFileNameA(mods[i], path, sizeof path);
 
-      if (n > 0 && (strstr(path, "gnustep") || strstr(path, "objc")))
+      if (n == 0 || n >= sizeof path)
+        {
+          printf("modules-end failed path-of-module-%lu\n", (unsigned long)i);
+          return;
+        }
+      if (strstr(path, "gnustep") || strstr(path, "objc"))
         printf("module %s\n", path);
     }
+  if (count > 1024)
+    printf("modules-end truncated %lu-of-%lu\n", 1024UL, (unsigned long)count);
+  else
+    printf("modules-end complete %lu\n", (unsigned long)count);
 #else
-  printf("module (not listed on this platform)\n");
+  printf("modules-end failed not-windows\n");
 #endif
 }
 
