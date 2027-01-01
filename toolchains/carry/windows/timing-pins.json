@@ -40,8 +40,10 @@
    }
   },
   "candidate28": {
-   "source": "run", "run": "53082200126", "artifact": "gnustep-windows-carry-layer", "artifact_id": "18379886092",
-   "artifact_zip_sha256": "2d3a412d183c3dce437409581db124fafb75f497b8339c3a2b8d6d277b87d94d",
+   "source": "run", "run": "53082200126", "artifact": "gnustep-windows-carry-layer",
+   "_provenance_comment": "provenance only, not verified by timing-roots.ps1 (gh run download unpacks the artifact; the enforced pin is the inner zip's sha256 below)",
+   "provenance_artifact_id": "18379886092",
+   "provenance_artifact_container_sha256": "2d3a412d183c3dce437409581db124fafb75f497b8339c3a2b8d6d277b87d94d",
    "carries": 28, "commit": "f4841375ba3ac1631fb8d469f6a35dbb5f121ce0",
    "zip": "gnustep-carry-windows-amd64-msys2-clang64-0.1.18-dev.zip",
    "sha256": "50ef1651565b003fd7f460acad81d43c5848cbf716565ce8da074400cb38c559",

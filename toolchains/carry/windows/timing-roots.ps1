@@ -1,6 +1,10 @@
 # Assembles timing roots from pinned artifacts only (windows-layer-timing.yml; report only).
 #   pwsh -File timing-roots.ps1 -Pins timing-pins.json -Roles released16,candidate28 `
 #        -Dir <scratch dir> -Evidence <evidence dir>
+# -Roles is one string (pwsh -File passes arguments as strings, so a comma list can't bind
+# to an array): it's split on commas and must be exactly one of the allowed pairs,
+# "released27,candidate28" (the 27/28 diagnostic) or "released16,candidate28" (the app
+# check).
 # Nothing is built:
 #   - the stock root is the pinned stock zip, checked against its sha256, then each of the
 #     four layer-replaced files checked against the stock pins;
@@ -17,11 +21,14 @@
 # roots.txt (every check and hash) into the evidence dir. Downloads and roots stay in -Dir.
 param(
   [Parameter(Mandatory)] [string] $Pins,
-  [Parameter(Mandatory)] [string[]] $Roles,
+  [Parameter(Mandatory)] [string] $Roles,
   [Parameter(Mandatory)] [string] $Dir,
   [Parameter(Mandatory)] [string] $Evidence
 )
 $ErrorActionPreference = 'Stop'
+$allowed = @('released27,candidate28', 'released16,candidate28')
+$roleList = @($Roles.Split(',') | ForEach-Object { $_.Trim() })
+if ($allowed -cnotcontains ($roleList -join ',')) { throw "-Roles '$Roles' is not one of: $($allowed -join ' | ')" }
 $pin = Get-Content -Raw $Pins | ConvertFrom-Json -AsHashtable
 New-Item -ItemType Directory -Force -Path $Dir, $Evidence | Out-Null
 $log = Join-Path $Evidence 'roots.txt'
@@ -57,7 +64,7 @@ foreach ($rel in $stockPin.files.Keys) {
 }
 "STOCK_ROOT=$stockRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-foreach ($role in $Roles) {
+foreach ($role in $roleList) {
   if (-not $pin.layers.ContainsKey($role)) { throw "no pinned layer '$role'" }
   $p = $pin.layers[$role]
   $zip = Fetch $p (Join-Path $Dir "dl-$role")

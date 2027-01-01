@@ -1,5 +1,7 @@
 # Summarises one app-diag.ps1 job (report only; never a gate or a release clearance).
-#   pwsh -File app-report.ps1 -OutDir <dir> -Job <1|2>
+#   pwsh -File app-report.ps1 -OutDir <dir> -Job <1|2> -DriverExit <app-diag.ps1's exit code>
+# A nonzero -DriverExit can never yield a pass: the job is INCOMPLETE unless the data still
+# shows a stop (candidate median > 1.10), which is kept.
 # 1. Validation, before any statistics. The job is INCOMPLETE, and nothing is computed, if:
 #    - for either root (released16, candidate28), expected-<label>.txt lacks exactly one gui
 #      and one base line with a sha256, clang or gnustep-config resolved outside that root's
@@ -24,7 +26,8 @@
 # Exit 0 on pass, 1 otherwise.
 param(
   [Parameter(Mandatory)] [string] $OutDir,
-  [Parameter(Mandatory)] [ValidateSet('1', '2')] [string] $Job
+  [Parameter(Mandatory)] [ValidateSet('1', '2')] [string] $Job,
+  [Parameter(Mandatory)] [int] $DriverExit
 )
 $ErrorActionPreference = 'Stop'
 $labels = @('released16', 'candidate28')
@@ -124,7 +127,7 @@ foreach ($l in $labels) {
 if ($problems.Count) {
   "== INCOMPLETE ($($problems.Count) problems); nothing was computed and nothing counts"
   $problems | ForEach-Object { "  $_" }
-  Set-Content -Path $outcomeFile -Value "outcome incomplete job $Job problems $($problems.Count)" -Encoding ascii
+  Set-Content -Path $outcomeFile -Value "outcome incomplete job $Job problems $($problems.Count) driver-exit $DriverExit" -Encoding ascii
   "app-accept job ${Job}: INCOMPLETE (report only; never a clearance)"
   exit 1
 }
@@ -153,7 +156,9 @@ $ctlMedian = Median $ctlRatios.ToArray()
 $ctlValid = $ctlMedian -ge 0.95 -and $ctlMedian -le 1.05
 $outcome = if ($candMedian -gt 1.10) { 'stop' } elseif (-not $ctlValid) { 'inconclusive' } else { 'pass' }
 $note = if ($outcome -eq 'stop' -and -not $ctlValid) { ' (control also invalid)' } else { '' }
-Set-Content -Path $outcomeFile -Value ("outcome {0} job {1} candidate-median {2} control-median {3} control-valid {4}" -f $outcome, $Job,
-  $candMedian.ToString('R', $inv), $ctlMedian.ToString('R', $inv), $ctlValid.ToString().ToLowerInvariant()) -Encoding ascii
+if ($DriverExit -ne 0 -and $outcome -ne 'stop') { $outcome = 'incomplete'; $note += " (app-diag.ps1 exited $DriverExit)" }
+elseif ($DriverExit -ne 0) { $note += " (app-diag.ps1 also exited $DriverExit)" }
+Set-Content -Path $outcomeFile -Value ("outcome {0} job {1} candidate-median {2} control-median {3} control-valid {4} driver-exit {5}" -f $outcome, $Job,
+  $candMedian.ToString('R', $inv), $ctlMedian.ToString('R', $inv), $ctlValid.ToString().ToLowerInvariant(), $DriverExit) -Encoding ascii
 "app-accept job ${Job}: $outcome$note; candidate median {0:N4}, control median {1:N4} (report only; never a clearance)" -f $candMedian, $ctlMedian
 if ($outcome -eq 'pass') { exit 0 } else { exit 1 }

@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles released27,candidate28 -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\d2-diag"
+          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles 'released27,candidate28' -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\d2-diag"
           if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
 
       - name: D2 timing diagnostic (report only)
@@ -54,14 +54,17 @@ jobs:
           if ($runCode -ne 0 -or $reportCode -ne 0) { "::warning::D2 diagnostic INCOMPLETE (run $runCode, report $reportCode); it counts for nothing"; exit 1 }
 
       - name: Evidence is text only
-        if: always()
+        id: textonly
+        # Runs after a failed step too (failure evidence is kept), not on cancellation.
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $bad = @(Get-ChildItem -Recurse -File "$env:RUNNER_TEMP\evidence" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' })
           if ($bad.Count) { $bad.FullName; throw 'non-text files in the evidence folder; nothing is uploaded' }
 
       - name: Upload evidence
-        if: always()
+        # Only evidence that passed the text-only check, and never on cancellation.
+        if: ${{ !cancelled() && steps.textonly.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-timing-d2-diag
@@ -85,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles released16,candidate28 -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\app"
+          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles 'released16,candidate28' -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\app"
           if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
 
       - name: App acceptance timing, six rounds (report only)
@@ -94,20 +97,25 @@ jobs:
           $out = "$env:RUNNER_TEMP\evidence\app"
           & pwsh -NoProfile -File toolchains\carry\windows\app-diag.ps1 -OutDir $out -WorkDir "$env:RUNNER_TEMP\app-work" -Released16 $env:RELEASED16_ROOT -Candidate $env:CANDIDATE28_ROOT
           $runCode = $LASTEXITCODE
-          & pwsh -NoProfile -File toolchains\carry\windows\app-report.ps1 -OutDir $out -Job ${{ matrix.job }} | Tee-Object "$out\report.txt"
+          # A failed driver can never pass: app-report turns it into incomplete (a real stop
+          # is kept), and this step fails on either exit code.
+          & pwsh -NoProfile -File toolchains\carry\windows\app-report.ps1 -OutDir $out -Job ${{ matrix.job }} -DriverExit $runCode | Tee-Object "$out\report.txt"
           $reportCode = $LASTEXITCODE
           "app-diag exit $runCode, app-report exit $reportCode"
-          exit $reportCode
+          if ($runCode -ne 0 -or $reportCode -ne 0) { exit 1 }
 
       - name: Evidence is text only
-        if: always()
+        id: textonly
+        # Runs after a failed step too (failure evidence is kept), not on cancellation.
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $bad = @(Get-ChildItem -Recurse -File "$env:RUNNER_TEMP\evidence" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' })
           if ($bad.Count) { $bad.FullName; throw 'non-text files in the evidence folder; nothing is uploaded' }
 
       - name: Upload evidence
-        if: always()
+        # Only evidence that passed the text-only check, and never on cancellation.
+        if: ${{ !cancelled() && steps.textonly.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: windows-timing-app-job-${{ matrix.job }}
