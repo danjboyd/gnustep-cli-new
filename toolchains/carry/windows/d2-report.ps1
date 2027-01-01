@@ -15,7 +15,11 @@
 #    - its module list isn't "modules-end complete", lists no module, or has a "modhash
 #      failed" line; or the loaded gnustep-gui and gnustep-base DLLs are not exactly one each
 #      with the expected path and sha256 for that root;
-#    - a text doesn't have samples 1..30 exactly once, each a positive finite number.
+#    - a text doesn't have samples 1..30 exactly once, each a positive finite number;
+#    - the timer isn't exactly one 'timer qpc <frequency> resolution-ns <ns>' line, or there's
+#      a 'timer-error' line; or a sample isn't '<text> <n> <ms> <ticks>' with ticks >= 100
+#      and ms = ticks * 1000 / frequency (a short sample invalidates the run; nothing is
+#      excluded).
 # 2. Statistics, only on a complete run: pooled median/IQR per root and text, per-position
 #    medians, per-round paired ratios (28/27, 27/stock, 28/stock) with their spread, and a
 #    classification decided by rules fixed before any run, per text:
@@ -105,15 +109,23 @@ foreach ($r in 1..6) {
       if ($path -ine $e.path) { $problems.Add("round $r ${l}: loaded $kind DLL $path is not the expected $($e.path)") }
       if ($sha -ne $e.sha) { $problems.Add("round $r ${l}: loaded $kind DLL sha256 $sha is not the expected $($e.sha)") }
     }
+    # Timer: exactly one "timer qpc <frequency> resolution-ns <ns>" line, no timer-error.
+    $freq = [long]0
+    $tl = @($lines | Where-Object { $_ -like 'timer *' })
+    if ($tl.Count -ne 1 -or $tl[0] -notmatch '^timer qpc ([0-9]+) resolution-ns [0-9.]+$' -or -not [long]::TryParse($Matches[1], [ref]$freq) -or $freq -le 0) { $problems.Add("round $r ${l}: no valid 'timer qpc' line ($($tl -join '; '))") }
+    if (@($lines | Where-Object { $_ -like 'timer-error *' }).Count) { $problems.Add("round $r ${l}: $(@($lines | Where-Object { $_ -like 'timer-error *' }) -join '; ')") }
     foreach ($t in $texts) {
       $rows = @($lines | Where-Object { $_ -like "sample $t *" })
       $ns = [System.Collections.Generic.List[int]]::new(); $ms = [System.Collections.Generic.List[double]]::new()
       foreach ($row in $rows) {
+        # sample <text> <n> <ms> <ticks>: one layout, ticks >= 100, ms = ticks * 1000 / frequency.
         $parts = $row -split ' '
-        $n = 0; $v = 0.0
-        if ($parts.Count -ne 4 -or -not [int]::TryParse($parts[2], [ref]$n) -or
+        $n = 0; $v = 0.0; $tk = [long]0
+        if ($parts.Count -ne 5 -or -not [int]::TryParse($parts[2], [ref]$n) -or
             -not [double]::TryParse($parts[3], [System.Globalization.NumberStyles]::Float, $inv, [ref]$v) -or
-            [double]::IsNaN($v) -or [double]::IsInfinity($v) -or $v -le 0) {
+            [double]::IsNaN($v) -or [double]::IsInfinity($v) -or $v -le 0 -or
+            -not [long]::TryParse($parts[4], [ref]$tk) -or $tk -lt 100 -or
+            $freq -le 0 -or [math]::Abs($v - $tk * 1000.0 / $freq) -gt 0.0006) {
           $problems.Add("round $r ${l} ${t}: bad sample line '$row'"); continue
         }
         $ns.Add($n); $ms.Add($v)

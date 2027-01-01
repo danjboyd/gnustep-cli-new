@@ -12,7 +12,11 @@
 #    - a process didn't exit 0, lacks "done", has no complete module list, has an unhashed
 #      module, or its loaded gnustep-gui / gnustep-base DLL isn't exactly one each with that
 #      root's expected path and sha256;
-#    - a text doesn't have samples 1..30 exactly once, each a positive finite number.
+#    - a text doesn't have samples 1..30 exactly once, each a positive finite number;
+#    - the timer isn't exactly one 'timer qpc <frequency> resolution-ns <ns>' line, or there's
+#      a 'timer-error' line; or a sample isn't '<text> <n> <ms> <ticks>' with ticks >= 100
+#      and ms = ticks * 1000 / frequency (a short sample invalidates the run; nothing is
+#      excluded).
 # 2. Statistics, only on complete data. A process's value is the median of its 30 symbol-
 #    text samples (control-text medians are printed, not judged). Per round:
 #      candidate ratio = cand / pair        control ratio = ctl2 / ctl1
@@ -22,6 +26,10 @@
 #      outcome: stop          if candidate median > 1.10 (even if the control is also invalid)
 #               inconclusive  else if the control median is outside [0.95, 1.05]
 #               pass          otherwise
+#    Plain text (recorded, not judged): the same per-round ratios from the control-text
+#    process medians and their medians of six are reported separately; a plain-text
+#    candidate median over 1.10 is flagged for explanation before any app release. It
+#    never changes the outcome.
 # Writes outcome.txt ("outcome <pass|stop|inconclusive|incomplete> job <n> ...").
 # Exit 0 on pass, 1 otherwise.
 param(
@@ -101,14 +109,22 @@ foreach ($r in 1..6) {
       if ($path -ine $e.path) { $problems.Add("round $r ${name}: loaded $kind DLL $path is not the expected $($e.path)") }
       if ($sha -ne $e.sha) { $problems.Add("round $r ${name}: loaded $kind DLL sha256 $sha is not the expected $($e.sha)") }
     }
+    # Timer: exactly one "timer qpc <frequency> resolution-ns <ns>" line, no timer-error.
+    $freq = [long]0
+    $tl = @($lines | Where-Object { $_ -like 'timer *' })
+    if ($tl.Count -ne 1 -or $tl[0] -notmatch '^timer qpc ([0-9]+) resolution-ns [0-9.]+$' -or -not [long]::TryParse($Matches[1], [ref]$freq) -or $freq -le 0) { $problems.Add("round $r ${name}: no valid 'timer qpc' line ($($tl -join '; '))") }
+    if (@($lines | Where-Object { $_ -like 'timer-error *' }).Count) { $problems.Add("round $r ${name}: $(@($lines | Where-Object { $_ -like 'timer-error *' }) -join '; ')") }
     foreach ($t in $texts) {
       $ns = [System.Collections.Generic.List[int]]::new(); $ms = [System.Collections.Generic.List[double]]::new()
       foreach ($row in @($lines | Where-Object { $_ -like "sample $t *" })) {
+        # sample <text> <n> <ms> <ticks>: one layout, ticks >= 100, ms = ticks * 1000 / frequency.
         $parts = $row -split ' '
-        $n = 0; $v = 0.0
-        if ($parts.Count -ne 4 -or -not [int]::TryParse($parts[2], [ref]$n) -or
+        $n = 0; $v = 0.0; $tk = [long]0
+        if ($parts.Count -ne 5 -or -not [int]::TryParse($parts[2], [ref]$n) -or
             -not [double]::TryParse($parts[3], [System.Globalization.NumberStyles]::Float, $inv, [ref]$v) -or
-            [double]::IsNaN($v) -or [double]::IsInfinity($v) -or $v -le 0) {
+            [double]::IsNaN($v) -or [double]::IsInfinity($v) -or $v -le 0 -or
+            -not [long]::TryParse($parts[4], [ref]$tk) -or $tk -lt 100 -or
+            $freq -le 0 -or [math]::Abs($v - $tk * 1000.0 / $freq) -gt 0.0006) {
           $problems.Add("round $r ${name} ${t}: bad sample line '$row'"); continue
         }
         $ns.Add($n); $ms.Add($v)
@@ -150,15 +166,24 @@ foreach ($r in 1..6) {
 }
 $candMedian = Median $candRatios.ToArray()
 $ctlMedian = Median $ctlRatios.ToArray()
+$plainCand = [double[]]@(1..6 | ForEach-Object { $med["$_/cand/control"] / $med["$_/pair/control"] })
+$plainCtl = [double[]]@(1..6 | ForEach-Object { $med["$_/ctl2/control"] / $med["$_/ctl1/control"] })
+$plainCandMedian = Median $plainCand
+$plainCtlMedian = Median $plainCtl
+$plainFlag = $plainCandMedian -gt 1.10
 "== per-round ratios (symbol text)"
 "  candidate cand/pair: $(($candRatios | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4} (limit 1.10)" -f $candMedian
 "  control   ctl2/ctl1: $(($ctlRatios | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4} (band 0.95-1.05)" -f $ctlMedian
+"== plain text (recorded, not judged)"
+"  candidate cand/pair: $(($plainCand | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4}$(if ($plainFlag) { '  FLAG: over 1.10, needs an explanation before any app release' })" -f $plainCandMedian
+"  control   ctl2/ctl1: $(($plainCtl | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4}" -f $plainCtlMedian
 $ctlValid = $ctlMedian -ge 0.95 -and $ctlMedian -le 1.05
 $outcome = if ($candMedian -gt 1.10) { 'stop' } elseif (-not $ctlValid) { 'inconclusive' } else { 'pass' }
 $note = if ($outcome -eq 'stop' -and -not $ctlValid) { ' (control also invalid)' } else { '' }
 if ($DriverExit -ne 0 -and $outcome -ne 'stop') { $outcome = 'incomplete'; $note += " (app-diag.ps1 exited $DriverExit)" }
 elseif ($DriverExit -ne 0) { $note += " (app-diag.ps1 also exited $DriverExit)" }
-Set-Content -Path $outcomeFile -Value ("outcome {0} job {1} candidate-median {2} control-median {3} control-valid {4} driver-exit {5}" -f $outcome, $Job,
-  $candMedian.ToString('R', $inv), $ctlMedian.ToString('R', $inv), $ctlValid.ToString().ToLowerInvariant(), $DriverExit) -Encoding ascii
+Set-Content -Path $outcomeFile -Value ("outcome {0} job {1} candidate-median {2} control-median {3} control-valid {4} driver-exit {5} plain-candidate-median {6} plain-control-median {7} plain-flag {8}" -f $outcome, $Job,
+  $candMedian.ToString('R', $inv), $ctlMedian.ToString('R', $inv), $ctlValid.ToString().ToLowerInvariant(), $DriverExit,
+  $plainCandMedian.ToString('R', $inv), $plainCtlMedian.ToString('R', $inv), $plainFlag.ToString().ToLowerInvariant()) -Encoding ascii
 "app-accept job ${Job}: $outcome$note; candidate median {0:N4}, control median {1:N4} (report only; never a clearance)" -f $candMedian, $ctlMedian
 if ($outcome -eq 'pass') { exit 0 } else { exit 1 }

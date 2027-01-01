@@ -2,9 +2,9 @@
 #   pwsh -File timing-roots.ps1 -Pins timing-pins.json -Roles released16,candidate28 `
 #        -Dir <scratch dir> -Evidence <evidence dir>
 # -Roles is one string (pwsh -File passes arguments as strings, so a comma list can't bind
-# to an array): it's split on commas and must be exactly one of the allowed pairs,
-# "released27,candidate28" (the 27/28 diagnostic) or "released16,candidate28" (the app
-# check).
+# to an array): it's split on commas and must be exactly one of the allowed sets,
+# "released27,candidate28" (the 27/28 diagnostic), "released16,candidate28" (the app
+# check) or "released16" (the v0.1.16-only pilot, which never fetches the candidate).
 # Nothing is built:
 #   - the stock root is the pinned stock zip, checked against its sha256, then each of the
 #     four layer-replaced files checked against the stock pins;
@@ -26,7 +26,7 @@ param(
   [Parameter(Mandatory)] [string] $Evidence
 )
 $ErrorActionPreference = 'Stop'
-$allowed = @('released27,candidate28', 'released16,candidate28')
+$allowed = @('released27,candidate28', 'released16,candidate28', 'released16')
 $roleList = @($Roles.Split(',') | ForEach-Object { $_.Trim() })
 if ($allowed -cnotcontains ($roleList -join ',')) { throw "-Roles '$Roles' is not one of: $($allowed -join ' | ')" }
 $pin = Get-Content -Raw $Pins | ConvertFrom-Json -AsHashtable

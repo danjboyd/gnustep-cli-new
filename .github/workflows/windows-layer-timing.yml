@@ -8,15 +8,30 @@ name: Windows Layer Timing (report only)
 #   takes gnustep-carry-*/gnustep-toolchain-* files from its source runs) can't take
 #   anything from this run;
 # - every input is pinned in toolchains/carry/windows/timing-pins.json.
-# Jobs:
-#   d2-diag      stock vs released 27 (v0.1.17) vs candidate 28: d2-diag.ps1/d2-report.ps1
-#   app-accept   deployment's app check, two independent jobs (matrix 1, 2): released
-#                patched v0.1.16 vs candidate with a v0.1.16 machine control (app-diag.ps1)
-#   app-verdict  combines the two app jobs by the predeclared rules (app-verdict.ps1)
+# Stages (input "stage"):
+#   pilot (default)  v0.1.16-only timer and machine-control pilot (pilot-diag.ps1 /
+#                    pilot-report.ps1). Its input path fetches only the stock zip and the
+#                    v0.1.16 layer; the candidate is never downloaded or run.
+#   full             only with "pilot_run" naming a pilot run of this workflow, on this same
+#                    commit, whose outcome is pass (checked by pilot-check; anything else
+#                    stops every full-stage job). Then:
+#     d2-diag      stock vs released 27 (v0.1.17) vs candidate 28: d2-diag.ps1/d2-report.ps1
+#     app-accept   deployment's app check, two independent jobs (matrix 1, 2): released
+#                  patched v0.1.16 vs candidate with a v0.1.16 machine control (app-diag.ps1)
+#     app-verdict  combines the two app jobs by the predeclared rules (app-verdict.ps1)
 # Dispatch only (workflow_dispatch needs this file on the default branch).
 
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: pilot (v0.1.16 only, no candidate) or full (needs a passing pilot_run on the same commit)
+        type: choice
+        options: [pilot, full]
+        default: pilot
+      pilot_run:
+        description: For stage full only, the run ID of a passing pilot of this workflow on this same commit
+        required: false
 
 permissions:
   contents: read
@@ -27,8 +42,74 @@ env:
   PINS: toolchains/carry/windows/timing-pins.json
 
 jobs:
+  pilot:
+    name: v0.1.16-only timer and machine-control pilot (report only; no candidate)
+    if: ${{ inputs.stage == 'pilot' }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Assemble stock and released 0.1.16 roots only, from pinned artifacts (no build, no candidate)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles 'released16' -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\pilot"
+          if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
+
+      - name: Pilot, six rounds of two v0.1.16 processes (report only)
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\evidence\pilot"
+          & pwsh -NoProfile -File toolchains\carry\windows\pilot-diag.ps1 -OutDir $out -WorkDir "$env:RUNNER_TEMP\pilot-work" -Released16 $env:RELEASED16_ROOT
+          $runCode = $LASTEXITCODE
+          & pwsh -NoProfile -File toolchains\carry\windows\pilot-report.ps1 -OutDir $out -DriverExit $runCode | Tee-Object "$out\report.txt"
+          $reportCode = $LASTEXITCODE
+          "pilot-diag exit $runCode, pilot-report exit $reportCode"
+          if ($runCode -ne 0 -or $reportCode -ne 0) { exit 1 }
+
+      - name: Evidence is text only
+        id: textonly
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          $bad = @(Get-ChildItem -Recurse -File "$env:RUNNER_TEMP\evidence" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' })
+          if ($bad.Count) { $bad.FullName; throw 'non-text files in the evidence folder; nothing is uploaded' }
+
+      - name: Upload evidence
+        if: ${{ !cancelled() && steps.textonly.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-timing-pilot
+          path: ${{ runner.temp }}\evidence\pilot\*.txt
+          retention-days: 30
+
+  pilot-check:
+    name: Full stage needs a passing pilot on this commit
+    if: ${{ inputs.stage == 'full' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PILOT_RUN: ${{ inputs.pilot_run }}
+    steps:
+      - name: Check the pilot run
+        run: |
+          set -eu
+          case "$PILOT_RUN" in ''|*[!0-9]*) echo "::error::stage full needs pilot_run (a numeric run ID)"; exit 1 ;; esac
+          meta=$(gh run view "$PILOT_RUN" --repo "$GITHUB_REPOSITORY" --json workflowName,headSha,conclusion --jq '"\(.workflowName)|\(.headSha)|\(.conclusion)"')
+          echo "pilot run $PILOT_RUN: $meta"
+          [ "$meta" = "Windows Layer Timing (report only)|$GITHUB_SHA|success" ] || { echo "::error::pilot run $PILOT_RUN is not a successful run of this workflow on $GITHUB_SHA"; exit 1; }
+          gh run download "$PILOT_RUN" --repo "$GITHUB_REPOSITORY" -n windows-timing-pilot -D pilot
+          outcome=$(cat pilot/outcome.txt)
+          echo "$outcome"
+          case "$outcome" in "outcome pass pilot "*) ;; *) echo "::error::the pilot did not pass"; exit 1 ;; esac
+
   d2-diag:
     name: D2 diagnostic, stock vs released 27 vs candidate 28 (report only)
+    needs: pilot-check
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -73,6 +154,7 @@ jobs:
 
   app-accept:
     name: App acceptance timing job ${{ matrix.job }}, released 0.1.16 vs candidate (report only)
+    needs: pilot-check
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -124,8 +206,8 @@ jobs:
 
   app-verdict:
     name: App acceptance verdict, both jobs (report only)
-    needs: app-accept
-    if: ${{ always() && !cancelled() }}
+    needs: [pilot-check, app-accept]
+    if: ${{ !cancelled() && needs.pilot-check.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

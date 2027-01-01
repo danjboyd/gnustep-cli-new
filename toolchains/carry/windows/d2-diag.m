@@ -9,14 +9,28 @@
  *   module <path>                    every loaded gnustep/objc DLL (Windows)
  *   modules-end <complete|truncated|failed> ...
  *   base <font>
- *   sample <symbol|control> <n> <ms> for n = 1..SAMPLES, after WARMUPS untimed builds
+ *   timer qpc <frequency> resolution-ns <ns>
+ *                                    QueryPerformanceFrequency (ticks per second) and one
+ *                                    tick in nanoseconds
+ *   sample <symbol|control> <n> <ms> <ticks>
+ *                                    for n = 1..SAMPLES, after WARMUPS untimed builds: the
+ *                                    QueryPerformanceCounter ticks for exactly one Layout
+ *                                    init (stopped before RELEASE, as font-accept's D2), and
+ *                                    ms = ticks * 1000 / frequency
  *   done
+ * No batching: one layout per sample for both texts. A timer failure (no counter, a failed
+ * read, an elapsed count <= 0, or a sample under MIN_TICKS) prints "timer-error <reason>"
+ * and exits 3 with no "done" line, so the measurement is invalid; nothing is excluded.
+ * (Replaces [NSDate date], whose ~1 ms steps made the plain text read 0 or -0.000 in run
+ * 53089352237.)
  * d2-diag.sh runs it on several roots and d2-report.ps1 summarises; nothing here judges.
  */
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #ifdef _WIN32
 #include <windows.h>
 #include <psapi.h>
@@ -25,6 +39,7 @@
 #define SIZE 13.0
 #define WARMUPS 5
 #define SAMPLES 30
+#define MIN_TICKS 100
 
 /* Same symbols, in the same order, as font-accept.m. */
 static const unichar kSyms[] = {
@@ -90,6 +105,47 @@ static NSString *d2Text(BOOL symbols)
   return text;
 }
 
+/* High-resolution monotonic timer. Windows: QueryPerformanceCounter. Elsewhere (only for
+ * building and syntax checks) CLOCK_MONOTONIC in nanoseconds, reported as "monotonic",
+ * which the reports reject. */
+static long long timerFrequency(void)
+{
+#ifdef _WIN32
+  LARGE_INTEGER f;
+  if (!QueryPerformanceFrequency(&f) || f.QuadPart <= 0)
+    {
+      printf("timer-error no-frequency\n");
+      exit(3);
+    }
+  return (long long)f.QuadPart;
+#else
+  return 1000000000LL;
+#endif
+}
+
+static long long timerNow(void)
+{
+#ifdef _WIN32
+  LARGE_INTEGER c;
+  if (!QueryPerformanceCounter(&c))
+    {
+      printf("timer-error counter-read-failed\n");
+      exit(3);
+    }
+  return (long long)c.QuadPart;
+#else
+  struct timespec ts;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
+    {
+      printf("timer-error counter-read-failed\n");
+      exit(3);
+    }
+  return (long long)ts.tv_sec * 1000000000LL + ts.tv_nsec;
+#endif
+}
+
+static long long gFrequency;
+
 static void timeText(NSFont *base, BOOL symbols)
 {
   NSString *text = d2Text(symbols);
@@ -106,12 +162,22 @@ static void timeText(NSFont *base, BOOL symbols)
   for (i = 1; i <= SAMPLES; i++)
     {
       @autoreleasepool {
-        NSDate *t0 = [NSDate date];
+        long long t0 = timerNow();
         Layout *l = [[Layout alloc] initWithString: text font: base];
-        double ms = -[t0 timeIntervalSinceNow] * 1000.0;
+        long long ticks = timerNow() - t0;
 
         RELEASE(l);
-        printf("sample %s %d %.3f\n", name, i, ms);
+        if (ticks <= 0)
+          {
+            printf("timer-error nonpositive-interval %s %d %lld\n", name, i, ticks);
+            exit(3);
+          }
+        if (ticks < MIN_TICKS)
+          {
+            printf("timer-error short-sample %s %d %lld (minimum %d)\n", name, i, ticks, MIN_TICKS);
+            exit(3);
+          }
+        printf("sample %s %d %.4f %lld\n", name, i, (double)ticks * 1000.0 / (double)gFrequency, ticks);
       }
     }
 }
@@ -168,6 +234,12 @@ int main(int argc, char **argv)
     base = [NSFont systemFontOfSize: SIZE];
     printf("base %s@%g\n", base ? [[base fontName] UTF8String] : "(nil)", base ? [base pointSize] : 0.0);
     listModules();
+    gFrequency = timerFrequency();
+#ifdef _WIN32
+    printf("timer qpc %lld resolution-ns %.3f\n", gFrequency, 1e9 / (double)gFrequency);
+#else
+    printf("timer monotonic %lld resolution-ns %.3f\n", gFrequency, 1e9 / (double)gFrequency);
+#endif
     timeText(base, symbolFirst);
     timeText(base, !symbolFirst);
     printf("done\n");

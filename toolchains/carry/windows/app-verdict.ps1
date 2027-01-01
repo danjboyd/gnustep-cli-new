@@ -22,6 +22,12 @@ $results = foreach ($pair in @(@('1', $Job1), @('2', $Job2))) {
     $Matches[1]
   }
 }
+# Plain-text flags (recorded, never judged): any job whose plain-text candidate median is
+# over 1.10 is named for explanation before any app release.
+$flags = foreach ($pair in @(@('1', $Job1), @('2', $Job2))) {
+  if ((Test-Path $pair[1]) -and (@(Get-Content $pair[1]) -join ' ') -match ' plain-flag true( |$)') { "job $($pair[0])" }
+}
+if (@($flags).Count) { "FLAG: plain-text candidate median over 1.10 in $(@($flags) -join ', '); needs an explanation before any app release (does not change the verdict)" }
 $verdict = if ($results -contains 'stop') { 'stop for investigation' }
            elseif (@($results | Where-Object { $_ -eq 'pass' }).Count -eq 2) { 'pass' }
            else { 'inconclusive' }
