@@ -41,6 +41,12 @@ env:
   DEFAULT_WINDOWS_RUN: "44189762879"
   DEFAULT_RELEASE: 0.1.9-dev
   TARGET: windows-amd64-msys2-clang64
+  # Carry 0011's comparison root: the released 27-carry Windows layer (the v0.1.17 release
+  # asset; sha256 as in that release's SHA256SUMS), applied to the same stock root as this run.
+  RELEASED27_TAG: v0.1.17
+  RELEASED27_SHA256: 8f568687b1d1641d66ee1ce7702ae295b33ce4fabfdbd459048c64c30626b884
+  # ... which was built on this stock toolchain zip (v0.1.17's, = v0.1.16's).
+  RELEASED27_STOCK_SHA256: 017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a
 
 permissions:
   contents: read
@@ -253,6 +259,43 @@ jobs:
           "== verdict (patched root judged; stock recorded)"
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" verdict `"$out/patched.txt`" `"$out/stock.txt`""
           if ($LASTEXITCODE -ne 0) { throw 'font fallback acceptance failed on the patched root' }
+
+      - name: The released 27-carry root (v0.1.17 layer on the same stock root), for carry 0011's comparison
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:STOCK_SHA256 -ne $env:RELEASED27_STOCK_SHA256) { throw "the stock root ($env:STOCK_SHA256) is not the one the v0.1.17 layer was built on ($env:RELEASED27_STOCK_SHA256); dispatch with stock_release v0.1.17" }
+          $dl = "$env:RUNNER_TEMP\released27-dl"
+          gh release download $env:RELEASED27_TAG --repo $env:GITHUB_REPOSITORY --pattern "gnustep-carry-$env:TARGET-$($env:RELEASED27_TAG.TrimStart('v')).zip" -D $dl
+          if ($LASTEXITCODE -ne 0) { throw 'released layer download failed' }
+          $zip = @(Get-ChildItem $dl -Filter *.zip)
+          if ($zip.Count -ne 1) { throw "expected one released layer zip, found $($zip.Count)" }
+          $sha = (Get-FileHash -Algorithm SHA256 $zip[0].FullName).Hash.ToLowerInvariant()
+          "released layer $($zip[0].Name) sha256 $sha"
+          if ($sha -ne $env:RELEASED27_SHA256) { throw "released layer sha256 $sha is not the pinned $env:RELEASED27_SHA256" }
+          $root = "$env:RUNNER_TEMP\released27"
+          Copy-Item -Recurse $env:STOCK_ROOT $root
+          Expand-Archive -Path $zip[0].FullName -DestinationPath $root -Force
+          Remove-Item "$root\carry-layer.json"
+          "RELEASED27_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Views displayed under a user space scale factor are drawn once (libs-gui carry 0011), 28 vs released 27
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/display-accept.sh"
+          $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/display-accept"
+          foreach ($pair in @(@('with-0011', $env:PATCHED_ROOT), @('released-27', $env:RELEASED27_ROOT), @('stock', $env:STOCK_ROOT))) {
+            "== $($pair[0]) root"
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" run `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$out`""
+            if ($LASTEXITCODE -ne 0) { throw "display-accept failed to build or run on the $($pair[0]) root" }
+          }
+          "== verdict (28 judged, released 27 must show the bug, stock recorded)"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" verdict `"$out/with-0011.txt`" `"$out/released-27.txt`" `"$out/stock.txt`""
+          if ($LASTEXITCODE -ne 0) { throw 'carry 0011 acceptance failed' }
 
       - name: AIManager consumer case, ▾ and ⋯ after other substitutions (report only)
         if: always()

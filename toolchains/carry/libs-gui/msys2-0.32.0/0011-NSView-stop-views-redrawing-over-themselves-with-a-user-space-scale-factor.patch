@@ -1,0 +1,84 @@
+From cacd5cb0897121c0003f625ab2db5b6152556ce9 Mon Sep 17 00:00:00 2001
+From: probonopd <probonopd@users.noreply.github.com>
+Date: Mon, 19 Oct 2026 22:40:58 +0200
+Subject: [PATCH] NSView: stop views from redrawing over themselves with a user
+ space scale factor
+
+gnustep/libs-gui PR #940, merged as cacd5cb08 (in gui-0_33_0): the diff
+cacd5cb08^1..cacd5cb08 unchanged, i.e. a5fb6a2bc and 7e7787c73 squashed.
+
+With GSScaleFactor other than 1.0, views displayed through fractional
+coordinates kept darkening: anti-aliased edges turned bold and translucent
+fills went opaque, again with every display pass. The rect a view is
+displayed in has been converted through the view hierarchy and can miss its
+invalid rect by floating point error (a rect at y = 2.84e-14 instead of 0),
+and -displayRectIgnoringOpacity:inContext: only cleared the invalid rect when
+the displayed rect contained it exactly. The view then stayed marked as
+needing display for good and every later pass drew it again on its own, over
+its previous drawing and without its background.
+
+The containment test now allows a slack of 1e-9 times the largest absolute
+coordinate of the two rects (at least 1), far below one device pixel, so a
+view that has been fully drawn is marked clean and is drawn once.
+---
+ Source/NSView.m | 40 +++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 39 insertions(+), 1 deletion(-)
+
+diff --git a/Source/NSView.m b/Source/NSView.m
+index abacebcd6..b65dcbb56 100644
+--- a/Source/NSView.m
++++ b/Source/NSView.m
+@@ -197,6 +197,44 @@ GSGetDragTypes(NSView *obj)
+   return t;
+ }
+ 
++/*
++ * Whether outer covers inner, allowing for floating point error.  The rects
++ * compared during display have been converted through the view hierarchy,
++ * and under a user space scale factor (GSScaleFactor) through fractional
++ * coordinates, so a rect that covers another exactly on screen can miss it
++ * by something like 1e-14.  Treating that as not covered leaves the view
++ * marked as needing display for good: every later display pass draws it
++ * again on its own, over what it drew before and without its background,
++ * so anti-aliased edges and translucent fills darken with every redraw.
++ * Rounding error grows with the magnitude of the values, not with the
++ * coordinate system, so the slack is relative to the largest coordinate
++ * involved and stays independent of any scaling of the view's bounds.
++ */
++static BOOL
++GSRectCoversRect(NSRect outer, NSRect inner)
++{
++  CGFloat magnitude = 1.0;
++  CGFloat slack;
++
++  if (NSIsEmptyRect(inner))
++    {
++      return YES;
++    }
++  magnitude = MAX(magnitude, fabs(NSMinX(outer)));
++  magnitude = MAX(magnitude, fabs(NSMinY(outer)));
++  magnitude = MAX(magnitude, fabs(NSMaxX(outer)));
++  magnitude = MAX(magnitude, fabs(NSMaxY(outer)));
++  magnitude = MAX(magnitude, fabs(NSMinX(inner)));
++  magnitude = MAX(magnitude, fabs(NSMinY(inner)));
++  magnitude = MAX(magnitude, fabs(NSMaxX(inner)));
++  magnitude = MAX(magnitude, fabs(NSMaxY(inner)));
++  slack = magnitude * 1e-9;
++  return (NSMinX(inner) >= NSMinX(outer) - slack
++    && NSMinY(inner) >= NSMinY(outer) - slack
++    && NSMaxX(inner) <= NSMaxX(outer) + slack
++    && NSMaxY(inner) <= NSMaxY(outer) + slack);
++}
++
+ static void
+ GSRemoveDragTypes(NSView* obj)
+ {
+@@ -2699,7 +2737,7 @@ static void autoresize(CGFloat oldContainerSize,
+        * FIXME: If the drawn rectangle cuts of a complete part of the
+        * _invalidRect, we should try to reduce this.
+        */
+-      if (NSEqualRects(aRect, NSUnionRect(neededRect, aRect)) == YES)
++      if (GSRectCoversRect(aRect, neededRect))
+         {
+           _invalidRect = NSZeroRect;
+           _rFlags.needs_display = NO;

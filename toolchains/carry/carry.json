@@ -719,6 +719,28 @@
    "order": "after 0009 (last)"
   },
   {
+   "id": "gui-view-redraw-scale-factor",
+   "library": "libs-gui",
+   "base": "msys2-0.32.0",
+   "platforms": [
+    "windows-amd64-msys2-clang64"
+   ],
+   "path": "libs-gui/msys2-0.32.0/0011-NSView-stop-views-redrawing-over-themselves-with-a-user-space-scale-factor.patch",
+   "sha256": "8729276136994f972f6a569830c91d19bf36a1de8db442f02450bf250f8d6846",
+   "summary": "NSView: a view displayed under a user space scale factor (GSScaleFactor) is marked clean once its display rect covers its invalid rect within floating point error, instead of staying marked and being drawn again on its own, over itself and without its background, on every later display pass (anti-aliased edges and translucent fills darken)",
+   "source": "gnustep/libs-gui PR #940, merged as cacd5cb08 (in gui-0_33_0); the diff cacd5cb08^1..cacd5cb08 unchanged (a5fb6a2bc + 7e7787c73)",
+   "upstream": "merged cacd5cb08 (after 0.32.0)",
+   "defaults": [],
+   "abi": "unchanged (a new static function and one call site in NSView.m)",
+   "requested_by": [
+    "gnustep-tools-lead"
+   ],
+   "owner": "gnustep-cli-new",
+   "why": "Severe darkening at 150% scaling, reported resolved on Linux by #940 (deployment); AIManager Next on Windows is on 0.32, which lacks it, and C2 (0.33) is not released yet.",
+   "verified_by": "windows-carry-layer.yml runs toolchains/carry/windows/display-accept.m on three roots: with this carry (28: effective scale 1.5, non-empty first render, no view left needing display, no redraw in 5 displayIfNeeded passes, pixels unchanged), the released v0.1.17 27-carry layer (the setup checks pass and the needsDisplay or redraw check must fail) and stock (recorded).",
+   "order": "after 0010 (last)"
+  },
+  {
    "id": "gui-combo-popups-owner-window-linux",
    "library": "libs-gui",
    "base": "linux-7892137b",
