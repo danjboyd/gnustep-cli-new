@@ -5,8 +5,9 @@
 #      gnustep-config resolved outside the root's clang64\bin, or there's no
 #      'abi gnustep-2 ok' or 'build ok';
 #    - any of the 12 files round<r>-<ctl1|ctl2>.txt is missing or its header isn't exactly
-#      "round r position p label released16 order o name n" (ctl1 position 1, ctl2
-#      position 2; sc in odd rounds, cs in even ones);
+#      "round r position p label released16 order o name n" (ctl1 then ctl2 in odd rounds,
+#      ctl2 then ctl1 in even ones; sc in odd rounds, cs in even ones; the ratio is always
+#      ctl2/ctl1 by name, never by position);
 #    - a process didn't exit 0, lacks "done", has no complete module list, has an unhashed
 #      module, or its loaded gnustep-gui / gnustep-base DLL isn't exactly one each with the
 #      expected path and sha256;
@@ -60,8 +61,9 @@ if (-not (Test-Path $f)) { $problems.Add("no expected-$l.txt") } else {
 $raw = @{}
 foreach ($r in 1..6) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
+  $seq = if ($r % 2) { @('ctl1', 'ctl2') } else { @('ctl2', 'ctl1') }
   foreach ($p in 1, 2) {
-    $name = "ctl$p"
+    $name = $seq[$p - 1]
     $f = Join-Path $OutDir "round$r-$name.txt"
     if (-not (Test-Path $f)) { $problems.Add("round $r ${name}: no output file"); continue }
     $lines = @(Get-Content $f)

@@ -8,7 +8,8 @@
 #      clang64\bin, there's no 'abi gnustep-2 ok' or 'build ok', or the two roots differ in
 #      normalised ObjC flags or clang version; or the two expected gui DLLs are identical;
 #    - any of the 24 files round<r>-<name>.txt is missing, or its header isn't exactly the
-#      predeclared "round r position p label l order o name n";
+#      predeclared "round r position p label l order o name n" (odd rounds ctl1 ctl2 pair
+#      cand, even rounds cand pair ctl2 ctl1; ratios are always taken by name, never position);
 #    - a process didn't exit 0, lacks "done", has no complete module list, has an unhashed
 #      module, or its loaded gnustep-gui / gnustep-base DLL isn't exactly one each with that
 #      root's expected path and sha256;
@@ -82,7 +83,7 @@ $med = @{}   # "$r/$name/$text" -> median
 $raw = @{}   # "$r/$name/$text" -> double[]
 foreach ($r in 1..6) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
-  $seq = if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl1', 'ctl2') }
+  $seq = if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl2', 'ctl1') }
   foreach ($p in 1..4) {
     $name = $seq[$p - 1]; $l = $labelOf[$name]
     $f = Join-Path $OutDir "round$r-$name.txt"

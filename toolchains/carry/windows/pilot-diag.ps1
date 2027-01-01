@@ -5,8 +5,8 @@
 # Protocol, fixed before any run (gnustep-tools-lead msgs 9199749 and 9199870):
 #   - one root, released patched v0.1.16 (pinned stock + layer, nothing rebuilt), built once
 #     in its own login shell with the usual build-identity checks;
-#   - 6 rounds of two fresh processes, ctl1 then ctl2, exactly as the app check's machine
-#     control (each d2-diag.m unchanged: QPC timer, 5 warm-ups, 30 samples per text, one
+#   - 6 rounds of two fresh processes, ctl1 then ctl2 in odd rounds and ctl2 then ctl1 in
+#     even ones (gnustep-tools-lead msg 9200907), as the app check's machine control (each d2-diag.m unchanged: QPC timer, 5 warm-ups, 30 samples per text, one
 #     layout per sample, samples under 100 ticks rejected);
 #   - text order sc in odd rounds, cs in even ones.
 # Exit 0 only if the build and all 12 processes succeeded; pilot-report.ps1 validates
@@ -47,7 +47,7 @@ $bad = $false
 foreach ($r in 1..6) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
   $pos = 0
-  foreach ($name in 'ctl1', 'ctl2') {
+  foreach ($name in $(if ($r % 2) { @('ctl1', 'ctl2') } else { @('ctl2', 'ctl1') })) {
     $pos++
     $code = Invoke-Root "runone $rootArgs $r $pos $order $name"
     $line = "round $r position $pos label $label order $order name $name exit $code"
