@@ -250,22 +250,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { "::warning::font-picture failed on the $($pair[0]) root ($LASTEXITCODE)" }
           }
 
-      - name: Font fallback acceptance, lastFont reuse, uncovered character, metrics, layout time (carry 0010)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $env:CHERE_INVOKING = '1'
-          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/font-accept.sh"
-          $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/font-accept"
-          foreach ($pair in @(@('stock', $env:STOCK_ROOT), @('patched', $env:PATCHED_ROOT))) {
-            "== $($pair[0]) root"
-            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" run `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$out`""
-            if ($LASTEXITCODE -ne 0) { throw "font-accept failed to build or run on the $($pair[0]) root" }
-          }
-          "== verdict (patched root judged; stock recorded)"
-          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" verdict `"$out/patched.txt`" `"$out/stock.txt`""
-          if ($LASTEXITCODE -ne 0) { throw 'font fallback acceptance failed on the patched root' }
-
       - name: Carry 0011's comparison skipped on a push build (older default stock)
         if: ${{ github.event_name == 'push' && env.STOCK_SHA256 != env.RELEASED27_STOCK_SHA256 }}
         shell: pwsh
@@ -273,7 +257,12 @@ jobs:
           "::notice::carry 0011's 28 vs released-27 comparison needs the v0.1.17 stock zip ($env:RELEASED27_STOCK_SHA256); this push build uses $env:STOCK_SHA256, so it is skipped. Dispatch with stock_release=v0.1.17 to run it."
 
       - name: The released 27-carry root (v0.1.17 layer on the same stock root), for carry 0011's comparison
+        id: released27
         if: ${{ github.event_name != 'push' || env.STOCK_SHA256 == env.RELEASED27_STOCK_SHA256 }}
+        # Set up before font-accept for the D2 diagnostic, but never in its way: a failure here
+        # doesn't skip font-accept (continue-on-error), and carry 0011's step below then fails
+        # on the missing root (fail closed).
+        continue-on-error: true
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -294,12 +283,49 @@ jobs:
           Remove-Item "$root\carry-layer.json"
           "RELEASED27_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      - name: Font fallback acceptance, lastFont reuse, uncovered character, metrics, layout time (carry 0010)
+        id: fontaccept
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/font-accept.sh"
+          $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/font-accept"
+          foreach ($pair in @(@('stock', $env:STOCK_ROOT), @('patched', $env:PATCHED_ROOT))) {
+            "== $($pair[0]) root"
+            & (Join-Path $pair[1] 'usr\bin\bash.exe') -lc "bash `"$script`" run `"`$(cygpath -u '$($pair[1])')`" $($pair[0]) `"$out`""
+            if ($LASTEXITCODE -ne 0) { throw "font-accept failed to build or run on the $($pair[0]) root" }
+          }
+          "== verdict (patched root judged; stock recorded)"
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" verdict `"$out/patched.txt`" `"$out/stock.txt`""
+          if ($LASTEXITCODE -ne 0) { throw 'font fallback acceptance failed on the patched root' }
+
+      - name: D2 timing diagnostic, stock vs released 27 vs candidate (report only, never a gate)
+        # After font-accept, whatever its result, once all three roots were set up; not on
+        # cancellation. Its result never clears or replaces font-accept's D2 gate above.
+        if: ${{ always() && !cancelled() && steps.released27.outcome == 'success' && steps.fontaccept.outcome != 'skipped' && env.PATCHED_ROOT != '' && env.STOCK_ROOT != '' && env.RELEASED27_ROOT != '' }}
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:CHERE_INVOKING = '1'
+          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/d2-diag.sh"
+          $out = "$env:RUNNER_TEMP\layer\d2-diag"
+          $u = { param($p) "`$(cygpath -u '$p')" }
+          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" run `"$(& $u $out)`" stock=`"$(& $u $env:STOCK_ROOT)`" released27=`"$(& $u $env:RELEASED27_ROOT)`" candidate28=`"$(& $u $env:PATCHED_ROOT)`""
+          $runCode = $LASTEXITCODE
+          & pwsh -NoProfile -File "$env:GITHUB_WORKSPACE\toolchains\carry\windows\d2-report.ps1" -OutDir $out -Stock stock -Released released27 -Candidate candidate28 | Tee-Object "$out\report.txt"
+          $reportCode = $LASTEXITCODE
+          "font-accept outcome: ${{ steps.fontaccept.outcome }} (unchanged by this diagnostic)"
+          if ($runCode -ne 0 -or $reportCode -ne 0) { "::warning::D2 diagnostic INCOMPLETE (run $runCode, report $reportCode); it counts for nothing"; exit 1 }
+
       - name: Views displayed under a user space scale factor are drawn once (libs-gui carry 0011), 28 vs released 27
         if: ${{ github.event_name != 'push' || env.STOCK_SHA256 == env.RELEASED27_STOCK_SHA256 }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $env:CHERE_INVOKING = '1'
+          if (-not $env:RELEASED27_ROOT) { throw 'no released 27-carry root (its setup step failed); carry 0011 cannot be compared' }
           $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/display-accept.sh"
           $out = "`$(cygpath -u '$env:RUNNER_TEMP')/layer/display-accept"
           foreach ($pair in @(@('with-0011', $env:PATCHED_ROOT), @('released-27', $env:RELEASED27_ROOT), @('stock', $env:STOCK_ROOT))) {
