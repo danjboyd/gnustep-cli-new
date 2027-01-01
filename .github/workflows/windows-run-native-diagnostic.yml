@@ -62,7 +62,6 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\diag" | Out-Null
           Copy-Item -LiteralPath $env:OLD_RUNNER -Destination "$env:RUNNER_TEMP\diag\run-native-old.ps1"
           if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1").Hash.ToLowerInvariant() -ne '37d7f8b6ae558176d3107a0a313b38f48912ed0eea0f3160c94062510416a7f6') { throw 'old runner is not PR #117 7316e04 run-native.ps1' }
-          if ($LASTEXITCODE -ne 0) { throw 'git show failed' }
           Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1", toolchains/carry/windows/run-native.ps1 | Format-Table -AutoSize | Out-String -Width 300
       - name: Build rn-probe
         shell: pwsh
@@ -140,7 +139,6 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\diag" | Out-Null
           Copy-Item -LiteralPath $env:OLD_RUNNER -Destination "$env:RUNNER_TEMP\diag\run-native-old.ps1"
           if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diag\run-native-old.ps1").Hash.ToLowerInvariant() -ne '37d7f8b6ae558176d3107a0a313b38f48912ed0eea0f3160c94062510416a7f6') { throw 'old runner is not PR #117 7316e04 run-native.ps1' }
-          if ($LASTEXITCODE -ne 0) { throw 'git show failed' }
           $root = "$env:RUNNER_TEMP\stock"
           Copy-Item toolchains/carry/windows/diagnostic/gdnc-probe.m "$env:RUNNER_TEMP\diag\"
           $env:CHERE_INVOKING = '1'
