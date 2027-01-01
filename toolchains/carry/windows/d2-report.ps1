@@ -5,6 +5,9 @@
 #
 # 1. Validation, before any statistics. The run is INCOMPLETE, and nothing is computed, if:
 #    - expected-<label>.txt lacks exactly one gui and one base line with a sha256;
+#    - the build identity is wrong: clang or gnustep-config not resolved inside that root's
+#      clang64\bin, no 'abi gnustep-2 ok' or 'build ok', or the three roots differ in
+#      normalised ObjC flags or clang version;
 #    - any of the 18 round files is missing, or its header isn't the expected
 #      "round <r> position <p> label <l> order <sc|cs>" for that round (the r-th of the six
 #      root orders; sc in odd rounds, cs in even ones);
@@ -49,6 +52,24 @@ foreach ($l in $labels) {
     $null = $m[0] -match "^expect $kind ([0-9a-f]{64}) (.+)$"
     $expect[$l][$kind] = @{ sha = $Matches[1]; path = $Matches[2].Trim() }
   }
+  # Build identity, from the root's own login shell (d2-diag.sh build).
+  $lines = @(Get-Content $f)
+  $bin = if ($expect[$l]['gui']) { Split-Path -Parent $expect[$l]['gui'].path } else { $null }
+  foreach ($tool in 'clang', 'gnustep-config') {
+    $t = @($lines | Where-Object { $_ -like "tool $tool *" })
+    if ($t.Count -ne 1) { $problems.Add("${l}: $($t.Count) 'tool $tool' lines (need 1)"); continue }
+    $tp = $t[0].Substring("tool $tool ".Length).Trim()
+    if (-not $bin -or -not $tp.StartsWith("$bin\", [System.StringComparison]::OrdinalIgnoreCase)) { $problems.Add("${l}: $tool resolved to $tp, not inside $bin") }
+  }
+  foreach ($need in 'abi gnustep-2 ok', 'build ok') { if (-not ($lines -ccontains $need)) { $problems.Add("${l}: no '$need' line") } }
+  $fs = @($lines | Where-Object { $_ -match '^objc-flags-sha256 [0-9a-f]{64}$' })
+  $cv = @($lines | Where-Object { $_ -like 'clang-version *' })
+  if ($fs.Count -ne 1) { $problems.Add("${l}: $($fs.Count) objc-flags-sha256 lines (need 1)") } else { $expect[$l]['flags'] = $fs[0] }
+  if ($cv.Count -ne 1) { $problems.Add("${l}: $($cv.Count) clang-version lines (need 1)") } else { $expect[$l]['clang'] = $cv[0] }
+}
+foreach ($key in 'flags', 'clang') {
+  $vals = @($labels | ForEach-Object { $expect[$_][$key] })
+  if ($vals.Count -eq 3 -and @($vals | Sort-Object -Unique).Count -ne 1) { $problems.Add("the three roots differ in $key ($($vals -join ' | '))") }
 }
 
 $samples = @{}   # "$r/$l/$t" -> double[]
@@ -108,6 +129,11 @@ foreach ($kind in 'gui', 'base') {
 
 "== expected and loaded DLLs per root"
 foreach ($l in $labels) { foreach ($kind in 'gui', 'base') { if ($expect[$l][$kind]) { "  {0,-12} {1,-4} {2} {3}" -f $l, $kind, $expect[$l][$kind].sha, $expect[$l][$kind].path } } }
+"== build identity per root (each root's own login shell)"
+foreach ($l in $labels) {
+  $f = Join-Path $OutDir "expected-$l.txt"
+  if (Test-Path $f) { Get-Content $f | Where-Object { $_ -match '^(tool|clang-version|objc-flags|abi|build) ' } | ForEach-Object { "  {0,-12} {1}" -f $l, $_ } }
+}
 
 if ($problems.Count) {
   "== INCOMPLETE ($($problems.Count) problems); nothing was computed and nothing counts"

@@ -308,11 +308,10 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $env:CHERE_INVOKING = '1'
-          $script = "`$(cygpath -u '$env:GITHUB_WORKSPACE')/toolchains/carry/windows/d2-diag.sh"
+          # Each root builds and runs in its own login shell (d2-diag.ps1); executables and
+          # build scratch stay in d2-work, outside the uploaded layer folder.
           $out = "$env:RUNNER_TEMP\layer\d2-diag"
-          $u = { param($p) "`$(cygpath -u '$p')" }
-          & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" run `"$(& $u $out)`" stock=`"$(& $u $env:STOCK_ROOT)`" released27=`"$(& $u $env:RELEASED27_ROOT)`" candidate28=`"$(& $u $env:PATCHED_ROOT)`""
+          & pwsh -NoProfile -File "$env:GITHUB_WORKSPACE\toolchains\carry\windows\d2-diag.ps1" -OutDir $out -WorkDir "$env:RUNNER_TEMP\d2-work" -Stock $env:STOCK_ROOT -Released $env:RELEASED27_ROOT -Candidate $env:PATCHED_ROOT
           $runCode = $LASTEXITCODE
           & pwsh -NoProfile -File "$env:GITHUB_WORKSPACE\toolchains\carry\windows\d2-report.ps1" -OutDir $out -Stock stock -Released released27 -Candidate candidate28 | Tee-Object "$out\report.txt"
           $reportCode = $LASTEXITCODE
