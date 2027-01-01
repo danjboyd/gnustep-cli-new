@@ -6,9 +6,11 @@
 #       <out-dir>/<label>.txt. Exits 0 unless the build fails or the program crashes/hangs.
 #   display-accept.sh verdict <with-0011.txt> <released-27.txt> [<stock.txt>]
 #       exits 0 only if
-#       - with 0011 (28 carries): S1, R1, D1, D2 and P1 each appear exactly once, all pass;
-#       - released 27 carries: S1 and R1 each pass exactly once (the setup worked) and at
-#         least one of D1/D2 fails (the checks detect the bug 0011 fixes);
+#       - with 0011 (28 carries): S1, F1, R1, D1, D2 and P1 each appear exactly once, all pass;
+#       - released 27 carries: S1, F1 and R1 each pass exactly once (the setup worked);
+#         D1, D2 and P1 each appear exactly once as pass or fail (anything else, e.g. a
+#         missing, repeated or unknown result, fails the verdict); and at least one of
+#         D1/D2 fails (the checks detect the bug 0011 fixes);
 #       - each of those runs exited 0.
 #       The stock root's results, if given, are reported, not judged.
 set -uo pipefail
@@ -58,20 +60,25 @@ if [ "$mode" = verdict ]; then
     n=$(grep -c "^CHECK $2 " "$1" || true)
     if [ "$n" -eq 0 ]; then echo missing
     elif [ "$n" -gt 1 ]; then echo repeated
-    else grep "^CHECK $2 " "$1" | awk '{print $3}'
+    else
+      case "$(grep "^CHECK $2 " "$1" | awk '{print $3}')" in
+        pass) echo pass ;;
+        fail) echo fail ;;
+        *) echo unknown ;;
+      esac
     fi
   }
   for f in "$with" "$released"; do
     if ! grep -qx 'exit 0' "$f"; then echo "FAIL $f: the program did not exit 0"; bad=1; fi
   done
   echo "== with 0011 (28 carries): every check must pass"
-  for id in S1 R1 D1 D2 P1; do
+  for id in S1 F1 R1 D1 D2 P1; do
     r=$(result "$with" $id)
     echo "$id $r: $(grep "^CHECK $id " "$with" | head -n 1 | cut -d' ' -f4-)"
     [ "$r" = pass ] || bad=1
   done
-  echo "== released 27 carries: setup must pass, and D1 or D2 must fail"
-  for id in S1 R1; do
+  echo "== released 27 carries: S1/F1/R1 must pass, D1/D2/P1 must each be pass or fail, and D1 or D2 must fail"
+  for id in S1 F1 R1; do
     r=$(result "$released" $id)
     echo "$id $r: $(grep "^CHECK $id " "$released" | head -n 1 | cut -d' ' -f4-)"
     [ "$r" = pass ] || bad=1
@@ -80,9 +87,10 @@ if [ "$mode" = verdict ]; then
   for id in D1 D2 P1; do
     r=$(result "$released" $id)
     echo "$id $r: $(grep "^CHECK $id " "$released" | head -n 1 | cut -d' ' -f4-)"
-    case "$id:$r" in
-      D1:fail|D2:fail) detected=1 ;;
-      *:missing|*:repeated) bad=1 ;;
+    case "$r" in
+      pass) ;;
+      fail) case "$id" in D1|D2) detected=1 ;; esac ;;
+      *) echo "FAIL: $id on the released 27 carries is $r, not pass or fail"; bad=1 ;;
     esac
   done
   if [ "$detected" -ne 1 ]; then

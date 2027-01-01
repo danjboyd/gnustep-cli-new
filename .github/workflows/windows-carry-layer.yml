@@ -45,7 +45,13 @@ env:
   # asset; sha256 as in that release's SHA256SUMS), applied to the same stock root as this run.
   RELEASED27_TAG: v0.1.17
   RELEASED27_SHA256: 8f568687b1d1641d66ee1ce7702ae295b33ce4fabfdbd459048c64c30626b884
-  # ... which was built on this stock toolchain zip (v0.1.17's, = v0.1.16's).
+  # ... which was built on this stock toolchain zip (v0.1.17's, = v0.1.16's). A dispatch on
+  # any other stock zip fails carry 0011's comparison step (fail closed); a push build, which
+  # uses DEFAULT_WINDOWS_RUN's older stock, skips the comparison with a notice instead.
+  # When the stock toolchain changes, the same PR repoints these three values at the newest
+  # release whose Windows layer was built on the new stock zip; if no such release exists
+  # yet, that PR must say how carry 0011 is compared (e.g. against the new stock root only)
+  # before the layer can be dispatched.
   RELEASED27_STOCK_SHA256: 017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a
 
 permissions:
@@ -260,7 +266,14 @@ jobs:
           & (Join-Path $env:PATCHED_ROOT 'usr\bin\bash.exe') -lc "bash `"$script`" verdict `"$out/patched.txt`" `"$out/stock.txt`""
           if ($LASTEXITCODE -ne 0) { throw 'font fallback acceptance failed on the patched root' }
 
+      - name: Carry 0011's comparison skipped on a push build (older default stock)
+        if: ${{ github.event_name == 'push' && env.STOCK_SHA256 != env.RELEASED27_STOCK_SHA256 }}
+        shell: pwsh
+        run: |
+          "::notice::carry 0011's 28 vs released-27 comparison needs the v0.1.17 stock zip ($env:RELEASED27_STOCK_SHA256); this push build uses $env:STOCK_SHA256, so it is skipped. Dispatch with stock_release=v0.1.17 to run it."
+
       - name: The released 27-carry root (v0.1.17 layer on the same stock root), for carry 0011's comparison
+        if: ${{ github.event_name != 'push' || env.STOCK_SHA256 == env.RELEASED27_STOCK_SHA256 }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -282,6 +295,7 @@ jobs:
           "RELEASED27_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Views displayed under a user space scale factor are drawn once (libs-gui carry 0011), 28 vs released 27
+        if: ${{ github.event_name != 'push' || env.STOCK_SHA256 == env.RELEASED27_STOCK_SHA256 }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

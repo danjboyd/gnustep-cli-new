@@ -7,15 +7,18 @@
  * ran to the end (verdicts are judged by display-accept.sh), 3 means setup failed.
  *
  *   S1  the effective user space scale factor of the test window is 1.5
- *   R1  the first render is not empty (the translucent fills reached the window)
+ *   F1  the first display draws every fill view at least once
+ *   R1  the first render, read back from the window, is a supported 8-bit RGB(A) bitmap
+ *       of the window's size, with a white background area and a meaningful blue-tinted
+ *       fill area (so blank, all-black or stray-pixel frames fail)
  *   D1  after a full display, no view is left marked as needing display
  *   D2  further -displayIfNeeded passes draw no view again
  *   P1  the window's pixels after those passes equal the first render
  *
  * Without the carry, D1/D2/P1 are expected to fail for some of the views: their display
  * rect misses their invalid rect by floating point error, so they stay marked and each
- * -displayIfNeeded draws them again over themselves (the darkening). S1 and R1 must pass
- * on every root, or the run shows nothing.
+ * -displayIfNeeded draws them again over themselves (the darkening). S1, F1 and R1 must
+ * pass on every root, or the run shows nothing.
  */
 #import <AppKit/AppKit.h>
 #include <stdio.h>
@@ -29,6 +32,10 @@
 static unsigned long drawCount = 0;
 
 @interface DAFill : NSView
+{
+@public
+  unsigned long draws;
+}
 @end
 
 @implementation DAFill
@@ -42,6 +49,7 @@ static unsigned long drawCount = 0;
   NSBezierPath *p = [NSBezierPath bezierPathWithOvalInRect: NSInsetRect([self bounds], 0.5, 0.5)];
 
   drawCount++;
+  draws++;
   /* Translucent, anti-aliased: drawn twice without its background it gets darker. */
   [[NSColor colorWithCalibratedRed: 0.1 green: 0.2 blue: 0.6 alpha: 0.35] set];
   [p fill];
@@ -80,20 +88,34 @@ static NSBitmapImageRep *grab(NSView *v)
   return AUTORELEASE(rep);
 }
 
-static NSUInteger nonWhite(NSBitmapImageRep *rep)
+/* Counts white background pixels and blue-tinted fill pixels. NO if the layout is not a
+ * supported one (8 bits per sample, 3 or 4 samples, meshed). */
+static BOOL classify(NSBitmapImageRep *rep, NSUInteger *white, NSUInteger *fill, NSString **layout)
 {
-  NSInteger x, y, n = 0;
+  NSInteger x, y;
 
+  *white = *fill = 0;
+  *layout = [NSString stringWithFormat: @"%ldx%ld bps %ld spp %ld planar %d",
+    (long)[rep pixelsWide], (long)[rep pixelsHigh], (long)[rep bitsPerSample],
+    (long)[rep samplesPerPixel], (int)[rep isPlanar]];
+  if ([rep bitsPerSample] != 8 || [rep isPlanar]
+      || ([rep samplesPerPixel] != 3 && [rep samplesPerPixel] != 4))
+    return NO;
   for (y = 0; y < [rep pixelsHigh]; y++)
     for (x = 0; x < [rep pixelsWide]; x++)
       {
         NSUInteger px[5] = {0, 0, 0, 0, 0};
+        NSInteger r, g, b;
 
         [rep getPixel: px atX: x y: y];
-        if (px[0] < 250 || px[1] < 250 || px[2] < 250)
-          n++;
+        r = px[0]; g = px[1]; b = px[2];
+        if (r >= 245 && g >= 245 && b >= 245)
+          (*white)++;
+        /* The fill is (0.1, 0.2, 0.6) at alpha 0.35 over white: about (175, 184, 219). */
+        else if (b >= r + 20 && b >= g + 15 && b >= 100)
+          (*fill)++;
       }
-  return n;
+  return YES;
 }
 
 /* Pixels that differ between two grabs of the same size (NSNotFound if they can't be compared). */
@@ -125,7 +147,7 @@ int main(int argc, char **argv)
   DABackground *content;
   NSMutableArray *fills = [NSMutableArray array];
   NSBitmapImageRep *first, *later;
-  NSUInteger i, marked, before, nw, diff;
+  NSUInteger i, marked, before, unfilled, diff;
   CGFloat scale;
   NSSize unit;
 
@@ -171,12 +193,33 @@ int main(int argc, char **argv)
          (long)[window windowNumber], unit.width, unit.height, (unsigned long)[fills count]);
 
   [window display];
+  unfilled = 0;
+  for (i = 0; i < [fills count]; i++)
+    if (((DAFill *)[fills objectAtIndex: i])->draws == 0)
+      unfilled++;
+  check("F1", unfilled == 0 && drawCount >= [fills count],
+        [NSString stringWithFormat: @"first display: %lu fill draws, %lu of %lu views not drawn",
+          drawCount, (unsigned long)unfilled, (unsigned long)[fills count]]);
+
   first = grab(content);
-  nw = first ? nonWhite(first) : 0;
-  check("R1", first != nil && nw > 0,
-        [NSString stringWithFormat: @"first render %s, %lu non-white pixels of %ldx%ld",
-          first ? "read" : "NOT read", (unsigned long)nw,
-          (long)[first pixelsWide], (long)[first pixelsHigh]]);
+  {
+    NSUInteger white = 0, fill = 0, total;
+    NSString *layout = @"no bitmap";
+    BOOL supported = first != nil && classify(first, &white, &fill, &layout);
+    /* The window's pixel size: its content size either unscaled or scaled by the factor
+     * (both are accepted; the layout string logs which). */
+    BOOL sized = first != nil
+      && (([first pixelsWide] == 300 && [first pixelsHigh] == 200)
+          || ([first pixelsWide] == (NSInteger)(300 * SCALE) && [first pixelsHigh] == (NSInteger)(200 * SCALE)));
+
+    total = first ? (NSUInteger)([first pixelsWide] * [first pixelsHigh]) : 0;
+    /* The 48 ovals cover about 47% of the window; the rest is the white background. */
+    check("R1", supported && sized && total > 0 && white * 5 >= total && fill * 10 >= total,
+          [NSString stringWithFormat: @"first render %@: %s, %s, white %lu, blue fill %lu of %lu pixels (need >= 20%% white and >= 10%% fill)",
+            layout, supported ? "supported layout" : "UNSUPPORTED or missing",
+            sized ? "window size" : "WRONG size",
+            (unsigned long)white, (unsigned long)fill, (unsigned long)total]);
+  }
 
   marked = 0;
   for (i = 0; i < [fills count]; i++)

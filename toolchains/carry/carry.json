@@ -737,7 +737,7 @@
    ],
    "owner": "gnustep-cli-new",
    "why": "Severe darkening at 150% scaling, reported resolved on Linux by #940 (deployment); AIManager Next on Windows is on 0.32, which lacks it, and C2 (0.33) is not released yet.",
-   "verified_by": "windows-carry-layer.yml runs toolchains/carry/windows/display-accept.m on three roots: with this carry (28: effective scale 1.5, non-empty first render, no view left needing display, no redraw in 5 displayIfNeeded passes, pixels unchanged), the released v0.1.17 27-carry layer (the setup checks pass and the needsDisplay or redraw check must fail) and stock (recorded).",
+   "verified_by": "windows-carry-layer.yml (dispatched on the v0.1.17 stock zip) runs toolchains/carry/windows/display-accept.m on three roots. With this carry (28) every check must pass: effective scale 1.5 (S1), every view drawn in the first display (F1), a first render read back as a supported 8-bit RGB(A) bitmap of the window's size with >= 20% white background and >= 10% blue fill (R1), no view left needing display (D1), no redraw in 5 displayIfNeeded passes (D2), pixels unchanged (P1). On the released v0.1.17 27-carry layer S1/F1/R1 must pass, D1/D2/P1 must each be a clean pass or fail, and D1 or D2 must fail. Stock is recorded.",
    "order": "after 0010 (last)"
   },
   {
