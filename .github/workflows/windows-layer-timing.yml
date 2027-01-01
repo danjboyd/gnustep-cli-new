@@ -1,0 +1,27 @@
+name: Windows Layer Timing (report only)
+
+# Default-branch placeholder. workflow_dispatch only lists a workflow whose file exists on
+# the default branch; a dispatch with --ref <branch> then runs that branch's version of
+# this file. This placeholder builds nothing, downloads nothing, uploads nothing and has no
+# release path: dispatched on the default branch itself, it only fails with a pointer.
+# The real jobs live on the reviewed branch (toolchains/carry/windows/timing-*.ps1,
+# app-*.ps1, d2-*.{ps1,sh,m}, timing-pins.json) and are dispatched with
+#   gh workflow run windows-layer-timing.yml --ref <reviewed branch>
+# after the dispatcher checks that the branch head is the reviewed commit.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  placeholder:
+    name: Placeholder (dispatch the reviewed branch instead)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refuse
+        run: |
+          echo "::error::This is the default-branch placeholder of windows-layer-timing.yml. Dispatch with --ref <reviewed branch>; that branch's file defines the report-only jobs."
+          exit 1
