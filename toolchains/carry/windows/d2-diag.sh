@@ -14,10 +14,12 @@
 #         abi gnustep-2 ok | abi gnustep-2 missing
 #         build ok | build failed
 #       Exit 0 only if every check passed and the build succeeded.
-#   d2-diag.sh runone <label> <root> <out-dir> <work-dir> <round> <position> <sc|cs>
+#   d2-diag.sh runone <label> <root> <out-dir> <work-dir> <round> <position> <sc|cs> [<name>]
 #       Runs <work-dir>/<label>/d2-diag.exe once (300 s limit) and writes
 #       <out-dir>/round<round>-<label>.txt: header, exit code, raw output, "modhash" lines
-#       for every listed module, stderr. Exits with the program's exit code.
+#       for every listed module, stderr. Exits with the program's exit code. With <name>
+#       (app-diag.ps1 runs one root more than once per round), the file is
+#       round<round>-<name>.txt and the header ends " name <name>".
 # Executables and build scratch stay in <work-dir>, which must be outside <out-dir>.
 set -uo pipefail
 
@@ -72,13 +74,13 @@ if [ "$mode" = build ]; then
 fi
 
 if [ "$mode" = runone ]; then
-  r=${5:?round}; pos=${6:?position}; text_order=${7:?sc|cs}
-  f="$out/round$r-$label.txt"
+  r=${5:?round}; pos=${6:?position}; text_order=${7:?sc|cs}; name=${8:-}
+  if [ -n "$name" ]; then f="$out/round$r-$name.txt"; suffix=" name $name"; else f="$out/round$r-$label.txt"; suffix=""; fi
   cd "$dir" || exit 2
   timeout 300 ./d2-diag.exe "$text_order" > out.txt 2> err.txt
   code=$?
   {
-    echo "round $r position $pos label $label order $text_order"
+    echo "round $r position $pos label $label order $text_order$suffix"
     echo "exit $code"
     cat out.txt
     grep '^module ' out.txt | cut -d' ' -f2- | tr -d '\r' | while IFS= read -r m; do

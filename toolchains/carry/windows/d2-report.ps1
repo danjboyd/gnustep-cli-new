@@ -54,7 +54,8 @@ foreach ($l in $labels) {
   }
   # Build identity, from the root's own login shell (d2-diag.sh build).
   $lines = @(Get-Content $f)
-  $bin = if ($expect[$l]['gui']) { Split-Path -Parent $expect[$l]['gui'].path } else { $null }
+  # Windows paths as strings (Split-Path would rewrite separators off Windows).
+  $bin = if ($expect[$l]['gui']) { $g = $expect[$l]['gui'].path; $g.Substring(0, $g.LastIndexOf('\')) } else { $null }
   foreach ($tool in 'clang', 'gnustep-config') {
     $t = @($lines | Where-Object { $_ -like "tool $tool *" })
     if ($t.Count -ne 1) { $problems.Add("${l}: $($t.Count) 'tool $tool' lines (need 1)"); continue }

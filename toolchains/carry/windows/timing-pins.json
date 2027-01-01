@@ -1,0 +1,57 @@
+{
+ "_comment": "Pinned inputs for windows-layer-timing.yml (report only; never a gate or a release input). Nothing here is rebuilt: every root is the stock zip plus one released or already-built layer zip, each checked against these digests, and every layer file checked against its pinned sha256 and its zip's own carry-layer.json. A null file hash means it isn't in our local records; that file is then checked only against the pinned zip digest and that zip's carry-layer.json, and recorded.",
+ "target": "windows-amd64-msys2-clang64",
+ "stock": {
+  "source": "release", "tag": "v0.1.17",
+  "zip": "gnustep-toolchain-windows-amd64-msys2-clang64-0.1.17.zip",
+  "sha256": "017facad5500cd7490fc58ac97a7961d0e240cd4a49f811977923d671c06d43a",
+  "files": {
+   "clang64/bin/gnustep-base-1_31.dll": "dce83bfadd86fd2b25d13c9ac7ae50777c6b4835213002dbdc21d9efa08d7fb8",
+   "clang64/bin/gnustep-gui-0.dll": "d77b0a8c87e5c3bd92f0c54c3efc179663039d9f2601ce7a27756187f1ed7467",
+   "clang64/bin/gpbs.exe": "c80374f6146ce5bbe6e2ad19c663a788d5807c21ba51a15c50dfb548376eaf79",
+   "clang64/lib/GNUstep/Bundles/libgnustep-back-032.bundle/libgnustep-back-032.dll": "06bf34c60d90810a5d67eeb14f709072fd2d07def8d04f91edbed5dcb40c55a9"
+  }
+ },
+ "layers": {
+  "released16": {
+   "source": "release", "tag": "v0.1.16", "carries": 26,
+   "zip": "gnustep-carry-windows-amd64-msys2-clang64-0.1.16.zip",
+   "sha256": "2cbe81087db9d0d016ce477a5d3445fb22d11b3079d23cd9a925a918fde53b59",
+   "built_by_run": "50503991187",
+   "compiler_evidence": "package-derived: mingw-w64-clang-x86_64-clang-23.1.3-1, mingw-w64-clang-x86_64-libobjc2-2.2.1-7 (MSYS2 package names in run 50503991187's log); no clang --version output recorded",
+   "files": {
+    "clang64/bin/gnustep-base-1_31.dll": "7f21511c3c3ddbf200d4abd7f0d5c2b89f94ecf1e467e82dc222c0775e535e17",
+    "clang64/bin/gnustep-gui-0.dll": "30d549d1a35e175f8f5c49b4667442b89c49151f3da047f7389a96ae5a38e019",
+    "clang64/bin/gpbs.exe": "072efe4883e1a574e40f5aa70b98636f2348a6e10caca83c66c51584b3a18595",
+    "clang64/lib/GNUstep/Bundles/libgnustep-back-032.bundle/libgnustep-back-032.dll": "a172bf0740b03cbff90432ba759ab16b00da4cbd118feebe43add4838f475960"
+   }
+  },
+  "released27": {
+   "source": "release", "tag": "v0.1.17", "carries": 27,
+   "zip": "gnustep-carry-windows-amd64-msys2-clang64-0.1.17.zip",
+   "sha256": "8f568687b1d1641d66ee1ce7702ae295b33ce4fabfdbd459048c64c30626b884",
+   "built_by_run": "52992691205",
+   "compiler_evidence": "none in local records (run 52992691205's log has expired)",
+   "files": {
+    "clang64/bin/gnustep-base-1_31.dll": "2b494506d07c4110bc4be13cde968559b5c052dd74cb9c77eef92082cd11ff89",
+    "clang64/bin/gnustep-gui-0.dll": "e12d043e428e6c1aaf61750f43bd18d20ac26e28d854adb087f6c4b15e40999d",
+    "clang64/bin/gpbs.exe": null,
+    "clang64/lib/GNUstep/Bundles/libgnustep-back-032.bundle/libgnustep-back-032.dll": null
+   }
+  },
+  "candidate28": {
+   "source": "run", "run": "53082200126", "artifact": "gnustep-windows-carry-layer", "artifact_id": "18379886092",
+   "artifact_zip_sha256": "2d3a412d183c3dce437409581db124fafb75f497b8339c3a2b8d6d277b87d94d",
+   "carries": 28, "commit": "f4841375ba3ac1631fb8d469f6a35dbb5f121ce0",
+   "zip": "gnustep-carry-windows-amd64-msys2-clang64-0.1.18-dev.zip",
+   "sha256": "50ef1651565b003fd7f460acad81d43c5848cbf716565ce8da074400cb38c559",
+   "compiler_evidence": "package-derived: mingw-w64-clang-x86_64-clang-23.1.3-1, mingw-w64-clang-x86_64-libobjc2-2.2.1-7 (MSYS2 package names in run 53082200126's log); no clang --version output recorded",
+   "files": {
+    "clang64/bin/gnustep-base-1_31.dll": "5b4c61e19fe531d7a85f0e4e00b4aa75ebe01370d7013f0f6d247156b73ab740",
+    "clang64/bin/gnustep-gui-0.dll": "bbb4924759125fe136833d796f5e24e440738ddee80a33e5b5f5c073cca0dd81",
+    "clang64/bin/gpbs.exe": "b52f4c291981ed9194fb14801612429a37a4e8e4a1a2a06c52617cb2d08f7e0c",
+    "clang64/lib/GNUstep/Bundles/libgnustep-back-032.bundle/libgnustep-back-032.dll": "08df9b8f0af4c3b494e3931584c1524bfa96da6a86fe4c45fc88971283a8e392"
+   }
+  }
+ }
+}

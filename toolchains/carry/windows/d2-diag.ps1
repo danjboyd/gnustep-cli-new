@@ -31,8 +31,11 @@ function Invoke-InRoot([string] $label, [string] $arguments) {
   $root = $roots[$label]
   $bash = Join-Path $root 'usr\bin\bash.exe'
   if (-not (Test-Path $bash)) { throw "no $bash" }
-  & $bash -lc "bash `"$script`" $arguments"
-  return $LASTEXITCODE
+  # The native command's output goes to the host, never into the pipeline, so the function
+  # returns exactly one value: that command's exit code, captured straight after it.
+  & $bash -lc "bash `"$script`" $arguments" | Out-Host
+  $code = $LASTEXITCODE
+  return [int]$code
 }
 function RootArgs([string] $label) {
   "$label `"`$(cygpath -u '$($roots[$label])')`" `"`$(cygpath -u '$OutDir')`" `"`$(cygpath -u '$WorkDir')`""

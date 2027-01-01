@@ -1,0 +1,159 @@
+# Summarises one app-diag.ps1 job (report only; never a gate or a release clearance).
+#   pwsh -File app-report.ps1 -OutDir <dir> -Job <1|2>
+# 1. Validation, before any statistics. The job is INCOMPLETE, and nothing is computed, if:
+#    - for either root (released16, candidate28), expected-<label>.txt lacks exactly one gui
+#      and one base line with a sha256, clang or gnustep-config resolved outside that root's
+#      clang64\bin, there's no 'abi gnustep-2 ok' or 'build ok', or the two roots differ in
+#      normalised ObjC flags or clang version; or the two expected gui DLLs are identical;
+#    - any of the 24 files round<r>-<name>.txt is missing, or its header isn't exactly the
+#      predeclared "round r position p label l order o name n";
+#    - a process didn't exit 0, lacks "done", has no complete module list, has an unhashed
+#      module, or its loaded gnustep-gui / gnustep-base DLL isn't exactly one each with that
+#      root's expected path and sha256;
+#    - a text doesn't have samples 1..30 exactly once, each a positive finite number.
+# 2. Statistics, only on complete data. A process's value is the median of its 30 symbol-
+#    text samples (control-text medians are printed, not judged). Per round:
+#      candidate ratio = cand / pair        control ratio = ctl2 / ctl1
+#    Per job, rules fixed before any run (gnustep-tools-lead msg 9197640):
+#      candidate median = median of the 6 candidate ratios; must be <= 1.10
+#      control median   = median of the 6 control ratios;   must be within [0.95, 1.05]
+#      outcome: stop          if candidate median > 1.10 (even if the control is also invalid)
+#               inconclusive  else if the control median is outside [0.95, 1.05]
+#               pass          otherwise
+# Writes outcome.txt ("outcome <pass|stop|inconclusive|incomplete> job <n> ...").
+# Exit 0 on pass, 1 otherwise.
+param(
+  [Parameter(Mandatory)] [string] $OutDir,
+  [Parameter(Mandatory)] [ValidateSet('1', '2')] [string] $Job
+)
+$ErrorActionPreference = 'Stop'
+$labels = @('released16', 'candidate28')
+$texts = @('symbol', 'control')
+$labelOf = @{ ctl1 = 'released16'; ctl2 = 'released16'; pair = 'released16'; cand = 'candidate28' }
+$problems = [System.Collections.Generic.List[string]]::new()
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+$outcomeFile = Join-Path $OutDir 'outcome.txt'
+
+# ---- 1. validation ----
+$expect = @{}
+foreach ($l in $labels) {
+  $expect[$l] = @{}
+  $f = Join-Path $OutDir "expected-$l.txt"
+  if (-not (Test-Path $f)) { $problems.Add("${l}: no expected-$l.txt"); continue }
+  $lines = @(Get-Content $f)
+  foreach ($kind in 'gui', 'base') {
+    $m = @($lines | Where-Object { $_ -match "^expect $kind ([0-9a-f]{64}) (.+)$" })
+    if ($m.Count -ne 1) { $problems.Add("${l}: $($m.Count) valid 'expect $kind' lines (need 1)"); continue }
+    $null = $m[0] -match "^expect $kind ([0-9a-f]{64}) (.+)$"
+    $expect[$l][$kind] = @{ sha = $Matches[1]; path = $Matches[2].Trim() }
+  }
+  # Windows paths as strings (Split-Path would rewrite separators off Windows).
+  $bin = if ($expect[$l]['gui']) { $g = $expect[$l]['gui'].path; $g.Substring(0, $g.LastIndexOf('\')) } else { $null }
+  foreach ($tool in 'clang', 'gnustep-config') {
+    $t = @($lines | Where-Object { $_ -like "tool $tool *" })
+    if ($t.Count -ne 1) { $problems.Add("${l}: $($t.Count) 'tool $tool' lines (need 1)"); continue }
+    $tp = $t[0].Substring("tool $tool ".Length).Trim()
+    if (-not $bin -or -not $tp.StartsWith("$bin\", [System.StringComparison]::OrdinalIgnoreCase)) { $problems.Add("${l}: $tool resolved to $tp, not inside $bin") }
+  }
+  foreach ($need in 'abi gnustep-2 ok', 'build ok') { if (-not ($lines -ccontains $need)) { $problems.Add("${l}: no '$need' line") } }
+  $fs = @($lines | Where-Object { $_ -match '^objc-flags-sha256 [0-9a-f]{64}$' })
+  $cv = @($lines | Where-Object { $_ -like 'clang-version *' })
+  if ($fs.Count -ne 1) { $problems.Add("${l}: $($fs.Count) objc-flags-sha256 lines (need 1)") } else { $expect[$l]['flags'] = $fs[0] }
+  if ($cv.Count -ne 1) { $problems.Add("${l}: $($cv.Count) clang-version lines (need 1)") } else { $expect[$l]['clang'] = $cv[0] }
+}
+foreach ($key in 'flags', 'clang') {
+  $vals = @($labels | ForEach-Object { $expect[$_][$key] })
+  if ($vals.Count -eq 2 -and $vals[0] -ne $vals[1]) { $problems.Add("the two roots differ in $key ($($vals -join ' | '))") }
+}
+if ($expect['released16']['gui'] -and $expect['candidate28']['gui'] -and $expect['released16']['gui'].sha -eq $expect['candidate28']['gui'].sha) { $problems.Add('the two roots have the same gnustep-gui DLL') }
+
+$med = @{}   # "$r/$name/$text" -> median
+$raw = @{}   # "$r/$name/$text" -> double[]
+foreach ($r in 1..6) {
+  $order = if ($r % 2) { 'sc' } else { 'cs' }
+  $seq = if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl1', 'ctl2') }
+  foreach ($p in 1..4) {
+    $name = $seq[$p - 1]; $l = $labelOf[$name]
+    $f = Join-Path $OutDir "round$r-$name.txt"
+    if (-not (Test-Path $f)) { $problems.Add("round $r ${name}: no output file"); continue }
+    $lines = @(Get-Content $f)
+    $want = "round $r position $p label $l order $order name $name"
+    if ($lines.Count -eq 0 -or $lines[0] -cne $want) { $problems.Add("round $r ${name}: header is '$(if ($lines.Count) { $lines[0] })', expected '$want'") }
+    if (-not ($lines -ccontains 'exit 0')) { $problems.Add("round $r ${name}: did not exit 0") }
+    if (-not ($lines -ccontains 'done')) { $problems.Add("round $r ${name}: no 'done' line") }
+    $ends = @($lines | Where-Object { $_ -like 'modules-end *' })
+    if ($ends.Count -ne 1 -or $ends[0] -notmatch '^modules-end complete \d+$') { $problems.Add("round $r ${name}: module list not complete ($($ends -join '; '))") }
+    $mods = @($lines | Where-Object { $_ -like 'module *' })
+    $hashes = @($lines | Where-Object { $_ -like 'modhash *' })
+    if ($mods.Count -eq 0) { $problems.Add("round $r ${name}: no modules listed") }
+    if ($hashes.Count -ne $mods.Count) { $problems.Add("round $r ${name}: $($mods.Count) modules but $($hashes.Count) hashes") }
+    if (@($hashes | Where-Object { $_ -like 'modhash failed *' }).Count) { $problems.Add("round $r ${name}: a loaded module could not be hashed") }
+    foreach ($kind in 'gui', 'base') {
+      $hit = @($hashes | Where-Object { $_ -match "^modhash ([0-9a-f]{64}) (.*gnustep-$kind-[^\\/]*\.dll)$" })
+      if ($hit.Count -ne 1) { $problems.Add("round $r ${name}: $($hit.Count) loaded gnustep-$kind DLLs (need 1)"); continue }
+      $null = $hit[0] -match "^modhash ([0-9a-f]{64}) (.*)$"
+      $sha = $Matches[1]; $path = $Matches[2].Trim()
+      $e = $expect[$l][$kind]
+      if ($null -eq $e) { continue }
+      if ($path -ine $e.path) { $problems.Add("round $r ${name}: loaded $kind DLL $path is not the expected $($e.path)") }
+      if ($sha -ne $e.sha) { $problems.Add("round $r ${name}: loaded $kind DLL sha256 $sha is not the expected $($e.sha)") }
+    }
+    foreach ($t in $texts) {
+      $ns = [System.Collections.Generic.List[int]]::new(); $ms = [System.Collections.Generic.List[double]]::new()
+      foreach ($row in @($lines | Where-Object { $_ -like "sample $t *" })) {
+        $parts = $row -split ' '
+        $n = 0; $v = 0.0
+        if ($parts.Count -ne 4 -or -not [int]::TryParse($parts[2], [ref]$n) -or
+            -not [double]::TryParse($parts[3], [System.Globalization.NumberStyles]::Float, $inv, [ref]$v) -or
+            [double]::IsNaN($v) -or [double]::IsInfinity($v) -or $v -le 0) {
+          $problems.Add("round $r ${name} ${t}: bad sample line '$row'"); continue
+        }
+        $ns.Add($n); $ms.Add($v)
+      }
+      if ((($ns | Sort-Object) -join ',') -ne ((1..30) -join ',')) { $problems.Add("round $r ${name} ${t}: samples are not 1..30 exactly once") }
+      $raw["$r/$name/$t"] = [double[]]$ms.ToArray()
+    }
+  }
+}
+
+"== app acceptance job ${Job}: expected DLLs and build identity per root"
+foreach ($l in $labels) {
+  $f = Join-Path $OutDir "expected-$l.txt"
+  if (Test-Path $f) { Get-Content $f | ForEach-Object { "  {0,-12} {1}" -f $l, $_ } }
+}
+if ($problems.Count) {
+  "== INCOMPLETE ($($problems.Count) problems); nothing was computed and nothing counts"
+  $problems | ForEach-Object { "  $_" }
+  Set-Content -Path $outcomeFile -Value "outcome incomplete job $Job problems $($problems.Count)" -Encoding ascii
+  "app-accept job ${Job}: INCOMPLETE (report only; never a clearance)"
+  exit 1
+}
+
+# ---- 2. statistics (complete data only) ----
+function Median([double[]] $v) {
+  $s = [double[]]($v | Sort-Object); $n = $s.Count
+  if ($n % 2) { return $s[($n - 1) / 2] } else { return ($s[$n / 2 - 1] + $s[$n / 2]) / 2 }
+}
+"== per-process medians (ms): symbol (judged) / control (recorded)"
+$candRatios = [System.Collections.Generic.List[double]]::new()
+$ctlRatios = [System.Collections.Generic.List[double]]::new()
+foreach ($r in 1..6) {
+  foreach ($name in 'ctl1', 'ctl2', 'pair', 'cand') { foreach ($t in $texts) { $med["$r/$name/$t"] = Median $raw["$r/$name/$t"] } }
+  "  round {0}: ctl1 {1:N2}/{2:N2}  ctl2 {3:N2}/{4:N2}  pair {5:N2}/{6:N2}  cand {7:N2}/{8:N2}" -f $r,
+    $med["$r/ctl1/symbol"], $med["$r/ctl1/control"], $med["$r/ctl2/symbol"], $med["$r/ctl2/control"],
+    $med["$r/pair/symbol"], $med["$r/pair/control"], $med["$r/cand/symbol"], $med["$r/cand/control"]
+  $candRatios.Add($med["$r/cand/symbol"] / $med["$r/pair/symbol"])
+  $ctlRatios.Add($med["$r/ctl2/symbol"] / $med["$r/ctl1/symbol"])
+}
+$candMedian = Median $candRatios.ToArray()
+$ctlMedian = Median $ctlRatios.ToArray()
+"== per-round ratios (symbol text)"
+"  candidate cand/pair: $(($candRatios | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4} (limit 1.10)" -f $candMedian
+"  control   ctl2/ctl1: $(($ctlRatios | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4} (band 0.95-1.05)" -f $ctlMedian
+$ctlValid = $ctlMedian -ge 0.95 -and $ctlMedian -le 1.05
+$outcome = if ($candMedian -gt 1.10) { 'stop' } elseif (-not $ctlValid) { 'inconclusive' } else { 'pass' }
+$note = if ($outcome -eq 'stop' -and -not $ctlValid) { ' (control also invalid)' } else { '' }
+Set-Content -Path $outcomeFile -Value ("outcome {0} job {1} candidate-median {2} control-median {3} control-valid {4}" -f $outcome, $Job,
+  $candMedian.ToString('R', $inv), $ctlMedian.ToString('R', $inv), $ctlValid.ToString().ToLowerInvariant()) -Encoding ascii
+"app-accept job ${Job}: $outcome$note; candidate median {0:N4}, control median {1:N4} (report only; never a clearance)" -f $candMedian, $ctlMedian
+if ($outcome -eq 'pass') { exit 0 } else { exit 1 }

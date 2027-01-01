@@ -1,0 +1,138 @@
+name: Windows Layer Timing (report only)
+
+# Timing diagnostics on already-built, pinned Windows layers. REPORT ONLY:
+# - nothing is built or rebuilt, and no gate runs here. It doesn't stand in for, skip or
+#   clear any gate of windows-carry-layer.yml (font-accept's 1.10 D2 gate, carry 0011's
+#   28-vs-27 comparison, the variant gate);
+# - it uploads text evidence only, never a layer or toolchain zip, so stage-release (which
+#   takes gnustep-carry-*/gnustep-toolchain-* files from its source runs) can't take
+#   anything from this run;
+# - every input is pinned in toolchains/carry/windows/timing-pins.json.
+# Jobs:
+#   d2-diag      stock vs released 27 (v0.1.17) vs candidate 28: d2-diag.ps1/d2-report.ps1
+#   app-accept   deployment's app check, two independent jobs (matrix 1, 2): released
+#                patched v0.1.16 vs candidate with a v0.1.16 machine control (app-diag.ps1)
+#   app-verdict  combines the two app jobs by the predeclared rules (app-verdict.ps1)
+# Dispatch only (workflow_dispatch needs this file on the default branch).
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  PINS: toolchains/carry/windows/timing-pins.json
+
+jobs:
+  d2-diag:
+    name: D2 diagnostic, stock vs released 27 vs candidate 28 (report only)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Assemble stock, released 27 and candidate roots from pinned artifacts (no build)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles released27,candidate28 -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\d2-diag"
+          if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
+
+      - name: D2 timing diagnostic (report only)
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\evidence\d2-diag"
+          & pwsh -NoProfile -File toolchains\carry\windows\d2-diag.ps1 -OutDir $out -WorkDir "$env:RUNNER_TEMP\d2-work" -Stock $env:STOCK_ROOT -Released $env:RELEASED27_ROOT -Candidate $env:CANDIDATE28_ROOT
+          $runCode = $LASTEXITCODE
+          & pwsh -NoProfile -File toolchains\carry\windows\d2-report.ps1 -OutDir $out -Stock stock -Released released27 -Candidate candidate28 | Tee-Object "$out\report.txt"
+          $reportCode = $LASTEXITCODE
+          if ($runCode -ne 0 -or $reportCode -ne 0) { "::warning::D2 diagnostic INCOMPLETE (run $runCode, report $reportCode); it counts for nothing"; exit 1 }
+
+      - name: Evidence is text only
+        if: always()
+        shell: pwsh
+        run: |
+          $bad = @(Get-ChildItem -Recurse -File "$env:RUNNER_TEMP\evidence" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' })
+          if ($bad.Count) { $bad.FullName; throw 'non-text files in the evidence folder; nothing is uploaded' }
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-timing-d2-diag
+          path: ${{ runner.temp }}\evidence\d2-diag\*.txt
+          retention-days: 30
+
+  app-accept:
+    name: App acceptance timing job ${{ matrix.job }}, released 0.1.16 vs candidate (report only)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ['1', '2']
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Assemble stock, released 0.1.16 and candidate roots from pinned artifacts (no build)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles released16,candidate28 -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\app"
+          if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
+
+      - name: App acceptance timing, six rounds (report only)
+        shell: pwsh
+        run: |
+          $out = "$env:RUNNER_TEMP\evidence\app"
+          & pwsh -NoProfile -File toolchains\carry\windows\app-diag.ps1 -OutDir $out -WorkDir "$env:RUNNER_TEMP\app-work" -Released16 $env:RELEASED16_ROOT -Candidate $env:CANDIDATE28_ROOT
+          $runCode = $LASTEXITCODE
+          & pwsh -NoProfile -File toolchains\carry\windows\app-report.ps1 -OutDir $out -Job ${{ matrix.job }} | Tee-Object "$out\report.txt"
+          $reportCode = $LASTEXITCODE
+          "app-diag exit $runCode, app-report exit $reportCode"
+          exit $reportCode
+
+      - name: Evidence is text only
+        if: always()
+        shell: pwsh
+        run: |
+          $bad = @(Get-ChildItem -Recurse -File "$env:RUNNER_TEMP\evidence" -ErrorAction SilentlyContinue | Where-Object { $_.Extension -ne '.txt' })
+          if ($bad.Count) { $bad.FullName; throw 'non-text files in the evidence folder; nothing is uploaded' }
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-timing-app-job-${{ matrix.job }}
+          path: ${{ runner.temp }}\evidence\app\*.txt
+          retention-days: 30
+
+  app-verdict:
+    name: App acceptance verdict, both jobs (report only)
+    needs: app-accept
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: This run's app evidence
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: windows-timing-app-job-*
+          path: ${{ runner.temp }}/app
+
+      - name: Verdict by the predeclared rules (report only)
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File toolchains/carry/windows/app-verdict.ps1 -Job1 "$env:RUNNER_TEMP/app/windows-timing-app-job-1/outcome.txt" -Job2 "$env:RUNNER_TEMP/app/windows-timing-app-job-2/outcome.txt"
+          exit $LASTEXITCODE
