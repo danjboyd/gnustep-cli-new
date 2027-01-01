@@ -5,11 +5,11 @@
 # Protocol, fixed before any run (gnustep-tools-lead msgs 9199749 and 9199870):
 #   - one root, released patched v0.1.16 (pinned stock + layer, nothing rebuilt), built once
 #     in its own login shell with the usual build-identity checks;
-#   - 6 rounds of two fresh processes, ctl1 then ctl2 in odd rounds and ctl2 then ctl1 in
+#   - $TimingRounds rounds (18, timing-protocol.ps1) of two fresh processes, ctl1 then ctl2 in odd rounds and ctl2 then ctl1 in
 #     even ones (gnustep-tools-lead msg 9200907), as the app check's machine control (each d2-diag.m unchanged: QPC timer, 5 warm-ups, 30 samples per text, one
 #     layout per sample, samples under 100 ticks rejected);
 #   - text order sc in odd rounds, cs in even ones.
-# Exit 0 only if the build and all 12 processes succeeded; pilot-report.ps1 validates
+# Exit 0 only if the build and all 2 x $TimingRounds processes succeeded; pilot-report.ps1 validates
 # everything before computing anything.
 param(
   [Parameter(Mandatory)] [string] $OutDir,
@@ -17,6 +17,7 @@ param(
   [Parameter(Mandatory)] [string] $Released16
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'timing-protocol.ps1')   # $TimingRounds
 $env:CHERE_INVOKING = '1'
 $outFull = [System.IO.Path]::GetFullPath($OutDir).TrimEnd('\') + '\'
 $workFull = [System.IO.Path]::GetFullPath($WorkDir).TrimEnd('\') + '\'
@@ -44,7 +45,7 @@ Add-Content -Path $runs -Value "build $label exit $code" -Encoding ascii
 if ($code -ne 0) { Add-Content -Path $runs -Value 'pilot-diag: INCOMPLETE (setup)' -Encoding ascii; 'pilot-diag: INCOMPLETE (setup)'; exit 1 }
 
 $bad = $false
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
   $pos = 0
   foreach ($name in $(if ($r % 2) { @('ctl1', 'ctl2') } else { @('ctl2', 'ctl1') })) {
@@ -57,5 +58,5 @@ foreach ($r in 1..6) {
   }
 }
 if ($bad) { Add-Content -Path $runs -Value 'pilot-diag: INCOMPLETE (a process failed)' -Encoding ascii; 'pilot-diag: INCOMPLETE (a process failed)'; exit 1 }
-Add-Content -Path $runs -Value 'pilot-diag: all 12 processes ran' -Encoding ascii
+Add-Content -Path $runs -Value "pilot-diag: all $(2 * $TimingRounds) processes ran" -Encoding ascii
 exit 0

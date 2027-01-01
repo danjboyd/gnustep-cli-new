@@ -7,7 +7,10 @@
 #      and one base line with a sha256, clang or gnustep-config resolved outside that root's
 #      clang64\bin, there's no 'abi gnustep-2 ok' or 'build ok', or the two roots differ in
 #      normalised ObjC flags or clang version; or the two expected gui DLLs are identical;
-#    - any of the 24 files round<r>-<name>.txt is missing, or its header isn't exactly the
+#    - runs.txt doesn't list exactly the 4 x $TimingRounds (18) predeclared process lines in
+#      order with exit 0, ending 'app-diag: all 72 processes ran', or a round file exists
+#      beyond the expected set;
+#    - any of the 4 x $TimingRounds files round<r>-<name>.txt is missing, or its header isn't exactly the
 #      predeclared "round r position p label l order o name n" (odd rounds ctl1 ctl2 pair
 #      cand, even rounds cand pair ctl2 ctl1; ratios are always taken by name, never position);
 #    - a process didn't exit 0, lacks "done", has no complete module list, has an unhashed
@@ -22,13 +25,13 @@
 #    text samples (control-text medians are printed, not judged). Per round:
 #      candidate ratio = cand / pair        control ratio = ctl2 / ctl1
 #    Per job, rules fixed before any run (gnustep-tools-lead msg 9197640):
-#      candidate median = median of the 6 candidate ratios; must be <= 1.10
-#      control median   = median of the 6 control ratios;   must be within [0.95, 1.05]
+#      candidate median = median of the 18 candidate ratios; must be <= 1.10
+#      control median   = median of the 18 control ratios;  must be within [0.95, 1.05]
 #      outcome: stop          if candidate median > 1.10 (even if the control is also invalid)
 #               inconclusive  else if the control median is outside [0.95, 1.05]
 #               pass          otherwise
 #    Plain text (recorded, not judged): the same per-round ratios from the control-text
-#    process medians and their medians of six are reported separately; a plain-text
+#    process medians and their medians of 18 are reported separately; a plain-text
 #    candidate median over 1.10 is flagged for explanation before any app release. It
 #    never changes the outcome.
 # Writes outcome.txt ("outcome <pass|stop|inconclusive|incomplete> job <n> ...").
@@ -39,6 +42,7 @@ param(
   [Parameter(Mandatory)] [int] $DriverExit
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'timing-protocol.ps1')   # $TimingRounds
 $labels = @('released16', 'candidate28')
 $texts = @('symbol', 'control')
 $labelOf = @{ ctl1 = 'released16'; ctl2 = 'released16'; pair = 'released16'; cand = 'candidate28' }
@@ -81,7 +85,7 @@ if ($expect['released16']['gui'] -and $expect['candidate28']['gui'] -and $expect
 
 $med = @{}   # "$r/$name/$text" -> median
 $raw = @{}   # "$r/$name/$text" -> double[]
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
   $seq = if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl2', 'ctl1') }
   foreach ($p in 1..4) {
@@ -141,6 +145,25 @@ foreach ($l in $labels) {
   $f = Join-Path $OutDir "expected-$l.txt"
   if (Test-Path $f) { Get-Content $f | ForEach-Object { "  {0,-12} {1}" -f $l, $_ } }
 }
+# Exactly $TimingRounds complete rounds, in the predeclared order: runs.txt must list every
+# process line, in order, with exit 0, and end with the driver's "all N processes ran"
+# line; and no round file may exist beyond the expected set.
+$runsFile = Join-Path $OutDir 'runs.txt'
+$wantRuns = [System.Collections.Generic.List[string]]::new()
+foreach ($r in 1..$TimingRounds) {
+  $order = if ($r % 2) { 'sc' } else { 'cs' }
+  foreach ($p in 1..4) { $name = $(if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl2', 'ctl1') })[$p - 1]; $wantRuns.Add("round $r position $p label $($labelOf[$name]) order $order name $name exit 0") }
+}
+if (-not (Test-Path $runsFile)) { $problems.Add('no runs.txt') } else {
+  $runLines = @(Get-Content $runsFile)
+  $gotRuns = @($runLines | Where-Object { $_ -like 'round *' })
+  if (($gotRuns -join "`n") -cne ($wantRuns -join "`n")) { $problems.Add("runs.txt: $($gotRuns.Count) process lines, not the $($wantRuns.Count) predeclared ones in order") }
+  if ($runLines.Count -eq 0 -or $runLines[-1] -cne "app-diag: all $($wantRuns.Count) processes ran") { $problems.Add("runs.txt: last line is '$(if ($runLines.Count) { $runLines[-1] })', not 'app-diag: all $($wantRuns.Count) processes ran'") }
+}
+$wantFiles = @($wantRuns | ForEach-Object { if ($_ -match '^round (\d+) .* name (\w+) exit 0$') { "round$($Matches[1])-$($Matches[2]).txt" } })
+$extra = @(Get-ChildItem -Path $OutDir -Filter 'round*-*.txt' | Where-Object { $wantFiles -notcontains $_.Name } | ForEach-Object { $_.Name })
+if ($extra.Count) { $problems.Add("unexpected round files: $($extra -join ', ')") }
+
 if ($problems.Count) {
   "== INCOMPLETE ($($problems.Count) problems); nothing was computed and nothing counts"
   $problems | ForEach-Object { "  $_" }
@@ -157,7 +180,7 @@ function Median([double[]] $v) {
 "== per-process medians (ms): symbol (judged) / control (recorded)"
 $candRatios = [System.Collections.Generic.List[double]]::new()
 $ctlRatios = [System.Collections.Generic.List[double]]::new()
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   foreach ($name in 'ctl1', 'ctl2', 'pair', 'cand') { foreach ($t in $texts) { $med["$r/$name/$t"] = Median $raw["$r/$name/$t"] } }
   "  round {0}: ctl1 {1:N2}/{2:N2}  ctl2 {3:N2}/{4:N2}  pair {5:N2}/{6:N2}  cand {7:N2}/{8:N2}" -f $r,
     $med["$r/ctl1/symbol"], $med["$r/ctl1/control"], $med["$r/ctl2/symbol"], $med["$r/ctl2/control"],
@@ -167,8 +190,8 @@ foreach ($r in 1..6) {
 }
 $candMedian = Median $candRatios.ToArray()
 $ctlMedian = Median $ctlRatios.ToArray()
-$plainCand = [double[]]@(1..6 | ForEach-Object { $med["$_/cand/control"] / $med["$_/pair/control"] })
-$plainCtl = [double[]]@(1..6 | ForEach-Object { $med["$_/ctl2/control"] / $med["$_/ctl1/control"] })
+$plainCand = [double[]]@(1..$TimingRounds | ForEach-Object { $med["$_/cand/control"] / $med["$_/pair/control"] })
+$plainCtl = [double[]]@(1..$TimingRounds | ForEach-Object { $med["$_/ctl2/control"] / $med["$_/ctl1/control"] })
 $plainCandMedian = Median $plainCand
 $plainCtlMedian = Median $plainCtl
 $plainFlag = $plainCandMedian -gt 1.10

@@ -4,7 +4,10 @@
 #    - expected-released16.txt lacks exactly one gui and one base line with a sha256, clang or
 #      gnustep-config resolved outside the root's clang64\bin, or there's no
 #      'abi gnustep-2 ok' or 'build ok';
-#    - any of the 12 files round<r>-<ctl1|ctl2>.txt is missing or its header isn't exactly
+#    - runs.txt doesn't list exactly the 2 x $TimingRounds (18) predeclared process lines in
+#      order with exit 0, ending 'pilot-diag: all 36 processes ran', or a round file exists
+#      beyond the expected set;
+#    - any of the 2 x $TimingRounds files round<r>-<ctl1|ctl2>.txt is missing or its header isn't exactly
 #      "round r position p label released16 order o name n" (ctl1 then ctl2 in odd rounds,
 #      ctl2 then ctl1 in even ones; sc in odd rounds, cs in even ones; the ratio is always
 #      ctl2/ctl1 by name, never by position);
@@ -18,9 +21,9 @@
 #      frequency, ticks >= 100 for every sample and ticks >= 300 for every symbol sample (a
 #      short sample invalidates the pilot; nothing is excluded);
 #    - -DriverExit is nonzero.
-# 2. Rule, fixed before any run (the app check's machine control, six pairs): per round,
+# 2. Rule, fixed before any run (the app check's machine control, 18 pairs): per round,
 #    control ratio = ctl2 / ctl1 of the symbol-text process medians; the pilot passes only if
-#    the median of the six ratios is within [0.95, 1.05]. Otherwise it fails. The same
+#    the median of the 18 ratios is within [0.95, 1.05]. Otherwise it fails. The same
 #    ratios from the plain (control) text are reported separately and not judged. No
 #    candidate process exists in the pilot, so it yields no candidate figure.
 # Writes outcome.txt ("outcome <pass|fail|incomplete> pilot ..."). Exit 0 only on pass.
@@ -29,6 +32,7 @@ param(
   [Parameter(Mandatory)] [int] $DriverExit
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'timing-protocol.ps1')   # $TimingRounds
 $l = 'released16'
 $texts = @('symbol', 'control')
 $problems = [System.Collections.Generic.List[string]]::new()
@@ -59,7 +63,7 @@ if (-not (Test-Path $f)) { $problems.Add("no expected-$l.txt") } else {
 }
 
 $raw = @{}
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
   $seq = if ($r % 2) { @('ctl1', 'ctl2') } else { @('ctl2', 'ctl1') }
   foreach ($p in 1, 2) {
@@ -116,6 +120,25 @@ foreach ($r in 1..6) {
 "== v0.1.16-only pilot: expected DLLs and build identity"
 $f = Join-Path $OutDir "expected-$l.txt"
 if (Test-Path $f) { Get-Content $f | ForEach-Object { "  $_" } }
+# Exactly $TimingRounds complete rounds, in the predeclared order: runs.txt must list every
+# process line, in order, with exit 0, and end with the driver's "all N processes ran"
+# line; and no round file may exist beyond the expected set.
+$runsFile = Join-Path $OutDir 'runs.txt'
+$wantRuns = [System.Collections.Generic.List[string]]::new()
+foreach ($r in 1..$TimingRounds) {
+  $order = if ($r % 2) { 'sc' } else { 'cs' }
+  foreach ($p in 1..2) { $name = $(if ($r % 2) { @('ctl1', 'ctl2') } else { @('ctl2', 'ctl1') })[$p - 1]; $wantRuns.Add("round $r position $p label released16 order $order name $name exit 0") }
+}
+if (-not (Test-Path $runsFile)) { $problems.Add('no runs.txt') } else {
+  $runLines = @(Get-Content $runsFile)
+  $gotRuns = @($runLines | Where-Object { $_ -like 'round *' })
+  if (($gotRuns -join "`n") -cne ($wantRuns -join "`n")) { $problems.Add("runs.txt: $($gotRuns.Count) process lines, not the $($wantRuns.Count) predeclared ones in order") }
+  if ($runLines.Count -eq 0 -or $runLines[-1] -cne "pilot-diag: all $($wantRuns.Count) processes ran") { $problems.Add("runs.txt: last line is '$(if ($runLines.Count) { $runLines[-1] })', not 'pilot-diag: all $($wantRuns.Count) processes ran'") }
+}
+$wantFiles = @($wantRuns | ForEach-Object { if ($_ -match '^round (\d+) .* name (\w+) exit 0$') { "round$($Matches[1])-$($Matches[2]).txt" } })
+$extra = @(Get-ChildItem -Path $OutDir -Filter 'round*-*.txt' | Where-Object { $wantFiles -notcontains $_.Name } | ForEach-Object { $_.Name })
+if ($extra.Count) { $problems.Add("unexpected round files: $($extra -join ', ')") }
+
 if ($problems.Count) {
   "== INCOMPLETE ($($problems.Count) problems); nothing was computed and nothing counts"
   $problems | ForEach-Object { "  $_" }
@@ -124,20 +147,20 @@ if ($problems.Count) {
   exit 1
 }
 
-# ---- 2. the fixed six-pair control rule ----
+# ---- 2. the fixed 18-pair control rule ----
 function Median([double[]] $v) {
   $s = [double[]]($v | Sort-Object); $n = $s.Count
   if ($n % 2) { return $s[($n - 1) / 2] } else { return ($s[$n / 2 - 1] + $s[$n / 2]) / 2 }
 }
 "== per-process medians (ms): symbol (judged) / control (recorded)"
 $ratios = [System.Collections.Generic.List[double]]::new()
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   $m1 = Median $raw["$r/ctl1/symbol"]; $m2 = Median $raw["$r/ctl2/symbol"]
   "  round {0}: ctl1 {1:N3}/{2:N3}  ctl2 {3:N3}/{4:N3}  ctl2/ctl1 {5:N4}" -f $r, $m1, (Median $raw["$r/ctl1/control"]), $m2, (Median $raw["$r/ctl2/control"]), ($m2 / $m1)
   $ratios.Add($m2 / $m1)
 }
 $ctlMedian = Median $ratios.ToArray()
-$plain = [double[]]@(1..6 | ForEach-Object { (Median $raw["$_/ctl2/control"]) / (Median $raw["$_/ctl1/control"]) })
+$plain = [double[]]@(1..$TimingRounds | ForEach-Object { (Median $raw["$_/ctl2/control"]) / (Median $raw["$_/ctl1/control"]) })
 "  plain text ctl2/ctl1 (recorded, not judged): $(($plain | ForEach-Object { '{0:N4}' -f $_ }) -join ' ')  median {0:N4}" -f (Median $plain)
 $outcome = if ($ctlMedian -ge 0.95 -and $ctlMedian -le 1.05) { 'pass' } else { 'fail' }
 Set-Content -Path $outcomeFile -Value ("outcome {0} pilot control-median {1} driver-exit {2}" -f $outcome, $ctlMedian.ToString('R', $inv), $DriverExit) -Encoding ascii

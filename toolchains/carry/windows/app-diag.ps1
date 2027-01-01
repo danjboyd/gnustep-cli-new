@@ -6,7 +6,7 @@
 #   - roots: A = released patched v0.1.16, C = candidate; pinned artifacts, nothing rebuilt;
 #   - each process is d2-diag.m unchanged, run in its root's own login shell (d2-diag.sh
 #     runone), 5 warm-ups then 30 samples per text;
-#   - 6 rounds, four fresh processes each:
+#   - $TimingRounds rounds (18, timing-protocol.ps1), four fresh processes each:
 #       odd rounds:  ctl1 (A), ctl2 (A), pair (A), cand (C)
 #       even rounds: cand (C), pair (A), ctl2 (A), ctl1 (A)
 #     so the candidate pair (pair, cand) is always adjacent, with the first root alternating
@@ -24,6 +24,7 @@ param(
   [Parameter(Mandatory)] [string] $Candidate
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'timing-protocol.ps1')   # $TimingRounds
 $env:CHERE_INVOKING = '1'
 $outFull = [System.IO.Path]::GetFullPath($OutDir).TrimEnd('\') + '\'
 $workFull = [System.IO.Path]::GetFullPath($WorkDir).TrimEnd('\') + '\'
@@ -57,7 +58,7 @@ foreach ($l in $roots.Keys) {
 if ($bad) { Add-Content -Path $runs -Value 'app-diag: INCOMPLETE (setup)' -Encoding ascii; 'app-diag: INCOMPLETE (setup)'; exit 1 }
 
 $label = @{ ctl1 = 'released16'; ctl2 = 'released16'; pair = 'released16'; cand = 'candidate28' }
-foreach ($r in 1..6) {
+foreach ($r in 1..$TimingRounds) {
   $order = if ($r % 2) { 'sc' } else { 'cs' }
   $seq = if ($r % 2) { @('ctl1', 'ctl2', 'pair', 'cand') } else { @('cand', 'pair', 'ctl2', 'ctl1') }
   $pos = 0
@@ -72,5 +73,5 @@ foreach ($r in 1..6) {
   }
 }
 if ($bad) { Add-Content -Path $runs -Value 'app-diag: INCOMPLETE (a process failed)' -Encoding ascii; 'app-diag: INCOMPLETE (a process failed)'; exit 1 }
-Add-Content -Path $runs -Value 'app-diag: all 24 processes ran' -Encoding ascii
+Add-Content -Path $runs -Value "app-diag: all $(4 * $TimingRounds) processes ran" -Encoding ascii
 exit 0

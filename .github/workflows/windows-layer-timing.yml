@@ -59,7 +59,7 @@ jobs:
           & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles 'released16' -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\pilot"
           if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
 
-      - name: Pilot, six rounds of two v0.1.16 processes (report only)
+      - name: Pilot, 18 rounds of two v0.1.16 processes (report only)
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP\evidence\pilot"
@@ -173,7 +173,7 @@ jobs:
           & pwsh -NoProfile -File toolchains\carry\windows\timing-roots.ps1 -Pins $env:PINS -Roles 'released16,candidate28' -Dir "$env:RUNNER_TEMP\t" -Evidence "$env:RUNNER_TEMP\evidence\app"
           if ($LASTEXITCODE -ne 0) { throw 'a pinned input failed its checks; nothing was timed' }
 
-      - name: App acceptance timing, six rounds (report only)
+      - name: App acceptance timing, 18 rounds (report only)
         shell: pwsh
         run: |
           $out = "$env:RUNNER_TEMP\evidence\app"
