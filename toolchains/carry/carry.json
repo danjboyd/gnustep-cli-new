@@ -719,6 +719,28 @@
    "order": "after 0009 (last)"
   },
   {
+   "id": "gui-view-redraw-scale-factor",
+   "library": "libs-gui",
+   "base": "msys2-0.32.0",
+   "platforms": [
+    "windows-amd64-msys2-clang64"
+   ],
+   "path": "libs-gui/msys2-0.32.0/0011-NSView-stop-views-redrawing-over-themselves-with-a-user-space-scale-factor.patch",
+   "sha256": "8729276136994f972f6a569830c91d19bf36a1de8db442f02450bf250f8d6846",
+   "summary": "NSView: a view displayed under a user space scale factor (GSScaleFactor) is marked clean once its display rect covers its invalid rect within floating point error, instead of staying marked and being drawn again on its own, over itself and without its background, on every later display pass (anti-aliased edges and translucent fills darken)",
+   "source": "gnustep/libs-gui PR #940, merged as cacd5cb08 (in gui-0_33_0); the diff cacd5cb08^1..cacd5cb08 unchanged (a5fb6a2bc + 7e7787c73)",
+   "upstream": "merged cacd5cb08 (after 0.32.0)",
+   "defaults": [],
+   "abi": "unchanged (a new static function and one call site in NSView.m)",
+   "requested_by": [
+    "gnustep-tools-lead"
+   ],
+   "owner": "gnustep-cli-new",
+   "why": "Severe darkening at 150% scaling, reported resolved on Linux by #940 (deployment); AIManager Next on Windows is on 0.32, which lacks it, and C2 (0.33) is not released yet.",
+   "verified_by": "windows-carry-layer.yml (dispatched on the v0.1.17 stock zip) runs toolchains/carry/windows/display-accept.m on three roots. With this carry (28) every check must pass: effective scale 1.5 (S1), every view drawn in the first display (F1), a first render read back as a supported 8-bit RGB(A) bitmap of the window's size with >= 20% white background and >= 10% blue fill (R1), no view left needing display (D1), no redraw in 5 displayIfNeeded passes (D2), pixels unchanged (P1). On the released v0.1.17 27-carry layer S1/F1/R1 must pass, D1/D2/P1 must each be a clean pass or fail, and D1 or D2 must fail. Stock is recorded.",
+   "order": "after 0010 (last)"
+  },
+  {
    "id": "gui-combo-popups-owner-window-linux",
    "library": "libs-gui",
    "base": "linux-7892137b",
